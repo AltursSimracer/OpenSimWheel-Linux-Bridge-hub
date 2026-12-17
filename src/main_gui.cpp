@@ -521,8 +521,9 @@ int main() {
                 ImGui::EndChild();
 
                 ImGui::Separator();
-                const float bw = (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
-                if (ImGui::Button("APPLICA / APPLY", ImVec2(bw, 32.0f))) {
+                const float bw = (ImGui::GetContentRegionAvail().x - 20.0f) / 3.0f;
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.11f, 0.58f, 0.30f, 1.0f));
+                if (ImGui::Button("APPLICA / APPLY", ImVec2(bw, 34.0f))) {
                     shm_cfg_log.clear();
                     auto run_sc = [&](const char* rel, const char* tag) {
                         std::string fp = std::string("scripts/") + rel;
@@ -542,10 +543,31 @@ int main() {
                     if (shm_sel_ac)   run_sc("setup_ac_proton.sh", "AC");
                     if (shm_sel_ace)  run_sc("setup_ace_proton.sh", "ACE");
                     if (shm_sel_rrre) run_sc("setup_rrre_proton.sh", "RRRE");
-                    if (shm_cfg_log.empty()) shm_cfg_log = "[OK] Completato!";
+                    if (shm_cfg_log.empty()) shm_cfg_log = "[OK] Bridge /dev/shm attivato!";
                 }
+                ImGui::PopStyleColor();
+
                 ImGui::SameLine();
-                if (ImGui::Button("CHIUDI / CLOSE", ImVec2(bw, 32.0f))) {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.42f, 0.08f, 1.0f));
+                if (ImGui::Button("DISABILITA /dev/shm", ImVec2(bw, 34.0f))) {
+                    shm_cfg_log.clear();
+                    std::error_code ec;
+                    int removed = 0;
+                    const char* shm_names[] = {
+                        "/dev/shm/acpmf_physics", "/dev/shm/acpmf_graphics", "/dev/shm/acpmf_static",
+                        "/dev/shm/IRSDKMemMapFileName", "/dev/shm/R3E"
+                    };
+                    for (const char* p : shm_names) {
+                        if (std::filesystem::exists(p, ec) && std::filesystem::remove(p, ec)) {
+                            ++removed;
+                        }
+                    }
+                    shm_cfg_log = "[OK] Modalita lettura /dev/shm chiusa (" + std::to_string(removed) + " buffer rimossi).";
+                }
+                ImGui::PopStyleColor();
+
+                ImGui::SameLine();
+                if (ImGui::Button("CHIUDI / CLOSE", ImVec2(bw, 34.0f))) {
                     show_shm_modal = false;
                     ImGui::CloseCurrentPopup();
                 }
