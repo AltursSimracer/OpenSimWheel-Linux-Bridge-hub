@@ -239,4 +239,52 @@ std::string detect_local_lan_ip() {
 #endif
 }
 
+
+std::string detect_wired_lan_ip() {
+#ifdef _WIN32
+    return "";
+#else
+    ifaddrs* ifaddr = nullptr;
+    if (getifaddrs(&ifaddr) != 0 || ifaddr == nullptr) return "";
+    std::string found;
+    for (ifaddrs* ifa = ifaddr; ifa != nullptr; ifa = ifa->ifa_next) {
+        if (ifa->ifa_addr == nullptr || ifa->ifa_addr->sa_family != AF_INET || ifa->ifa_name == nullptr) continue;
+        std::string_view name(ifa->ifa_name);
+        if (name.starts_with("en") || name.starts_with("eth")) {
+            char buf[INET_ADDRSTRLEN]{};
+            const auto* sa = reinterpret_cast<const sockaddr_in*>(ifa->ifa_addr);
+            if (inet_ntop(AF_INET, &sa->sin_addr, buf, sizeof(buf)) != nullptr) {
+                found = buf;
+                break;
+            }
+        }
+    }
+    freeifaddrs(ifaddr);
+    return found;
+#endif
+}
+
+std::string detect_wifi_wlan_ip() {
+#ifdef _WIN32
+    return "";
+#else
+    ifaddrs* ifaddr = nullptr;
+    if (getifaddrs(&ifaddr) != 0 || ifaddr == nullptr) return "";
+    std::string found;
+    for (ifaddrs* ifa = ifaddr; ifa != nullptr; ifa = ifa->ifa_next) {
+        if (ifa->ifa_addr == nullptr || ifa->ifa_addr->sa_family != AF_INET || ifa->ifa_name == nullptr) continue;
+        std::string_view name(ifa->ifa_name);
+        if (name.starts_with("wl")) {
+            char buf[INET_ADDRSTRLEN]{};
+            const auto* sa = reinterpret_cast<const sockaddr_in*>(ifa->ifa_addr);
+            if (inet_ntop(AF_INET, &sa->sin_addr, buf, sizeof(buf)) != nullptr) {
+                found = buf;
+                break;
+            }
+        }
+    }
+    freeifaddrs(ifaddr);
+    return found;
+#endif
+}
 } // namespace telemetry::ui

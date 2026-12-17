@@ -6,7 +6,6 @@
 
 namespace telemetry::ui {
 
-// Generatore nativo di matrici QR Code (Versione 2-4, ECC Low) senza dipendenze esterne
 class QrMatrix {
 public:
     [[nodiscard]] static QrMatrix encode(std::string_view text);
@@ -19,7 +18,8 @@ private:
     std::vector<uint8_t> modules_;
 };
 
-// Rileva l'indirizzo IP locale della scheda di rete (es. 192.168.1.x) per il QR Code
 [[nodiscard]] std::string detect_local_lan_ip();
+[[nodiscard]] std::string detect_wired_lan_ip();
+[[nodiscard]] std::string detect_wifi_wlan_ip();
 
 } // namespace telemetry::ui
