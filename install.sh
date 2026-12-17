@@ -72,6 +72,7 @@ fi
 
 # 2. Copia eseguibili, eventuali librerie bundled, dashboard web e script Proton
 mkdir -p "${INSTALL_DIR}" "${BIN_DIR}" "${DESKTOP_DIR}"
+FFB_ICON_NAME="opensimwheel-ffb"
 # Rimuove ogni vecchio file .desktop nel menu e sulla Scrivania per evitare doppie icone
 rm -f "${DESKTOP_DIR}"/*opensimwheel*.desktop "${DESKTOP_DIR}"/*OpenSimWheel*.desktop "${DESKTOP_DIR}"/*osw_*.desktop "${DESKTOP_DIR}"/*FFB_Control*.desktop \
       "${HOME}/Desktop"/*OpenSimWheel*.desktop "${HOME}/Desktop"/*opensimwheel*.desktop \
@@ -153,11 +154,9 @@ mkdir -p "${ICON_PNG_DIR}" "${ICON_SVG_DIR}"
 cp -f "${INSTALL_DIR}/web/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-hub.png"
 if [ -f "${INSTALL_DIR}/assets/osw_ffb_icon.svg" ]; then
     cp -f "${INSTALL_DIR}/assets/osw_ffb_icon.svg" "${ICON_SVG_DIR}/opensimwheel-ffb.svg"
-    FFB_ICON_NAME="opensimwheel-ffb"
-else
+    else
     cp -f "${INSTALL_DIR}/web/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-ffb.png"
-    FFB_ICON_NAME="opensimwheel-ffb"
-fi
+    fi
 gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" 2>/dev/null || true
 
 user_desktop_dir=""
