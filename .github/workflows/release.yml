@@ -57,16 +57,16 @@ jobs:
           find dist/OpenSimWheel-Hub-Linux -maxdepth 1 -type f -executable ! -name "*.sh" -exec cp {} AppDir/usr/bin/ \;
           cp -r assets web config.ini AppDir/usr/share/opensimwheel/
 
-          printf '[Desktop Entry]\nType=Application\nName=OpenSimWheel Pit-Wall Hub\nExec=osw_hub_gui\nIcon=opensimwheel\nCategories=Game;Utility;\n' > AppDir/opensimwheel.desktop
-          cp web/opensimwheel_hub_icon.png AppDir/opensimwheel.png
+          printf '[Desktop Entry]\nType=Application\nName=OpenSimWheel Pit-Wall Hub\nExec=osw_hub_gui\nIcon=opensimwheel\nCategories=Game;Utility;\n' > /tmp/opensimwheel.desktop
 
           EXEC_ARGS=""
           for bin in AppDir/usr/bin/*; do
             EXEC_ARGS="$EXEC_ARGS --executable $bin"
           done
 
-          ./linuxdeploy-x86_64.AppImage --appdir AppDir $EXEC_ARGS --desktop-file AppDir/opensimwheel.desktop --icon-file AppDir/opensimwheel.png
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir $EXEC_ARGS --desktop-file /tmp/opensimwheel.desktop --icon-file web/opensimwheel_hub_icon.png
 
+          rm -f AppDir/AppRun
           printf '#!/bin/bash\nHERE="$(dirname "$(readlink -f "${0}")")"\nexport LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"\nexport PATH="${HERE}/usr/bin:${PATH}"\ncd "${HERE}/usr/share/opensimwheel" || exit 1\nexec "${HERE}/usr/bin/osw_hub_gui" "$@"\n' > AppDir/AppRun
           chmod +x AppDir/AppRun
 
