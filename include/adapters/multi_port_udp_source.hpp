@@ -15,6 +15,7 @@ public:
     MultiPortUdpSource(const MultiPortUdpSource&) = delete;
     MultiPortUdpSource& operator=(const MultiPortUdpSource&) = delete;
 
+    [[nodiscard]] std::string_view name() const noexcept override { return "MultiPortUDP+Console"; }
     [[nodiscard]] bool connect() override;
     void disconnect() noexcept override;
     [[nodiscard]] std::optional<TelemetryFrame> poll() override;
