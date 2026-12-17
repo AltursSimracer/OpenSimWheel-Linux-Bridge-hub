@@ -128,15 +128,14 @@ std::optional<TelemetryFrame> ConsoleTelemetryParser::parse(
                 TelemetryFrame f{};
                 f.rpm = std::max(0.0f, rd_f32_le(dec.data() + 0x3C));
                 f.fuel_liters = std::max(0.0f, rd_f32_le(dec.data() + 0x44));
-                f.max_fuel_liters = std::max(1.0f, rd_f32_le(dec.data() + 0x48));
                 f.speed_kmh = std::max(0.0f, rd_f32_le(dec.data() + 0x4C) * 3.6f);
-                f.tyre_temp[0] = rd_f32_le(dec.data() + 0x60);
-                f.tyre_temp[1] = rd_f32_le(dec.data() + 0x64);
-                f.tyre_temp[2] = rd_f32_le(dec.data() + 0x68);
-                f.tyre_temp[3] = rd_f32_le(dec.data() + 0x6C);
-                f.lap = static_cast<uint16_t>(std::max<int>(1, rd_i16_le(dec.data() + 0x74)));
-                f.best_lap_sec = std::max(0, rd_i32_le(dec.data() + 0x78)) / 1000.0f;
-                f.last_lap_sec = std::max(0, rd_i32_le(dec.data() + 0x7C)) / 1000.0f;
+                f.tyre_temp_c[0] = rd_f32_le(dec.data() + 0x60);
+                f.tyre_temp_c[1] = rd_f32_le(dec.data() + 0x64);
+                f.tyre_temp_c[2] = rd_f32_le(dec.data() + 0x68);
+                f.tyre_temp_c[3] = rd_f32_le(dec.data() + 0x6C);
+                f.lap_number = static_cast<uint16_t>(std::max<int>(1, rd_i16_le(dec.data() + 0x74)));
+                f.best_lap_ms = static_cast<uint32_t>(std::max(0, rd_i32_le(dec.data() + 0x78)));
+                f.last_lap_ms = static_cast<uint32_t>(std::max(0, rd_i32_le(dec.data() + 0x7C)));
                 f.position = static_cast<uint8_t>(std::clamp<int>(rd_i16_le(dec.data() + 0x84), 1, 255));
 
                 const uint16_t rev_max = rd_u16_le(dec.data() + 0x8A);
@@ -149,10 +148,10 @@ std::optional<TelemetryFrame> ConsoleTelemetryParser::parse(
                 f.clutch = std::clamp(rd_f32_le(dec.data() + 0xF4), 0.0f, 1.0f);
 
                 const uint8_t gt7_flags = dec[0x8E];
-                if (gt7_flags & (1u << 2)) f.flag = 1;
-                else if (gt7_flags & (1u << 3)) f.flag = 2;
-                else if (gt7_flags & (1u << 4)) f.flag = 3;
-                else f.flag = 0;
+                if (gt7_flags & (1u << 2)) f.flag = FiaFlag::Yellow;
+                else if (gt7_flags & (1u << 3)) f.flag = FiaFlag::Blue;
+                else if (gt7_flags & (1u << 4)) f.flag = FiaFlag::Red;
+                else f.flag = FiaFlag::Green;
 
                 detected_sim_ = "GT7 (PS4/PS5)";
                 return f;
@@ -174,16 +173,15 @@ std::optional<TelemetryFrame> ConsoleTelemetryParser::parse(
             if (size >= 324) {
                 constexpr std::size_t off = 232;
                 f.speed_kmh = (is_race_on == 1) ? std::max(0.0f, rd_f32_le(data + off + 12) * 3.6f) : 0.0f;
-                f.tyre_temp[0] = (rd_f32_le(data + off + 24) - 32.0f) * (5.0f / 9.0f);
-                f.tyre_temp[1] = (rd_f32_le(data + off + 28) - 32.0f) * (5.0f / 9.0f);
-                f.tyre_temp[2] = (rd_f32_le(data + off + 32) - 32.0f) * (5.0f / 9.0f);
-                f.tyre_temp[3] = (rd_f32_le(data + off + 36) - 32.0f) * (5.0f / 9.0f);
+                f.tyre_temp_c[0] = (rd_f32_le(data + off + 24) - 32.0f) * (5.0f / 9.0f);
+                f.tyre_temp_c[1] = (rd_f32_le(data + off + 28) - 32.0f) * (5.0f / 9.0f);
+                f.tyre_temp_c[2] = (rd_f32_le(data + off + 32) - 32.0f) * (5.0f / 9.0f);
+                f.tyre_temp_c[3] = (rd_f32_le(data + off + 36) - 32.0f) * (5.0f / 9.0f);
                 f.fuel_liters = std::clamp(rd_f32_le(data + off + 44), 0.0f, 1.0f) * 60.0f;
-                f.max_fuel_liters = 60.0f;
-                f.best_lap_sec = std::max(0.0f, rd_f32_le(data + off + 52));
-                f.last_lap_sec = std::max(0.0f, rd_f32_le(data + off + 56));
-                f.current_lap_sec = std::max(0.0f, rd_f32_le(data + off + 60));
-                f.lap = static_cast<uint16_t>(rd_u16_le(data + off + 68) + 1);
+                f.best_lap_ms = static_cast<uint32_t>(std::max(0.0f, rd_f32_le(data + off + 52) * 1000.0f));
+                f.last_lap_ms = static_cast<uint32_t>(std::max(0.0f, rd_f32_le(data + off + 56) * 1000.0f));
+                f.current_lap_ms = static_cast<uint32_t>(std::max(0.0f, rd_f32_le(data + off + 60) * 1000.0f));
+                f.lap_number = static_cast<uint16_t>(rd_u16_le(data + off + 68) + 1);
                 f.position = std::max<uint8_t>(1, data[off + 70]);
                 f.throttle = data[off + 71] / 255.0f;
                 f.brake = data[off + 72] / 255.0f;
@@ -248,13 +246,14 @@ std::optional<TelemetryFrame> ConsoleTelemetryParser::parse(
                 f.abs = f1_abs_;
                 f.brake_bias = f1_brake_bias_;
                 f.fuel_liters = f1_fuel_;
-                f.max_fuel_liters = f1_fuel_cap_;
                 f.ers_pct = f1_ers_pct_;
                 f.ers_active = f1_ers_active_;
-                f.flag = f1_flag_;
+                f.flag = (f1_flag_ == 1) ? FiaFlag::Yellow :
+                         ((f1_flag_ == 2) ? FiaFlag::Blue :
+                         ((f1_flag_ == 3) ? FiaFlag::Red : FiaFlag::Green));
                 for (int i = 0; i < 4; ++i) {
-                    f.tyre_temp[i] = f1_tyre_temp_[i];
-                    f.tyre_wear[i] = f1_tyre_wear_[i];
+                    f.tyre_temp_c[i] = f1_tyre_temp_[i];
+                    f.tyre_wear_pct[i] = f1_tyre_wear_[i];
                 }
                 detected_sim_ = "F1 Console (" + std::to_string(fmt) + ")";
                 return f;
