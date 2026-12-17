@@ -198,14 +198,59 @@ if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || comman
 fi
 
 echo ""
+cat << WRAPSTUDIO > "${INSTALL_DIR}/launch_dash_studio.sh"
+#!/usr/bin/env bash
+cd "${INSTALL_DIR}"
+if ! python3 -c "import socket; s=socket.socket(); s.settimeout(0.2); s.connect(('127.0.0.1', 8080)); s.close()" 2>/dev/null; then
+    setsid -f "${INSTALL_DIR}/osw_bridge" >/dev/null 2>&1
+    sleep 0.4
+fi
+xdg-open "http://127.0.0" >/dev/null 2>&1 || true
+WRAPSTUDIO
+chmod +x "${INSTALL_DIR}/launch_dash_studio.sh"
+
+# 2. Copia icone PNG anche per Console Hub e Dash Studio in Hicolor
+[ -f "${INSTALL_DIR}/web/opensimwheel_console_icon.png" ] && cp -f "${INSTALL_DIR}/web/opensimwheel_console_icon.png" "${ICON_PNG_DIR}/opensimwheel-console.png"
+[ -f "${INSTALL_DIR}/web/dash_studio_icon.png" ] && cp -f "${INSTALL_DIR}/web/dash_studio_icon.png" "${ICON_PNG_DIR}/opensimwheel-dash-studio.png"
+gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" 2>/dev/null || true
+
+# 3. Crea .desktop dedicati per Console Hub e Dash Studio nel menu Giochi
+cat << DESKTOPCON > "${DESKTOP_DIR}/opensimwheel-console.desktop"
+[Desktop Entry]
+Type=Application
+Name=OpenSimWheel Console Hub
+StartupWMClass=opensimwheel-hub
+Comment=Telemetria PS4/PS5 (GT7), Xbox (Forza) e F1 Console
+Exec=${INSTALL_DIR}/launch_gui.sh --console
+Icon=opensimwheel-console
+Terminal=false
+Categories=Game;
+DESKTOPCON
+chmod +x "${DESKTOP_DIR}/opensimwheel-console.desktop"
+
+cat << DESKTOPSTU > "${DESKTOP_DIR}/opensimwheel-dash-studio.desktop"
+[Desktop Entry]
+Type=Application
+Name=OpenSimWheel Dash Studio
+Comment=Editor Visuale Dashboard Sim-Racing (42 Widget)
+Exec=${INSTALL_DIR}/launch_dash_studio.sh
+Icon=opensimwheel-dash-studio
+Terminal=false
+Categories=Game;
+DESKTOPSTU
+chmod +x "${DESKTOP_DIR}/opensimwheel-dash-studio.desktop"
+
 # Copia collegamenti anche sulla Scrivania (Desktop) con permessi di esecuzione
 if [ -n "${user_desktop_dir}" ] && [ -d "${user_desktop_dir}" ]; then
     cp -f "${DESKTOP_DIR}/opensimwheel-hub.desktop" "${user_desktop_dir}/opensimwheel-hub.desktop"
     chmod +x "${user_desktop_dir}/opensimwheel-hub.desktop"
-    if [ -f "${DESKTOP_DIR}/opensimwheel-ffb.desktop" ]; then
-        cp -f "${DESKTOP_DIR}/opensimwheel-ffb.desktop" "${user_desktop_dir}/opensimwheel-ffb.desktop"
-        chmod +x "${user_desktop_dir}/opensimwheel-ffb.desktop"
-    fi
+    for dfile in opensimwheel-ffb.desktop opensimwheel-console.desktop opensimwheel-dash-studio.desktop; do
+        if [ -f "${DESKTOP_DIR}/${dfile}" ]; then
+            cp -f "${DESKTOP_DIR}/${dfile}" "${user_desktop_dir}/${dfile}"
+            chmod +x "${user_desktop_dir}/${dfile}"
+            command -v gio >/dev/null 2>&1 && gio set "${user_desktop_dir}/${dfile}" metadata::trusted true 2>/dev/null || true
+        fi
+    done
     if command -v gio >/dev/null 2>&1; then
         gio set "${user_desktop_dir}/opensimwheel-hub.desktop" metadata::trusted true 2>/dev/null || true
         gio set "${user_desktop_dir}/opensimwheel-ffb.desktop" metadata::trusted true 2>/dev/null || true

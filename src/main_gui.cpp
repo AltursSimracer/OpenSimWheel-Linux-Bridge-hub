@@ -234,7 +234,13 @@ FontSet setup_crisp_fonts() {
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    bool console_mode = false;
+    for (int i = 1; i < argc; ++i) {
+        if (std::string_view(argv[i]) == "--console") {
+            console_mode = true;
+        }
+    }
     if (!glfwInit()) return 1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -249,7 +255,7 @@ int main() {
 
     constexpr int win_w = 880;
     constexpr int win_h = 680;
-    GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Linux Bridge Hub", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(win_w, win_h, console_mode ? "OpenSimWheel Console Hub (PS4/PS5 & Xbox)" : "OpenSimWheel Linux Bridge Hub", nullptr, nullptr);
     if (window == nullptr) {
         glfwTerminate();
         return 1;
@@ -312,7 +318,7 @@ int main() {
     int idx_sim = 0;
 
     bool show_shm_modal = false;
-    bool show_kernel_modal = (!telemetry::core::KernelMemoryGuard::is_memory_read_unlocked() && !ini.get_bool("UI", "hide_kernel_notice", false));
+    bool show_kernel_modal = (!console_mode && !telemetry::core::KernelMemoryGuard::is_memory_read_unlocked() && !ini.get_bool("UI", "hide_kernel_notice", false));
     bool kernel_dont_show = false;
     bool shm_sel_acc = true, shm_sel_ac = true, shm_sel_ace = true, shm_sel_rrre = true;
     std::string shm_cfg_log;
@@ -385,7 +391,7 @@ int main() {
     };
 
     bool auto_start_done = false;
-    const bool auto_start_opt = ini.get_bool("UI", "auto_start_hub", false);
+    const bool auto_start_opt = console_mode || ini.get_bool("UI", "auto_start_hub", false);
 
     while (!glfwWindowShouldClose(window)) {
         if (auto_start_opt && !auto_start_done && !show_kernel_modal) {
@@ -899,7 +905,8 @@ int main() {
             }
             ImGui::EndChild();
 
-            const std::string full_net_url = "http://" + best_ip + ":" + std::to_string(shared.settings.http_port) + "/" + dash_files[static_cast<std::size_t>(selected_dash)];
+            const char* active_dash_file = (console_mode && selected_dash == 0) ? "livedash_console_gt3.html" : dash_files[static_cast<std::size_t>(selected_dash)];
+            const std::string full_net_url = "http://" + best_ip + ":" + std::to_string(shared.settings.http_port) + "/" + active_dash_file;
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.075f, 0.125f, 0.185f, 1.00f));
             ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, show_qr_panel ? 325.0f : 120.0f), true);
 
