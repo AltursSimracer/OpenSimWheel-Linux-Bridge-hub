@@ -305,7 +305,7 @@ int main(int, char**) {
 #ifdef GLFW_WAYLAND_APP_ID
     glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-ffb");
 #endif
-    GLFWwindow* window = glfwCreateWindow(1020, 660, "OpenSimWheel FFB Control — Direct Drive Suite", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(1100, 720, "OpenSimWheel FFB Control — Direct Drive Suite", nullptr, nullptr);
     if (!window) { glfwTerminate(); return 1; }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
@@ -378,7 +378,7 @@ int main(int, char**) {
         ImGui::PopStyleColor();
         ImGui::Separator();
 
-        ImGui::BeginChild("WheelCol", ImVec2(390, 0), true);
+        ImGui::BeginChild("WheelCol", ImVec2(410, 0), true);
         pxn_theme_modern::draw_panel_bevel_3d(ImGui::GetWindowPos(), ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x, ImGui::GetWindowPos().y + ImGui::GetWindowSize().y));
         float current_deg = st.steer_norm * (st.steering_range_deg * 0.5f);
         ImGui::TextColored(ImVec4(0.0f, 0.9f, 1.0f, 1.0f), "TELEMETRIA STERZO LIVE");

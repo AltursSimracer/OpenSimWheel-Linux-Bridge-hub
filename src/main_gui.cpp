@@ -337,8 +337,8 @@ int main(int argc, char** argv) {
 #endif
 
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-    constexpr int win_w = 860;
-    constexpr int win_h = 760;
+    constexpr int win_w = 960;
+    constexpr int win_h = 840;
     GLFWwindow* window = glfwCreateWindow(win_w, win_h, console_mode ? "OpenSimWheel Console Hub (PS4/PS5 & Xbox)" : "OpenSimWheel Linux Bridge Hub", nullptr, nullptr);
     if (window == nullptr) {
         glfwTerminate();
@@ -488,7 +488,7 @@ int main(int argc, char** argv) {
             draw_racing_banner(txt.app_title, txt.app_subtitle, 0.0f, fonts.bold);
 
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.14f, 0.22f, 1.00f));
-            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 44.0f), true);
+            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 58.0f), true);
             ImGui::TextWrapped("%s", txt.notice_box.data());
             ImGui::EndChild();
             ImGui::PopStyleColor();
@@ -831,10 +831,10 @@ int main(int argc, char** argv) {
                 glfwSwapBuffers(window);
                 continue;
             }
-            ImGui::Begin("##StatusDash", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+            ImGui::Begin("##StatusDash", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
             draw_racing_banner(txt.status_active_title, sim_name, rpm_ratio, fonts.bold);
 
-            ImGui::BeginChild("##MetricsCard", ImVec2(-1, 82.0f), true, ImGuiWindowFlags_NoScrollbar);
+            ImGui::BeginChild("##MetricsCard", ImVec2(-1, 98.0f), true, ImGuiWindowFlags_NoScrollbar);
             if (ImGui::BeginTable("##LiveMetrics", 3, ImGuiTableFlags_SizingStretchSame)) {
                 auto centered_cell = [&](const char* lbl, const char* val, ImVec4 col) {
                     ImGui::TableNextColumn();
@@ -873,7 +873,7 @@ int main(int argc, char** argv) {
             ImGui::ProgressBar(ers_frac, ImVec2(-1, 22.0f), ers_txt);
             ImGui::PopStyleColor();
 
-            ImGui::BeginChild("##LapAndHudBar", ImVec2(-1, 66.0f), true, ImGuiWindowFlags_NoScrollbar);
+            ImGui::BeginChild("##LapAndHudBar", ImVec2(-1, 78.0f), true, ImGuiWindowFlags_NoScrollbar);
             ImVec4 delta_col = (live_delta <= 0.0) ? ImVec4(0.30f, 0.92f, 0.50f, 1.0f) : ImVec4(0.95f, 0.35f, 0.35f, 1.0f);
             ImGui::TextColored(delta_col, "Delta Live: %+.2fs", live_delta);
             ImGui::SameLine();
@@ -910,7 +910,7 @@ int main(int argc, char** argv) {
             const char* active_dash_file = (console_mode && selected_dash == 0) ? "livedash_console_gt3.html" : dash_files[static_cast<std::size_t>(selected_dash)];
             const std::string full_net_url = "http://" + best_ip + ":" + std::to_string(shared.settings.http_port) + "/" + active_dash_file;
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.075f, 0.125f, 0.185f, 1.00f));
-            ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, show_qr_panel ? 270.0f : 112.0f), true, ImGuiWindowFlags_NoScrollbar);
+            ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, show_qr_panel ? 290.0f : 128.0f), true, ImGuiWindowFlags_NoScrollbar);
 
             ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "LIVE DASH (iPad / Phone / 2nd Monitor)");
             ImGui::SameLine(ImGui::GetWindowWidth() - 230.0f);
@@ -991,7 +991,7 @@ int main(int argc, char** argv) {
 
             ImGui::Spacing();
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.12f, 0.18f, 1.00f));
-            ImGui::BeginChild("LedCalibrationBox", ImVec2(-1, 124.0f), true, ImGuiWindowFlags_NoScrollbar);
+            ImGui::BeginChild("LedCalibrationBox", ImVec2(-1, 146.0f), true, ImGuiWindowFlags_NoScrollbar);
             {
                 int ui_start = 40;
                 int ui_shift = 94;
@@ -1086,8 +1086,14 @@ int main(int argc, char** argv) {
             ImGui::Spacing();
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.68f, 0.16f, 0.16f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.85f, 0.22f, 0.22f, 1.0f));
-            if (ImGui::Button(txt.btn_stop_hub.data(), ImVec2(-1, 42.0f))) {
+            const float exit_w = (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
+            if (ImGui::Button(txt.btn_stop_hub.data(), ImVec2(exit_w, 42.0f))) {
                 stop_hub();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("CHIUDI PROGRAMMA", ImVec2(exit_w, 42.0f))) {
+                stop_hub();
+                glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
             ImGui::PopStyleColor(2);
             ImGui::End();
@@ -1104,6 +1110,10 @@ int main(int argc, char** argv) {
     }
 
     stop_hub();
+#ifndef _WIN32
+    (void)std::system("pkill -TERM -x osw_ffb_gui 2>/dev/null || true");
+    (void)std::system("pkill -f 'proton_shm_watcher.sh|rf2_mem_reader.py|lmu_shm_sender.py|acc_shm_sender.py|ace_shm_sender.py|ac_shm_sender.py|r3e_shm_sender.py' 2>/dev/null || true");
+#endif
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
