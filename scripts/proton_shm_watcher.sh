@@ -33,7 +33,7 @@ find_wine_for_pid() {
         return 0
     fi
     local pdir
-    pdir=$(ps -eo args | sed -n 's|.* \(/.*\)/proton waitforexitandrun.*|\1|p' | head -n 1)
+    pdir=$(ps -eo args | tr -d "'" | sed -n 's|.* \(/[^ ]*/Proton[^/]*\)/proton waitforexitandrun.*|\1|p' | head -n 1)
     if [ -n "$pdir" ] && [ -x "$pdir/files/bin/wine" ]; then
         echo "$pdir/files/bin/wine"
         return 0
@@ -96,9 +96,13 @@ while pgrep -x "osw_hub_gui" >/dev/null 2>&1; do
     launch_sender "2399420" "Le Mans Ultimate.exe" "lmu_shm_sender.py"
     launch_sender "805550"  "AC2-Win64-Shipping.exe" "acc_shm_sender.py"
     launch_sender "3058630" "AssettoCorsaEVO.exe"    "ace_shm_sender.py"
-    launch_sender "244210"  "acs.exe"                "ac_shm_sender.py"
+    launch_sender "244210"  "acs.exe"                "ac_shm_sender.py|r3e_shm_sender.py|rf2_mem_reader.py"
+    launch_sender "211500"  "RRRE"                   "r3e_shm_sender.py|rf2_mem_reader.py"
+    if pgrep -f "rFactor2.exe" >/dev/null 2>&1 && ! pgrep -f "rf2_mem_reader.py" >/dev/null 2>&1; then
+        nohup python3 "$SCRIPT_DIR/proton_shm/rf2_mem_reader.py" >/dev/null 2>&1 &
+    fi
     sleep 2
 done
 
 # Alla chiusura dell'Hub arresta in modo pulito eventuali sender attivi
-pkill -f "lmu_shm_sender.py|acc_shm_sender.py|ace_shm_sender.py|ac_shm_sender.py" 2>/dev/null || true
+pkill -f "lmu_shm_sender.py|acc_shm_sender.py|ace_shm_sender.py|ac_shm_sender.py|r3e_shm_sender.py|rf2_mem_reader.py" 2>/dev/null || true
