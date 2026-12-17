@@ -79,7 +79,7 @@ std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::by
         return std::nullopt;
     }
 
-    const std::size_t off_gear = n - 351;
+    const std::size_t off_gear = n - 143;
     const std::size_t off_rpm = n - 348;
     const int forced_off = g_pmr_tail_offset_override.load(std::memory_order_relaxed);
     const int8_t gear = static_cast<int8_t>(static_cast<uint8_t>(buffer[off_gear]));
