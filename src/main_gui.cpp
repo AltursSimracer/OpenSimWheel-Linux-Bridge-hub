@@ -135,7 +135,7 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
             if (shared.auto_profile_enabled && sim_label != shared.active_sim && !demo) {
                 const auto prof = telemetry::core::AutoProfileManager::resolve_for_source(sim_label, frame->max_rpm);
                 shared.active_profile_label = prof.profile_name;
-                pxn_wheel.set_shift_point_pct(prof.shift_led_pct);
+                shared.settings.shift_led_pct = prof.shift_led_pct;
                 (void)telemetry::core::AutoProfileManager::apply_pxn_hardware_angle(prof.steering_angle_deg, 100);
             }
             shared.active_sim = sim_label;
