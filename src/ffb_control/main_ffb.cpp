@@ -335,6 +335,9 @@ static void apply_unified_hub_theme() {
     c[ImGuiCol_Separator]        = ImVec4(0.16f, 0.24f, 0.36f, 0.85f);
 }
 int main(int, char**) {
+#ifdef GLFW_PLATFORM_X11
+    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+#endif
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -375,7 +378,7 @@ int main(int, char**) {
     GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel FFB Control — Direct Drive Suite", nullptr, nullptr);
     if (!window) { glfwTerminate(); return 1; }
     glfwSetWindowSizeLimits(window, 800, 560, GLFW_DONT_CARE, GLFW_DONT_CARE);
-    if (has_saved_geom && saved_x >= 0 && saved_y >= 0) {
+    if (has_saved_geom) {
         glfwSetWindowPos(window, saved_x, saved_y);
     } else if (mon_w > 0 && mon_h > 0) {
         glfwSetWindowPos(window, mon_x + (mon_w - win_w) / 2, mon_y + (mon_h - win_h) / 2);
@@ -419,6 +422,21 @@ int main(int, char**) {
 
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
+        {
+            static int lw = -1, lh = -1, lx = -99999, ly = -99999;
+            int cw = 0, ch = 0, cx = 0, cy = 0;
+            glfwGetWindowSize(window, &cw, &ch);
+            glfwGetWindowPos(window, &cx, &cy);
+            if (cw >= 800 && ch >= 560 && (cw != lw || ch != lh || cx != lx || cy != ly)) {
+                lw = cw; lh = ch; lx = cx; ly = cy;
+                if (const char* home = std::getenv("HOME"); home && *home) {
+                    std::string dir = std::string(home) + "/.config/opensimwheel";
+                    (void)std::system(("mkdir -p \"" + dir + "\"").c_str());
+                    std::ofstream wf(dir + "/ffb_win.cfg");
+                    wf << cw << " " << ch << " " << cx << " " << cy << "\n";
+                }
+            }
+        }
         poll_hardware(st);
         pxn_addon::update_auto_center_sequence(st, auto_center, send_hid_ctrl, add_log, save_profile);
 

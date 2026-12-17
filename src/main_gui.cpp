@@ -370,6 +370,9 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::string_view(argv[i]) == "--console") console_mode = true;
     }
+#ifdef GLFW_PLATFORM_X11
+    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+#endif
     if (!glfwInit()) return 1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -416,7 +419,7 @@ int main(int argc, char** argv) {
     }
 
     glfwSetWindowSizeLimits(window, 720, 560, GLFW_DONT_CARE, GLFW_DONT_CARE);
-    if (has_saved_geom && saved_x >= 0 && saved_y >= 0) {
+    if (has_saved_geom) {
         glfwSetWindowPos(window, saved_x, saved_y);
     } else if (mon_w > 0 && mon_h > 0) {
         glfwSetWindowPos(window, mon_x + (mon_w - win_w) / 2, mon_y + (mon_h - win_h) / 2);
@@ -527,6 +530,22 @@ int main(int argc, char** argv) {
             start_hub();
         }
         glfwPollEvents();
+        if (!hud_overlay_mode) {
+            static int lw = -1, lh = -1, lx = -99999, ly = -99999;
+            int cw = 0, ch = 0, cx = 0, cy = 0;
+            glfwGetWindowSize(window, &cw, &ch);
+            glfwGetWindowPos(window, &cx, &cy);
+            if (cw >= 720 && ch >= 560 && (cw != lw || ch != lh || cx != lx || cy != ly)) {
+                lw = cw; lh = ch; lx = cx; ly = cy;
+                if (const char* home = std::getenv("HOME"); home && *home) {
+                    std::error_code ec;
+                    auto dir = std::filesystem::path(home) / ".config" / "opensimwheel";
+                    std::filesystem::create_directories(dir, ec);
+                    std::ofstream wf(dir / "hub_win.cfg");
+                    wf << cw << " " << ch << " " << cx << " " << cy << "\n";
+                }
+            }
+        }
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
