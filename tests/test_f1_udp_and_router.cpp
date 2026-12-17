@@ -36,6 +36,10 @@ TEST(F1UdpProtocolTest, EncodesCarTelemetryWithExactSizeAndFields) {
 }
 
 TEST(F1UdpOutputTest, SendsPacketOverLoopbackAndCompositeRoutesIt) {
+#ifdef _WIN32
+    WSADATA wsa_data{};
+    WSAStartup(MAKEWORD(2, 2), &wsa_data);
+#endif
     constexpr uint16_t port = 54322;
 
     // Apriamo un socket ricevente per simulare il display/volante Wi-Fi

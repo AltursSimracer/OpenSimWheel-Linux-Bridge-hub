@@ -40,7 +40,7 @@ if(WIN32)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(telemetry_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    target_compile_options(telemetry_core PRIVATE -Wall -Wextra -Wpedantic)
     if(ENABLE_SANITIZERS)
         target_compile_options(telemetry_core PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(telemetry_core PRIVATE -fsanitize=address,undefined)

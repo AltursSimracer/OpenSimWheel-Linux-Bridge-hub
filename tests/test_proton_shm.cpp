@@ -53,6 +53,10 @@ TEST(ProtonShmParserTest, DecodesLmuPacketCorrectly) {
 }
 
 TEST(MultiPortUdpSourceTest, AutoSniffsActiveSimulatorPort) {
+#ifdef _WIN32
+    WSADATA wsa_data{};
+    WSAStartup(MAKEWORD(2, 2), &wsa_data);
+#endif
     MultiPortUdpSource sniffer({54331, 54332});
     ASSERT_TRUE(sniffer.connect());
 

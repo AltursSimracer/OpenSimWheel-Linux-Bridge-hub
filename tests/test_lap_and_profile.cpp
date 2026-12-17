@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <gtest/gtest.h>
 #include "core/lap_and_profile.hpp"
 #include <cstdio>
@@ -34,7 +35,7 @@ TEST(LapAndProfileTest, RecordsCompletedLapComputesDeltaAndExportsCsv) {
     ASSERT_EQ(tracker.history().size(), 2u);
     EXPECT_NEAR(tracker.history()[1].delta_to_best_sec, 1.5, 0.01);
 
-    const std::string csv_path = "/tmp/osw_test_laps.csv";
+    const std::string csv_path = (std::filesystem::temp_directory_path() / "osw_test_laps.csv").string();
     ASSERT_TRUE(tracker.export_csv(csv_path));
     std::ifstream in(csv_path);
     std::string header;
