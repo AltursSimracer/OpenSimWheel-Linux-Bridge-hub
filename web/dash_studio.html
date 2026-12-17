@@ -69,20 +69,7 @@
   @keyframes oswShiftPulse { 0%,100% { opacity: 0.92; } 50% { opacity: 0.35; } }
   .shift-flash-active { box-shadow: inset 0 0 0 10px var(--shift-col, #00e5ff), inset 0 0 42px var(--shift-col, #00e5ff) !important; animation: oswShiftPulse 0.16s infinite; }
 
-  /* Forza dimensioni ultra-compatte stile iRacing per Volante + Pedali */
-  .dash-item.osw-compact-input {
-    width: 96px !important;
-    height: 56px !important;
-    min-width: 96px !important;
-    min-height: 56px !important;
-    padding: 2px !important;
-    overflow: hidden !important;
-  }
-  .dash-item.osw-compact-input > * {
-    transform: scale(0.40) !important;
-    transform-origin: center center !important;
-  }
-</style>
+  </style>
 </head>
 <body>
 <header>
@@ -1968,16 +1955,6 @@ function setSteerPedalExactSize(dim) {
 setTimeout(ensureCockpitLayer, 150);
 
 //  OSW_COCKPIT_END 
-
-setInterval(() => {
-    document.querySelectorAll('#canvas .dash-item').forEach(el => {
-        if (el.textContent && el.textContent.includes('INPUTS') && el.textContent.includes('CLT')) {
-            el.classList.add('osw-compact-input');
-        }
-    });
-}, 200);
-
-
 
 window.oswCurrentRoom = localStorage.getItem('osw_active_room') || 'dash';
 
