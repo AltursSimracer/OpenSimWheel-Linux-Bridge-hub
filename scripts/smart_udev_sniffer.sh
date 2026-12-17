@@ -13,7 +13,7 @@ while read -r line; do
     case "$vid" in
         36e6|044f|046d|0eb7|346e|0483)
             if ! grep -rq "hidraw.*${vid}" /etc/udev/rules.d/ /usr/lib/udev/rules.d/ 2>/dev/null; then
-                NEW_RULES+="SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"${vid}\", ATTRS{idProduct}==\"${pid}\", TAG+=\"uaccess\""$'\n'
+                NEW_RULES+="SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"${vid}\", ATTRS{idProduct}==\"${pid}\", MODE=\"0666\", TAG+=\"uaccess\""$'\n'
             fi
             # Pedaliere e periferiche senza pulsanti (es. Thrustmaster 044f:b371) richiedono ID_INPUT_JOYSTICK=1 per Proton/SDL2
             if [ "${vid}:${pid}" = "044f:b371" ]; then
