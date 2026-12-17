@@ -1,4 +1,4 @@
-# OpenSimWheel Linux Bridge Hub v1.9.0 (C++20)
+# OpenSimWheel Suite v1.9.0 — PC, Console, FFB Control & Dash Studio (C++20)
 
 Router telemetrico multipiattaforma ad alte prestazioni (**100Hz core / 40Hz Wi-Fi UDP**) scritto in **C++20** con **25 unit test automatici**, server web integrato e interfaccia grafica nativa **Dear ImGui** in **5 lingue (`IT / EN / DE / FR / ES`)**.
 
@@ -24,6 +24,12 @@ Dopo l'installazione avvia **OpenSimWheel Pit-Wall Hub** dal menu Applicazioni o
 ```bash
 osw_hub_gui
 ```
+
+## Moduli Integrati nella OpenSimWheel Suite v1.9.0
+- **Pit-Wall Telemetry Hub (`osw_hub_gui`):** Auto-Sniffer 100Hz per 7 simulatori PC (ACC, AC, LMU, rF2, ACE, RRRE, PMR) + ponte `/dev/shm` Proton + sblocco temporaneo Kernel (`ptrace_scope`) in RAM.
+- **Console Telemetry Bridge Integrato:** Decifratura nativa **Salsa20** per **Gran Turismo 7 (PS4/PS5 UDP 33739)**, **Forza Motorsport / Horizon (Xbox UDP 5300)** e **F1 23/24/25 Console (UDP 20778)**.
+- **FFB Control HUB (`osw_ffb_gui`):** Regolazione in tempo reale di Gain, Damper, Friction, Inertia, Spring, Angolo di sterzo e Calibrazione Centro hardware Direct Drive su Linux PIDFF.
+- **Dash Studio (`/studio`) & Web LiveDash (`porta 8080`):** Editor visuale drag-and-drop con 42 widget, QR Code nativo C++20 e supporto volanti USB HID (PXN VD10/GT ONE, Logitech, Fanatec, Moza, Simagic).
 
 ## Caratteristiche Principali
 - **Volanti USB HID Nativi (`/dev/hidraw*`):** PXN VD10 / GT ONE (`36E6:4003` con SimHub Mode e LED Blu-Rosso-Blu), Logitech, Fanatec, Moza Racing, Simagic.

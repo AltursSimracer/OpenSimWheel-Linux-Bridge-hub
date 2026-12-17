@@ -53,11 +53,13 @@ install_deps() {
 # 1. Se siamo in un pacchetto Release gia compilato, usa i binari pronti; altrimenti compila da sorgente
 BIN_BRIDGE=""
 BIN_GUI=""
+BIN_FFB=""
 
 if [ -f "./bin/osw_bridge" ]; then
     echo "[OK] Rilevato pacchetto precompilato Release."
     BIN_BRIDGE="./bin/osw_bridge"
     [ -f "./bin/osw_hub_gui" ] && BIN_GUI="./bin/osw_hub_gui"
+    [ -f "./bin/osw_ffb_gui" ] && BIN_FFB="./bin/osw_ffb_gui"
 else
     install_deps
     echo "[INFO] Compilazione ottimizzata Release (C++20)..."
@@ -65,6 +67,7 @@ else
     cmake --build build --parallel
     BIN_BRIDGE="build/osw_bridge"
     [ -f "build/osw_hub_gui" ] && BIN_GUI="build/osw_hub_gui"
+    [ -f "build/osw_ffb_gui" ] && BIN_FFB="build/osw_ffb_gui"
 fi
 
 # 2. Copia eseguibili, eventuali librerie bundled, dashboard web e script Proton
@@ -75,6 +78,11 @@ chmod +x "${INSTALL_DIR}/osw_bridge"
 if [ -n "${BIN_GUI}" ] && [ -f "${BIN_GUI}" ]; then
     cp -f "${BIN_GUI}" "${INSTALL_DIR}/osw_hub_gui"
     chmod +x "${INSTALL_DIR}/osw_hub_gui"
+fi
+
+if [ -n "${BIN_FFB}" ] && [ -f "${BIN_FFB}" ]; then
+    cp -f "${BIN_FFB}" "${INSTALL_DIR}/osw_ffb_gui"
+    chmod +x "${INSTALL_DIR}/osw_ffb_gui"
 fi
 
 if [ -d "./lib" ]; then
@@ -104,6 +112,31 @@ chmod +x "${INSTALL_DIR}/launch_gui.sh"
 ln -sf "${INSTALL_DIR}/osw_bridge" "${BIN_DIR}/osw_bridge"
 if [ -f "${INSTALL_DIR}/osw_hub_gui" ]; then
     ln -sf "${INSTALL_DIR}/launch_gui.sh" "${BIN_DIR}/osw_hub_gui"
+fi
+
+if [ -f "${INSTALL_DIR}/osw_ffb_gui" ]; then
+    cat << WRAPFFB > "${INSTALL_DIR}/launch_ffb.sh"
+#!/usr/bin/env bash
+cd "${INSTALL_DIR}"
+if [ -d "${INSTALL_DIR}/lib" ]; then
+    export LD_LIBRARY_PATH="${INSTALL_DIR}/lib:\${LD_LIBRARY_PATH:-}"
+fi
+exec "${INSTALL_DIR}/osw_ffb_gui" "\$@"
+WRAPFFB
+    chmod +x "${INSTALL_DIR}/launch_ffb.sh"
+    ln -sf "${INSTALL_DIR}/launch_ffb.sh" "${BIN_DIR}/osw_ffb_gui"
+
+    cat << DESKTOPFFB > "${DESKTOP_DIR}/opensimwheel-ffb.desktop"
+[Desktop Entry]
+Type=Application
+Name=OpenSimWheel FFB Control Hub
+Comment=Calibrazione Direct Drive e Controllo Force Feedback Linux PIDFF
+Exec=${INSTALL_DIR}/launch_ffb.sh
+Icon=${INSTALL_DIR}/web/opensimwheel_hub_icon.png
+Terminal=false
+Categories=Game;Utility;
+DESKTOPFFB
+    chmod +x "${DESKTOP_DIR}/opensimwheel-ffb.desktop"
 fi
 
 # 4. Icona Applicazioni Desktop

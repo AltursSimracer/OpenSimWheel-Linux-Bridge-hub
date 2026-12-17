@@ -95,3 +95,19 @@ endif()
 
 include(GoogleTest)
 gtest_discover_tests(telemetry_tests)
+
+if(BUILD_GUI AND UNIX AND NOT APPLE)
+    add_executable(osw_ffb_gui
+        src/ffb_control/main_ffb.cpp
+        ${IMGUI_SOURCES}
+    )
+    target_include_directories(osw_ffb_gui PRIVATE
+        src/ffb_control
+        third_party/imgui
+    )
+    target_link_libraries(osw_ffb_gui PRIVATE
+        OpenGL::GL
+        glfw
+        Threads::Threads
+    )
+endif()

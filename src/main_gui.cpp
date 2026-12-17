@@ -577,6 +577,25 @@ int main() {
             ImGui::Spacing();
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.11f, 0.62f, 0.30f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.16f, 0.76f, 0.38f, 1.0f));
+            const float mod_w = (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18f, 0.36f, 0.66f, 1.0f));
+            if (ImGui::Button("FFB Control HUB (Direct Drive / PIDFF)", ImVec2(mod_w, 34.0f))) {
+#ifndef _WIN32
+                (void)std::system("setsid -f ./build/osw_ffb_gui >/dev/null 2>&1 || setsid -f osw_ffb_gui >/dev/null 2>&1");
+#endif
+            }
+            ImGui::PopStyleColor();
+            ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.08f, 0.50f, 0.56f, 1.0f));
+            if (ImGui::Button("Dash Studio (42 Widget Editor)", ImVec2(mod_w, 34.0f))) {
+                if (!worker_running.load()) {
+                    start_hub();
+                }
+                open_url_in_browser("http://127.0.0.1:" + std::to_string(shared.settings.http_port) + "/studio");
+            }
+            ImGui::PopStyleColor();
+            ImGui::Spacing();
+
             if (ImGui::Button(txt.btn_start.data(), ImVec2(vp->WorkSize.x - 175.0f, 44.0f))) {
                 start_hub();
             }

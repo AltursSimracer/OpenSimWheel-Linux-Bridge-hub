@@ -23,7 +23,7 @@ jobs:
       - name: Impacchetta Linux Portabile (.tar.gz con libglfw inclusa)
         run: |
           mkdir -p dist/OpenSimWheel-Hub-Linux/bin dist/OpenSimWheel-Hub-Linux/lib
-          cp build/osw_bridge build/osw_hub_gui dist/OpenSimWheel-Hub-Linux/bin/
+          cp build/osw_bridge build/osw_hub_gui build/osw_ffb_gui dist/OpenSimWheel-Hub-Linux/bin/
           cp install.sh README.md dist/OpenSimWheel-Hub-Linux/
           cp -r web scripts dist/OpenSimWheel-Hub-Linux/
           ldd build/osw_hub_gui | awk '/libglfw/ {print $3}' | xargs -r -I{} cp -L {} dist/OpenSimWheel-Hub-Linux/lib/
