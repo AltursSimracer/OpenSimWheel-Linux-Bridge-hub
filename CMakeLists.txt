@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" ON)
+option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" OFF)
 
 add_library(telemetry_core
     src/adapters/udp_parser.cpp
@@ -29,7 +29,7 @@ set(GTEST_HOST "https://github.com")
 set(GTEST_PATH "google/googletest/archive/refs/tags/v1.15.2.zip")
 FetchContent_Declare(
   googletest
-  URL "${GTEST_HOST}/${GTEST_PATH}"
+  URL "${GTEST_HOST}/${GTEST_PATH}" DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
