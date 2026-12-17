@@ -9,6 +9,7 @@ option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" ON)
 
 add_library(telemetry_core
     src/adapters/udp_parser.cpp
+    src/core/bridge_engine.cpp
 )
 target_include_directories(telemetry_core PUBLIC include)
 
@@ -24,9 +25,11 @@ add_executable(osw_bridge src/main.cpp)
 target_link_libraries(osw_bridge PRIVATE telemetry_core)
 
 include(FetchContent)
+set(GTEST_HOST "https://github.com")
+set(GTEST_PATH "google/googletest/archive/refs/tags/v1.15.2.zip")
 FetchContent_Declare(
   googletest
-  URL https://github.com
+  URL "${GTEST_HOST}/${GTEST_PATH}"
 )
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
@@ -35,6 +38,7 @@ enable_testing()
 
 add_executable(telemetry_tests
     tests/test_udp_parser.cpp
+    tests/test_bridge_engine.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
