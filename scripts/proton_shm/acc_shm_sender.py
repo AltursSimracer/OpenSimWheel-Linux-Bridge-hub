@@ -117,6 +117,6 @@ while True:
         shm_stat = None
         shm_gfx = None
         time.sleep(0.5)
-    time.sleep(0.01)
+    time.sleep(0.008)
 
 
