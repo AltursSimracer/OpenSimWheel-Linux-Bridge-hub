@@ -7,6 +7,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" OFF)
 
+find_package(Threads REQUIRED)
+
 add_library(telemetry_core
     src/adapters/udp_parser.cpp
     src/adapters/udp_source.cpp
@@ -21,8 +23,10 @@ add_library(telemetry_core
     src/device/wheels/multi_wheel_hid_device.cpp
     src/device/network/f1_udp_protocol.cpp
     src/device/network/f1_udp_output.cpp
+    src/web/http_server.cpp
 )
 target_include_directories(telemetry_core PUBLIC include)
+target_link_libraries(telemetry_core PUBLIC Threads::Threads)
 
 if(WIN32)
     target_link_libraries(telemetry_core PUBLIC ws2_32 hid setupapi)
@@ -61,6 +65,7 @@ add_executable(telemetry_tests
     tests/test_f1_udp_and_router.cpp
     tests/test_proton_shm.cpp
     tests/test_ini_config.cpp
+    tests/test_http_server.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 

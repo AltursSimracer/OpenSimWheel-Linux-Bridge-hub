@@ -1,0 +1,164 @@
+<!-- Copyright (C) 2026 Alex (OpenSimWheel) | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenSimWheel — 70s/80s Formula 1 Formula GP Cockpit</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { background: #0a0a0c; color: #f8fafc; font-family: 'Arial Narrow', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .nav { display: flex; gap: 6px; padding: 6px 12px; background: #141417; border-bottom: 2px solid #b91c1c; font-size: 12px; flex-wrap: wrap; }
+  .nav a { color: #e2e8f0; text-decoration: none; padding: 4px 10px; border-radius: 3px; background: #202024; border: 1px solid #444; font-weight: 700; }
+  .nav a.act { background: #dc2626; color: #fff; border-color: #fca5a5; }
+  .f1-bulkhead {
+    flex: 1; margin: 10px; padding: 14px 20px; border-radius: 48px 48px 14px 14px; position: relative;
+    background: radial-gradient(circle at 50% 35%, #24262b 0%, #121316 85%);
+    border: 5px solid #52525b; box-shadow: inset 0 0 60px #000, 0 0 0 4px #991b1b;
+    display: grid; grid-template-columns: 1fr 1.6fr 1fr; align-items: center; gap: 14px;
+  }
+  .rivet { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #d4d4d8 30%, #52525b 100%); border: 1px solid #09090b; }
+  .r1 { top: 26px; left: 26px; } .r2 { top: 26px; right: 26px; } .r3 { bottom: 14px; left: 16px; } .r4 { bottom: 14px; right: 16px; }
+  .side-col { display: flex; flex-direction: column; align-items: center; justify-content: space-around; height: 100%; gap: 10px; }
+  .center-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .plate {
+    background: linear-gradient(180deg, #18181b, #09090b); border: 2px solid #a1a1aa;
+    padding: 5px 14px; border-radius: 4px; text-align: center; letter-spacing: 2px;
+    font-size: 11px; font-weight: 900; color: #fef08a; box-shadow: 0 2px 8px #000;
+  }
+  .alarm-bulb {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #450a0a, #1c0404);
+    border: 4px solid #71717a; box-shadow: inset 0 2px 6px #000;
+  }
+  .alarm-bulb.on {
+    background: radial-gradient(circle at 35% 35%, #fff, #ff1e1e 50%, #990000 100%);
+    box-shadow: 0 0 26px #ff1e1e, 0 0 50px rgba(255,30,30,0.9);
+  }
+  .gate-box {
+    background: #09090b; border: 3px solid #71717a; border-radius: 8px; padding: 6px 18px;
+    text-align: center; box-shadow: inset 0 0 14px #000;
+  }
+  .gate-gear { font-family: 'Courier New', monospace; font-size: 56px; font-weight: 900; color: #f8fafc; line-height: 1; }
+  .chrono-strip {
+    display: flex; gap: 14px; background: #0f1115; border: 2px solid #3f3f46;
+    padding: 5px 14px; border-radius: 6px; font-family: monospace; font-size: 14px; font-weight: 900;
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a href="/">AUTO</a><a href="/gt3">GT3</a><a href="/hybrid">HYBRID</a><a href="/f1" class="act">F1 70/80</a><a href="/dtm">DTM 90s</a><a href="/70s">70s ROAD</a><a href="/80s">80s RACE</a><a href="/classic">CLASSIC</a><a href="/alfa">ALFA</a><a href="/timing">TIMING</a><a href="/laps">LAPS</a><a href="/7inch">7"</a></div>
+<div class="f1-bulkhead">
+  <div class="rivet r1"></div><div class="rivet r2"></div><div class="rivet r3"></div><div class="rivet r4"></div>
+  <div class="side-col">
+    <div id="oil-alarm" class="alarm-bulb" title="ALLARME PRESSIONE / FUORIGIRI"></div>
+    <canvas id="f1-oil" width="165" height="165"></canvas>
+    <div class="plate">12 CYLINDERS // FORMULA GP</div>
+  </div>
+  <div class="center-col">
+    <canvas id="f1-tacho" width="375" height="375"></canvas>
+    <div class="chrono-strip">
+      <span id="f1-lap" style="color:#facc15;">LAP 1</span>
+      <span id="f1-dt" style="color:#4ade80;">+0.00</span>
+      <span id="f1-flg" style="color:#94a3b8;">TRACK OK</span>
+    </div>
+  </div>
+  <div class="side-col">
+    <div class="gate-box">
+      <div style="font-size:10px;letter-spacing:2px;color:#a1a1aa;font-weight:800;">CAMBIO H</div>
+      <div id="f1-gear" class="gate-gear">N</div>
+    </div>
+    <canvas id="f1-wat" width="165" height="165"></canvas>
+    <div class="plate" id="f1-fuel">BENZINA 45 L</div>
+  </div>
+</div>
+<script>
+function drawF1Veglia(rpm, maxRpm) {
+  const cv = document.getElementById('f1-tacho'), ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height, cx = w/2, cy = h/2, r = w*0.45;
+  ctx.clearRect(0,0,w,h);
+  // Ghiera nera satinata da competizione
+  ctx.beginPath(); ctx.arc(cx,cy,r+8,0,Math.PI*2); ctx.fillStyle = '#3f3f46'; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle = '#09090b'; ctx.fill();
+  // Rotazione autentica Ferrari 312T / 126C2: zona rossa "a ore 12" (-0.35*PI)
+  const a0 = 0.25*Math.PI, a1 = 1.65*Math.PI, redStart = maxRpm * 0.85;
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.85,a0+(redStart/maxRpm)*(a1-a0),a1);
+  ctx.strokeStyle = '#dc2626'; ctx.lineWidth = r*0.09; ctx.stroke();
+
+  ctx.strokeStyle = '#f8fafc'; ctx.font = `bold ${Math.round(r*0.12)}px Arial`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let v = 0; v <= maxRpm; v += 1000) {
+    const ang = a0 + (v/maxRpm)*(a1-a0);
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(ang)*r*0.75, cy+Math.sin(ang)*r*0.75);
+    ctx.lineTo(cx+Math.cos(ang)*r*0.91, cy+Math.sin(ang)*r*0.91);
+    ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = (v >= redStart) ? '#f87171' : '#f8fafc';
+    ctx.fillText((v/1000).toString(), cx+Math.cos(ang)*r*0.58, cy+Math.sin(ang)*r*0.58);
+  }
+  ctx.fillStyle = '#d4d4d8'; ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('FORMULA GP TACHO', cx, cy - r*0.24);
+  ctx.fillStyle = '#fef08a'; ctx.font = 'bold 16px monospace';
+  ctx.fillText(Math.round(rpm) + ' GIRI', cx, cy + r*0.34);
+
+  // Lancetta bianca ad alta visibilità tipica Ferrari F1 anni '70/'80
+  const na = a0 + (Math.max(0, Math.min(maxRpm, rpm))/maxRpm)*(a1-a0);
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(na);
+  ctx.beginPath(); ctx.moveTo(-r*0.18,-4); ctx.lineTo(r*0.85,0); ctx.lineTo(-r*0.18,4);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.09,0,Math.PI*2); ctx.fillStyle = '#18181b'; ctx.fill();
+  ctx.strokeStyle = '#a1a1aa'; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function drawF1Side(id, val, maxVal, lbl, unit, redFrom) {
+  const cv = document.getElementById(id), ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height, cx = w/2, cy = h/2, r = w*0.44;
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath(); ctx.arc(cx,cy,r+5,0,Math.PI*2); ctx.fillStyle = '#52525b'; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle = '#0c0c0e'; ctx.fill();
+  const a0 = 0.75*Math.PI, a1 = 2.25*Math.PI;
+  if (redFrom !== null) {
+    ctx.beginPath(); ctx.arc(cx,cy,r*0.82,a0+(redFrom/maxVal)*(a1-a0),a1);
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6; ctx.stroke();
+  }
+  ctx.fillStyle = '#e4e4e7'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(lbl, cx, cy - r*0.26);
+  ctx.fillStyle = '#fef08a'; ctx.font = 'bold 14px monospace';
+  ctx.fillText(Math.round(val) + unit, cx, cy + r*0.44);
+  const na = a0 + (Math.max(0, Math.min(maxVal, val))/maxVal)*(a1-a0);
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(na);
+  ctx.beginPath(); ctx.moveTo(-10,-2.5); ctx.lineTo(r*0.80,0); ctx.lineTo(-10,2.5);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx,cy,6,0,Math.PI*2); ctx.fillStyle = '#27272a'; ctx.fill();
+}
+
+drawF1Veglia(0, 13000);
+drawF1Side('f1-oil', 98, 150, 'OLIO', '°C', 125);
+drawF1Side('f1-wat', 88, 130, 'ACQUA', '°C', 105);
+
+async function poll() {
+  try {
+    const res = await fetch('/api/telemetry'); const d = await res.json();
+    const maxRpm = d.max_rpm > 1000 ? Math.ceil(d.max_rpm/1000)*1000 : 13000;
+    const rpm = d.rpm || 0;
+    drawF1Veglia(rpm, maxRpm);
+    const oil = d.oil_temp || 98, wat = d.water_temp || d.engine_temp || 88;
+    drawF1Side('f1-oil', oil, 150, 'OLIO', '°C', 125);
+    drawF1Side('f1-wat', wat, 130, 'ACQUA', '°C', 105);
+    document.getElementById('oil-alarm').className = 'alarm-bulb' + (rpm >= maxRpm*0.92 || oil > 128 || wat > 108 ? ' on' : '');
+    const g = d.gear; document.getElementById('f1-gear').textContent = g === 0 ? 'N' : (g < 0 ? 'R' : g);
+    document.getElementById('f1-fuel').textContent = 'BENZINA ' + Number(d.fuel || 0).toFixed(1) + ' L';
+    document.getElementById('f1-lap').textContent = 'LAP ' + (d.lap || 1);
+    const dt = Number(d.delta || 0), dEl = document.getElementById('f1-dt');
+    dEl.textContent = (dt >= 0 ? '+' : '') + dt.toFixed(2); dEl.style.color = dt <= 0 ? '#4ade80' : '#f87171';
+    const fl = d.flag || 0, fEl = document.getElementById('f1-flg');
+    fEl.textContent = fl === 2 ? 'YELLOW FLAG' : (fl === 3 ? 'RED FLAG' : (fl === 4 ? 'BLUE FLAG' : (d.pit_limiter ? 'PIT LIMITER' : 'TRACK OK')));
+    fEl.style.color = fl === 2 ? '#facc15' : (fl === 3 || d.pit_limiter ? '#ef4444' : (fl === 4 ? '#38bdf8' : '#4ade80'));
+  } catch(e) {}
+}
+setInterval(poll, 50); poll();
+</script>
+</body>
+</html>

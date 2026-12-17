@@ -1,0 +1,360 @@
+<!-- Copyright (C) 2026 Alex (OpenSimWheel) | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenSimWheel - Stint & Lap Telemetry Analyzer</title>
+  <style>
+    :root {
+      --bg: #06090f; --panel: #0d131f; --panel-2: #121a2a; --border: #1e293b;
+      --text: #f8fafc; --muted: #64748b; --cyan: #38bdf8;
+      --purple: #c084fc; --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px;
+    }
+    .nav-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .title { font-weight: 900; font-size: 0.9rem; letter-spacing: 1px; color: var(--cyan); margin-right: 8px; }
+    button, a.btn {
+      background: #162033; color: #e2e8f0; border: 1px solid #2c3b54; border-radius: 6px;
+      padding: 5px 11px; font-weight: 800; cursor: pointer; text-decoration: none; font-size: 0.76rem;
+      transition: all 0.15s;
+    }
+    button:hover, a.btn:hover { background: #23324d; border-color: var(--cyan); }
+    a.btn.primary { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    button.csv { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .kpi-lbl { font-size: 0.65rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .kpi-val { font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 3px; }
+    .kpi-sub { font-size: 0.7rem; font-weight: 700; color: #94a3b8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .chart-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .chart-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 800; color: var(--muted); letter-spacing: 0.8px; }
+    .legend { display: flex; gap: 12px; font-size: 0.7rem; }
+    .legend span i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+    #lapChart { width: 100%; height: 115px; display: block; }
+
+    .tbl-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; flex: 1; display: flex; flex-direction: column;
+    }
+    .tbl-wrap { overflow-x: auto; max-height: 56vh; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 10px; text-align: center; border-bottom: 1px solid rgba(30, 41, 59, 0.7); font-size: 0.84rem; white-space: nowrap; }
+    th { background: var(--panel-2); color: #94a3b8; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; position: sticky; top: 0; z-index: 2; }
+    tr:hover { background: rgba(56, 189, 248, 0.06); }
+    tr.best-row { background: rgba(192, 132, 252, 0.1); }
+    .purple { color: var(--purple) !important; font-weight: 900; }
+    .green { color: var(--green) !important; font-weight: 800; }
+    .amber { color: var(--amber) !important; font-weight: 800; }
+    .red { color: var(--red) !important; font-weight: 800; }
+    .muted { color: var(--muted); }
+    .badge-best { background: rgba(192, 132, 252, 0.2); border: 1px solid rgba(192, 132, 252, 0.45); color: var(--purple); padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 900; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="nav-group">
+      <span class="title">OSW STINT ANALYZER</span>
+      <a class="btn primary" href="/alfa">ALFA</a>
+      <a class="btn" href="/classic">CLASSIC 60/70</a>
+      <a class="btn" href="/gt3">GT3</a>
+      <a class="btn" href="/hybrid">HYBRID</a>
+      <a class="btn" href="/timing">TIMING</a>
+    </div>
+    <div class="nav-group">
+      <button onclick="loadLaps()">AGGIORNA</button>
+      <button class="csv" onclick="exportCsv()">ESPORTA CSV</button>
+      <button class="danger" onclick="clearLaps()">RESET LOG</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-lbl">MIGLIOR GIRO (PB)</div>
+      <div class="kpi-val purple" id="kpiBest">--:--.---</div>
+      <div class="kpi-sub" id="kpiBestLap">GIRO -- &bull; 0 GIRI TOTALI</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">GIRO IDEALE (S1+S2+S3)</div>
+      <div class="kpi-val green" id="kpiIdeal">--:--.---</div>
+      <div class="kpi-sub" id="kpiGain">MARGINE TEORICO: --</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">PASSO MEDIO &amp; CONSISTENZA</div>
+      <div class="kpi-val" id="kpiAvg">--:--.---</div>
+      <div class="kpi-sub" id="kpiCons">CONSISTENZA: --%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">VELOCITÀ MASSIMA</div>
+      <div class="kpi-val" id="kpiTopSpd" style="color:var(--cyan);">0 km/h</div>
+      <div class="kpi-sub" id="kpiAvgSpd">MEDIA PUNTA: -- km/h</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">CONSUMO CARBURANTE</div>
+      <div class="kpi-val amber" id="kpiFuelBurn">-- L/g</div>
+      <div class="kpi-sub" id="kpiFuelRem">SIM: --</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">PICCO TERMICO (GOMME / FRENI)</div>
+      <div class="kpi-val" id="kpiTempPeak">--&deg; / --&deg;</div>
+      <div class="kpi-sub" id="kpiSimName">SIM: --</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-hdr">
+      <span>ANDAMENTO TEMPI SUL GIRO (CHRONO PACE)</span>
+      <div class="legend">
+        <span><i style="background:#c084fc;"></i>BEST LAP</span>
+        <span><i style="background:#10b981;"></i>ENTRO +0.5s</span>
+        <span><i style="background:#38bdf8;"></i>PASSO STANDARD</span>
+        <span><i style="background:#f59e0b;"></i>LENTO (&gt; +1.5s)</span>
+      </div>
+    </div>
+    <svg id="lapChart" viewBox="0 0 1000 115" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-hdr">
+      <span>TELEMETRIA SOVRAPPOSTA (GIRO ATTUALE vs SESSION BEST)</span>
+      <span style="color:#94a3b8;font-size:0.68rem;">
+        <b style="color:#38bdf8;">&#9473; Speed</b> &nbsp;
+        <b style="color:#c084fc;">&#9477; Best Speed</b> &nbsp;
+        <b style="color:#4ade80;">&#9473; Throttle</b> &nbsp;
+        <b style="color:#f87171;">&#9473; Brake</b> &nbsp;
+        <b style="color:#fbbf24;">&#9473; Delta-T</b>
+      </span>
+    </div>
+    <svg id="telemOverlayChart" viewBox="0 0 1000 150" preserveAspectRatio="none" style="width:100%;height:150px;display:block;background:rgba(2,6,23,0.65);border-radius:6px;"></svg>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>GIRO</th>
+            <th>SIM</th>
+            <th>TEMPO GIRO</th>
+            <th>SETTORE 1</th>
+            <th>SETTORE 2</th>
+            <th>SETTORE 3</th>
+            <th>MAX KM/H</th>
+            <th>CONSUMO</th>
+            <th>GOMME &deg;C</th>
+            <th>FRENI MAX &deg;C</th>
+            <th>DELTA PB</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="11" class="muted" style="padding:20px;">Caricamento telemetria giri...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    let allLaps = [];
+    const escHtml = v => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    function fmtLap(sec) {
+      const v = parseFloat(sec || 0);
+      if (!v || v <= 0.01) return "--:--.---";
+      const m = Math.floor(v / 60);
+      const s = (v % 60).toFixed(3).padStart(6, "0");
+      return `${m}:${s}`;
+    }
+
+    function renderChart(laps, bestTime) {
+      const svg = document.getElementById("lapChart");
+      if (!laps.length) {
+        svg.innerHTML = `<text x="50%" y="55%" fill="#64748b" font-size="13" font-weight="700" text-anchor="middle">Nessun giro registrato nello stint corrente</text>`;
+        return;
+      }
+      const times = laps.map(l => parseFloat(l.time || 0)).filter(t => t > 1);
+      if (!times.length) return;
+      const minT = Math.min(...times);
+      const maxT = Math.max(...times, minT + 0.5);
+      const w = 1000, h = 115, pad = 16;
+      const barW = Math.max(10, Math.min(48, (w - pad * 2) / laps.length - 6));
+
+      let out = "";
+      laps.forEach((l, idx) => {
+        const t = parseFloat(l.time || 0);
+        const norm = (maxT > minT) ? (t - minT) / (maxT - minT) : 0.2;
+        const bh = Math.max(18, Math.round((1 - norm * 0.72) * (h - 28)));
+        const x = pad + idx * ((w - pad * 2) / laps.length) + 3;
+        const y = h - bh - 16;
+        let col = "#38bdf8";
+        if (Math.abs(t - bestTime) < 0.002) col = "#c084fc";
+        else if (t - bestTime <= 0.5) col = "#10b981";
+        else if (t - bestTime > 1.5) col = "#f59e0b";
+
+        out += `<rect x="${x.toFixed(1)}" y="${y}" width="${barW.toFixed(1)}" height="${bh}" rx="4" fill="${col}" opacity="0.9"/>`;
+        out += `<text x="${(x + barW / 2).toFixed(1)}" y="${h - 4}" fill="#94a3b8" font-size="10" font-weight="800" text-anchor="middle">G${l.lap || idx + 1}</text>`;
+      });
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.innerHTML = out;
+    }
+
+    async function loadLaps() {
+      try {
+        const r = await fetch("/api/laps", { cache: "no-store" });
+        const data = await r.json();
+        allLaps = Array.isArray(data) ? data : [];
+        if (!allLaps.length) {
+          const rt = await fetch("/api/telemetry", { cache: "no-store" });
+          const dt = await rt.json();
+          if (dt && Array.isArray(dt.lap_history) && dt.lap_history.length) {
+            allLaps = dt.lap_history.slice().reverse().map(h => ({
+              lap: h.lap,
+              sim: dt.sim || "SIM",
+              time: h.time,
+              s1: h.s1,
+              s2: h.s2,
+              s3: h.s3,
+              top_speed: dt.top_speed || 0,
+              fuel: dt.fuel_per_lap || dt.avg_fuel_lap || 0,
+              tyre: dt.tyre_fl || 0,
+              brake: dt.brake_fl || 0,
+              delta: 0
+            }));
+          }
+        }
+
+        const tbody = document.getElementById("rows");
+        if (!allLaps.length) {
+          tbody.innerHTML = `<tr><td colspan="11" class="muted" style="padding:20px;">Nessun giro completato registrato in logs/telemetry_laps.csv</td></tr>`;
+          renderChart([], 0);
+          return;
+        }
+
+        const validTimes = allLaps.map(l => parseFloat(l.time || 0)).filter(t => t > 1);
+        const bestT = validTimes.length ? Math.min(...validTimes) : 0;
+        const bestLapObj = allLaps.find(l => Math.abs(parseFloat(l.time || 0) - bestT) < 0.002);
+        const avgT = validTimes.length ? validTimes.reduce((a, b) => a + b, 0) / validTimes.length : 0;
+
+        const s1List = allLaps.map(l => parseFloat(l.s1 || 0)).filter(v => v > 0.1);
+        const s2List = allLaps.map(l => parseFloat(l.s2 || 0)).filter(v => v > 0.1);
+        const s3List = allLaps.map(l => parseFloat(l.s3 || 0)).filter(v => v > 0.1);
+        const idealT = (s1List.length && s2List.length && s3List.length)
+          ? (Math.min(...s1List) + Math.min(...s2List) + Math.min(...s3List)) : bestT;
+
+        const spdVals = allLaps.map(l => parseFloat(l.top_speed ?? l.max_speed ?? 0));
+        const topSpd = Math.max(0, ...spdVals);
+        const avgSpd = spdVals.reduce((a, b) => a + b, 0) / allLaps.length;
+        const avgFuel = allLaps.reduce((a, l) => a + parseFloat(l.fuel || 0), 0) / allLaps.length;
+        const peakTyre = Math.max(0, ...allLaps.map(l => parseFloat(l.tyre || 0)));
+        const peakBrake = Math.max(0, ...allLaps.map(l => parseFloat(l.brake || 0)));
+        const lastRow = allLaps[allLaps.length - 1];
+
+        document.getElementById("kpiBest").textContent = fmtLap(bestT);
+        document.getElementById("kpiBestLap").textContent = `GIRO ${bestLapObj ? bestLapObj.lap : "--"} • ${allLaps.length} GIRI TOTALI`;
+        document.getElementById("kpiIdeal").textContent = fmtLap(idealT);
+        document.getElementById("kpiGain").textContent = bestT > idealT ? `MARGINE TEORICO: -${(bestT - idealT).toFixed(3)}s` : "MARGINE TEORICO: 0.000s";
+        document.getElementById("kpiAvg").textContent = fmtLap(avgT);
+        const cons = (avgT > 0 && bestT > 0) ? Math.max(0, Math.min(100, 100 - ((avgT - bestT) / bestT) * 100)) : 100;
+        document.getElementById("kpiCons").textContent = `CONSISTENZA: ${cons.toFixed(1)}%`;
+        document.getElementById("kpiTopSpd").textContent = `${Math.round(topSpd)} km/h`;
+        document.getElementById("kpiAvgSpd").textContent = `MEDIA PUNTA: ${Math.round(avgSpd)} km/h`;
+        document.getElementById("kpiFuelBurn").textContent = `${avgFuel.toFixed(2)} L/g`;
+        document.getElementById("kpiFuelRem").textContent = `GIRI ANALIZZATI: ${allLaps.length}`;
+        document.getElementById("kpiTempPeak").textContent = `${Math.round(peakTyre)}° / ${Math.round(peakBrake)}°`;
+        document.getElementById("kpiSimName").textContent = `SIM: ${lastRow.sim || "--"}`;
+
+        renderChart(allLaps, bestT);
+
+        tbody.innerHTML = allLaps.slice().reverse().map(l => {
+          const lt = parseFloat(l.time || 0);
+          const spd = Math.round(parseFloat(l.top_speed ?? l.max_speed ?? 0));
+          const isBest = bestT > 0 && Math.abs(lt - bestT) < 0.002;
+          const diff = (bestT > 0 && lt > 0) ? (lt - bestT) : 0;
+          const diffTxt = isBest ? `<span class="badge-best">BEST</span>` : (diff > 0 ? `+${diff.toFixed(3)}s` : "--");
+          return `<tr class="${isBest ? "best-row" : ""}">
+            <td><b>${escHtml(l.lap || "-")}</b></td>
+            <td>${escHtml(l.sim || "-")}</td>
+            <td class="${isBest ? "purple" : ""}">${fmtLap(lt)}</td>
+            <td>${fmtLap(l.s1)}</td>
+            <td>${fmtLap(l.s2)}</td>
+            <td>${fmtLap(l.s3)}</td>
+            <td>${spd}</td>
+            <td class="amber">${parseFloat(l.fuel || 0).toFixed(2)} L</td>
+            <td>${Math.round(parseFloat(l.tyre || 0))}°</td>
+            <td>${Math.round(parseFloat(l.brake || 0))}°</td>
+            <td>${diffTxt}</td>
+          </tr>`;
+        }).join("");
+      } catch (e) {}
+    }
+
+    async function loadTraces() {
+      try {
+        const r = await fetch("/api/lap_traces", { cache: "no-store" });
+        if (!r.ok) return;
+        const t = await r.json();
+        const svg = document.getElementById("telemOverlayChart");
+        if (!svg || !Array.isArray(t.cur_speed) || !t.cur_speed.length) return;
+        const n = t.cur_speed.length;
+        const maxSpd = Math.max(260, ...t.cur_speed, ...(t.best_speed || [0]));
+        const poly = (arr, mapY) => arr.map((v, i) => `${((i / Math.max(1, n - 1)) * 1000).toFixed(1)},${mapY(Number(v || 0)).toFixed(1)}`).join(" ");
+        const spdCur = poly(t.cur_speed, v => 142 - (Math.max(0, v) / maxSpd) * 130);
+        const spdBest = Array.isArray(t.best_speed) ? poly(t.best_speed, v => 142 - (Math.max(0, v) / maxSpd) * 130) : "";
+        const thrPts = Array.isArray(t.cur_thr) ? poly(t.cur_thr, v => 145 - Math.min(100, Math.max(0, v)) * 0.45) : "";
+        const brkPts = Array.isArray(t.cur_brk) ? poly(t.cur_brk, v => 145 - Math.min(100, Math.max(0, v)) * 0.45) : "";
+        const dltPts = Array.isArray(t.delta) ? poly(t.delta, v => Math.max(8, Math.min(142, 75 + v * 22))) : "";
+        svg.innerHTML =
+          `<line x1="0" y1="75" x2="1000" y2="75" stroke="rgba(148,163,184,0.22)" stroke-dasharray="4,4" stroke-width="1"/>` +
+          (spdBest ? `<polyline fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="5,4" points="${spdBest}"/>` : "") +
+          `<polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="${spdCur}"/>` +
+          (thrPts ? `<polyline fill="none" stroke="#4ade80" stroke-width="1.3" opacity="0.85" points="${thrPts}"/>` : "") +
+          (brkPts ? `<polyline fill="none" stroke="#f87171" stroke-width="1.4" opacity="0.9" points="${brkPts}"/>` : "") +
+          (dltPts ? `<polyline fill="none" stroke="#fbbf24" stroke-width="1.8" points="${dltPts}"/>` : "");
+      } catch (e) {}
+    }
+
+    function exportCsv() {
+      if (!allLaps.length) return;
+      const hdr = "giro,sim,tempo_giro,settore1,settore2,settore3,vel_max,consumo,gomme_c,freni_max\n";
+      const rows = allLaps.map(l => {
+        const simEsc = String(l.sim || "").replace(/"/g, '""');
+        const spd = l.top_speed ?? l.max_speed ?? 0;
+        return `${l.lap},"${simEsc}",${l.time},${l.s1},${l.s2},${l.s3},${spd},${l.fuel},${l.tyre || 0},${l.brake || 0}`;
+      }).join("\n");
+      const blob = new Blob([hdr + rows], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "opensimwheel_giri.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function clearLaps() {
+      await fetch("/api/laps/clear");
+      allLaps = [];
+      await loadLaps();
+    }
+
+    loadLaps();
+    loadTraces();
+    setInterval(loadTraces, 400);
+    setInterval(loadLaps, 3000);
+  </script>
+</body>
+</html>

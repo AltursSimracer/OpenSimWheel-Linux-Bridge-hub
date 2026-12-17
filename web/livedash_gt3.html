@@ -1,0 +1,315 @@
+<!-- Copyright (C) 2026 Alex (OpenSimWheel) | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OpenSimWheel - Racing GT3 Dashboard</title>
+<style>
+  :root {
+    --bg: #000000; --border: #686868; --green: #00e600; --cyan: #00a8ff;
+    --yellow: #ffd000; --red: #ff2a2a; --magenta: #d400ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; user-select: none; }
+  body { background: var(--bg); color: #fff; width: 100vw; height: 100vh; overflow: hidden; padding: 10px 14px; }
+  .spotter-bar { position: fixed; top: 8px; bottom: 8px; width: 10px; border-radius: 6px; z-index: 999; pointer-events: none; opacity: 0; transition: opacity .08s, background .08s; }
+  .spotter-left { left: 2px; } .spotter-right { right: 2px; }
+  .spotter-warn { opacity: .95; background: #ff9500; box-shadow: 0 0 18px #ff9500; }
+  .spotter-crit { opacity: 1; background: #ff2a2a; box-shadow: 0 0 26px #ff2a2a; animation: pulseSp .26s infinite alternate; }
+  @keyframes pulseSp { from { opacity: .6; } to { opacity: 1; } }
+  .frame { width: 100%; height: 100%; border: 2px solid #888; border-radius: 26px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .top-area { flex: 1; display: grid; grid-template-columns: 35% 24% 41%; gap: 10px; min-height: 0; }
+  .bottom-area { height: 21%; display: grid; grid-template-columns: 59% 41%; gap: 10px; }
+  .box { border: 2px solid var(--border); border-radius: 16px; position: relative; padding: 8px 10px; }
+  .box-lbl { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--bg); padding: 0 8px; font-size: 11px; font-weight: 800; color: #ddd; letter-spacing: .8px; white-space: nowrap; }
+  .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .icons-row { height: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: center; }
+  .ic-tile { height: 100%; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; opacity: .24; transition: opacity .15s; cursor: pointer; }
+  .ic-tile.on { opacity: 1; }
+  .ic-blue { background: #0033cc; border: 2px solid #3377ff; color: #fff; }
+  .ic-amber { background: #3b2d00; border: 2px solid #997700; color: #ffd000; }
+  .ic-teal { background: #003838; border: 2px solid #00a8a8; color: #00e5e5; }
+  .ic-green { background: #004400; border: 2px solid #00cc00; color: #00ff00; }
+  .ic-warn { opacity: 1 !important; background: #4a3200 !important; border-color: #ffd000 !important; color: #ffd000 !important; }
+  .ic-crit { opacity: 1 !important; background: #5a0000 !important; border-color: #ff2a2a !important; color: #ff2a2a !important; animation: pulseSp .3s infinite alternate; }
+  .tires-panel { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 10px 8px; }
+  .t-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .t-unit { display: flex; flex-direction: column; align-items: center; }
+  .t-psi { font-size: clamp(26px, 4.5vh, 36px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .t-mid { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 13px; font-weight: 700; color: #ccc; font-variant-numeric: tabular-nums; }
+  .imo-3 { display: grid; grid-template-columns: repeat(3, 6px); gap: 2px; height: 32px; }
+  .imo-s { background: var(--green); border-radius: 2px; }
+  .comp-pill { align-self: center; background: #262626; padding: 2px 16px; border-radius: 10px; font-size: 12px; font-weight: 800; color: #e5e5e5; letter-spacing: .5px; }
+  .delta-pill { background: var(--green); color: #000; border-radius: 12px; text-align: center; font-size: clamp(22px, 4vh, 30px); font-weight: 900; line-height: 1.28; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .delta-pill.slow { background: var(--red); color: #fff; }
+  .delta-pill.neut { background: #222; color: #aaa; }
+  .flag-yellow { background: #ffd000 !important; color: #000 !important; }
+  .flag-blue { background: #0088ff !important; color: #fff !important; }
+  .flag-green { background: #00e600 !important; color: #000 !important; }
+  .flag-white { background: #f8fafc !important; color: #000 !important; }
+  .flag-red { background: #ff2a2a !important; color: #fff !important; animation: pulseSp .35s infinite alternate; }
+  .gear-card { flex: 1; background: #1c1c1c; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gear-char { font-size: clamp(88px, 21vh, 138px); font-weight: 900; line-height: .85; color: #fff; }
+  .rpm-txt { font-size: 18px; font-weight: 700; color: #bbb; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .center-foot { border: 2px solid var(--border); border-radius: 14px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; background: #050505; }
+  .pedal-3 { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .p-slot { height: 11px; background: #18202c; border: 1px solid #334155; border-radius: 4px; overflow: hidden; position: relative; }
+  .p-fill { height: 100%; width: 0%; transition: width .05s linear; }
+  .p-clt { background: #00a8ff; } .p-brk { background: #ff2a2a; } .p-thr { background: #00e600; }
+  .ped-thr { height: 100%; width: 65%; background: var(--green); transition: width .05s; }
+  .ped-brk { height: 100%; width: 0%; background: var(--red); margin-left: auto; transition: width .05s; }
+  .spd-white { background: #fff; color: #000; text-align: center; font-size: clamp(24px, 4.2vh, 32px); font-weight: 900; border-radius: 8px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .wx-line { text-align: center; font-size: 13px; font-weight: 700; color: #eee; display: flex; flex-direction: column; gap: 2px; }
+  .grn-tag { background: var(--green); color: #000; padding: 0 5px; border-radius: 4px; font-weight: 900; font-size: 11px; }
+  .sess-grid { height: 64px; display: grid; grid-template-columns: 1.45fr .55fr .55fr 1fr; text-align: center; align-items: center; }
+  .s-big { font-size: clamp(18px, 3.2vh, 24px); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .s-sub { font-size: 10px; font-weight: 800; color: #999; }
+  .laps-panel { flex: 1; display: flex; flex-direction: column; justify-content: space-around; align-items: center; padding-top: 12px; }
+  .l-blk { text-align: center; }
+  .l-num { font-size: clamp(34px, 6.8vh, 50px); font-weight: 800; line-height: .98; font-variant-numeric: tabular-nums; }
+  .l-tag { font-size: 10px; font-weight: 800; color: #aaa; margin-top: 2px; }
+  .elec-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .e5-box { border: 2px solid; border-radius: 16px; position: relative; display: flex; align-items: center; justify-content: center; font-size: clamp(24px, 4.6vh, 34px); font-weight: 900; font-variant-numeric: tabular-nums; }
+  .e5-box span { position: absolute; top: -9px; background: var(--bg); padding: 0 5px; font-size: 10px; font-weight: 800; color: #ddd; white-space: nowrap; }
+  .c-tc { border-color: var(--cyan); color: var(--cyan); }
+  .c-tcc { border-color: var(--cyan); color: var(--cyan); }
+  .c-abs { border-color: var(--yellow); color: var(--yellow); }
+  .c-bb { border-color: var(--red); color: var(--red); font-size: clamp(20px, 4vh, 28px); }
+  .c-map { border-color: var(--green); color: var(--green); }
+  .fuel-3 { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; align-items: center; padding-top: 10px; }
+  .f-num { font-size: clamp(28px, 5.4vh, 40px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .f-sub { font-size: 10px; font-weight: 800; color: #aaa; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="spotterL" class="spotter-bar spotter-left"></div>
+<div id="spotterR" class="spotter-bar spotter-right"></div>
+
+<div class="frame">
+  <div class="top-area">
+    <div class="col">
+      <div class="box icons-row">
+        <div id="ic-lights" class="ic-tile ic-blue" onclick="window._togLights=!window._togLights">
+          <svg width="26" height="20" viewBox="0 0 28 20" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3C7 3 4 6.5 4 10s3 7 8 7V3z"/><line x1="15" y1="5" x2="24" y2="5"/><line x1="15" y1="10" x2="24" y2="10"/><line x1="15" y1="15" x2="24" y2="15"/></svg>
+        </div>
+        <div id="ic-rain" class="ic-tile ic-amber" onclick="window._togRain=!window._togRain">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="3" height="3"/><rect x="9" y="4" width="3" height="3"/><rect x="14" y="4" width="3" height="3"/><rect x="19" y="4" width="3" height="3"/><rect x="4" y="9" width="3" height="3"/><rect x="9" y="9" width="3" height="3"/><rect x="14" y="9" width="3" height="3"/><rect x="19" y="9" width="3" height="3"/><rect x="4" y="14" width="3" height="3"/><rect x="9" y="14" width="3" height="3"/><rect x="14" y="14" width="3" height="3"/><rect x="19" y="14" width="3" height="3"/></svg>
+        </div>
+        <div id="ic-wiper" class="ic-tile ic-teal" onclick="window._wiperLvl=((window._wiperLvl||0)+1)%3" style="gap:3px;font-size:15px;">
+          <svg width="22" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13a11 11 0 0 1 18 0l-4 4a6 6 0 0 0-10 0z"/><line x1="12" y1="16" x2="7" y2="5"/></svg><span>0</span>
+        </div>
+        <div id="ic-ign" class="ic-tile ic-green">
+          <svg width="24" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="20" height="13" rx="2"/><line x1="7" y1="2" x2="7" y2="5"/><line x1="19" y1="2" x2="19" y2="5"/><polygon points="14,7 10,12 13,12 12,16 16,11 13,11" fill="currentColor" stroke="none"/></svg>
+        </div>
+      </div>
+
+      <div class="box tires-panel">
+        <div class="box-lbl">TIRES</div>
+        <div class="t-pair">
+          <div class="t-unit">
+            <div class="t-psi" id="p_fl">27.6</div>
+            <div class="t-mid"><span id="t_fl">82°</span><div class="imo-3" id="imo_fl"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="b_fl">623°</span></div>
+          </div>
+          <div class="t-unit">
+            <div class="t-psi" id="p_fr">27.8</div>
+            <div class="t-mid"><span id="b_fr">648°</span><div class="imo-3" id="imo_fr"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="t_fr">91°</span></div>
+          </div>
+        </div>
+        <div class="comp-pill" id="compBadge">DRY 2</div>
+        <div class="t-pair">
+          <div class="t-unit">
+            <div class="t-psi" id="p_rl">27.7</div>
+            <div class="t-mid"><span id="t_rl">85°</span><div class="imo-3" id="imo_rl"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="b_rl">634°</span></div>
+          </div>
+          <div class="t-unit">
+            <div class="t-psi" id="p_rr">27.9</div>
+            <div class="t-mid"><span id="b_rr">701°</span><div class="imo-3" id="imo_rr"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="t_rr">92°</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="delta-pill" id="deltaPill" onclick="cycleDeltaGt3()">-0.000</div>
+      <div class="gear-card">
+        <div class="gear-char" id="gearVal">N</div>
+        <div class="rpm-txt" id="rpmVal">00000</div>
+      </div>
+      <div class="center-foot">
+        <div class="pedal-3"><div class="p-slot" title="Frizione"><div class="p-fill p-clt" id="pedClt"></div></div><div class="p-slot" title="Freno"><div class="p-fill p-brk" id="pedBrk"></div></div><div class="p-slot" title="Acceleratore"><div class="p-fill p-thr" id="pedThr"></div></div></div>
+        <div class="spd-white" id="speedVal">000</div>
+        <div class="wx-line">
+          <div>🌡 <span id="airT">20°</span> / 🛣 <span id="trkT">32°</span> <span class="grn-tag" id="gripTag">GRN</span></div>
+          <div>☁ &nbsp;|&nbsp; 10' 🌧 &nbsp; 30' ⛈</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="box sess-grid">
+        <div><div class="s-big" id="raceRem">00:00:00</div><div class="s-sub" id="gapSub">RACE</div></div>
+        <div><div class="s-big" id="posVal">00</div><div class="s-sub">POS</div></div>
+        <div><div class="s-big" id="lapVal">00</div><div class="s-sub">LAP</div></div>
+        <div><div class="s-big" id="clkVal" style="color:#aaa;">00:00</div><div class="s-sub">TIME</div></div>
+      </div>
+
+      <div class="box laps-panel">
+        <div class="box-lbl" id="lapsHdr">LAP TIMES</div>
+        <div class="l-blk"><div class="l-num" id="predLap" style="color:#fff;">00:00.000</div><div class="l-tag" id="predLbl">PREDICTED LAP</div></div>
+        <div class="l-blk"><div class="l-num" id="lastLap" style="color:var(--yellow);">00:00.000</div><div class="l-tag">LAST LAP</div></div>
+        <div class="l-blk"><div class="l-num" id="bestLap" style="color:var(--magenta);">00:00.000</div><div class="l-tag">BEST LAP</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-area">
+    <div class="elec-5">
+      <div class="e5-box c-tc"><span>TC</span><div id="tcVal">2</div></div>
+      <div class="e5-box c-tcc"><span>TC CUT</span><div id="tccVal">2</div></div>
+      <div class="e5-box c-abs"><span>ABS</span><div id="absVal">3</div></div>
+      <div class="e5-box c-bb"><span>BB</span><div id="bbVal">62.2</div></div>
+      <div class="e5-box c-map"><span id="mapLbl">MAP</span><div id="mapVal">1</div></div>
+    </div>
+
+    <div class="box fuel-3">
+      <div class="box-lbl">FUEL</div>
+      <div><div class="f-num" id="fuelVal">46</div><div class="f-sub">LITRES</div></div>
+      <div><div class="f-num" id="fuelAvg">2.6</div><div class="f-sub">AVG</div></div>
+      <div><div class="f-num" id="fuelLaps">17</div><div class="f-sub">LAPS</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  const dKeys = ["vs_session_best", "vs_last_lap", "vs_external_ref"];
+  let dIdx = 0;
+  function cycleDeltaGt3() { dIdx = (dIdx + 1) % dKeys.length; }
+  function fmtLap(s) {
+    if (!s || s <= 0.01) return "00:00.000";
+    const m = Math.floor(s / 60), r = (s % 60).toFixed(3).padStart(6, "0");
+    return `${String(m).padStart(2, "0")}:${r}`;
+  }
+  function tyreCol(t) {
+    if (!t || t <= 5) return "#2a2a2a";
+    if (t < 55) return "#00a8ff";
+    if (t <= 98) return "#00e600";
+    if (t <= 110) return "#ffd000";
+    return "#ff2a2a";
+  }
+  function setImo3(elId, arr, avg) {
+    const el = document.getElementById(elId);
+    const isL = (elId === "imo_fl" || elId === "imo_rl");
+    const raw = (Array.isArray(arr) && arr.length === 3 && (arr[0] > 5 || arr[1] > 5 || arr[2] > 5)) ? arr : [avg, avg, avg];
+    const ord = isL ? [raw[2], raw[1], raw[0]] : [raw[0], raw[1], raw[2]];
+    for (let i = 0; i < 3; i++) el.children[i].style.background = tyreCol(ord[i]);
+  }
+  async function loopGt3() {
+    try {
+      const r = await fetch("/api/telemetry", { cache: "no-store" });
+      const d = await r.json();
+      document.getElementById("spotterL").className = "spotter-bar spotter-left" + (d.spotter_left === 2 ? " spotter-crit" : (d.spotter_left === 1 ? " spotter-warn" : ""));
+      document.getElementById("spotterR").className = "spotter-bar spotter-right" + (d.spotter_right === 2 ? " spotter-crit" : (d.spotter_right === 1 ? " spotter-warn" : ""));
+      const doObj = d.deltas && d.deltas[dKeys[dIdx]];
+      const dv = (doObj && doObj.available && typeof doObj.value === "number") ? doObj.value : (d.delta_t || 0);
+      const dp = document.getElementById("deltaPill");
+      const flg = String(d.flag || "none").toLowerCase();
+      if (flg === "yellow") { dp.textContent = "YELLOW FLAG"; dp.className = "delta-pill flag-yellow"; }
+      else if (flg === "blue") { dp.textContent = "BLUE FLAG"; dp.className = "delta-pill flag-blue"; }
+      else if (flg === "green") { dp.textContent = "GREEN FLAG"; dp.className = "delta-pill flag-green"; }
+      else if (flg === "white") { dp.textContent = "FINAL LAP"; dp.className = "delta-pill flag-white"; }
+      else if (flg === "red" || flg === "black" || flg === "checkered") { dp.textContent = flg.toUpperCase() + " FLAG"; dp.className = "delta-pill flag-red"; }
+      else {
+        dp.textContent = `${dv >= 0 ? "+" : ""}${dv.toFixed(3)}`;
+        dp.className = "delta-pill" + (Math.abs(dv) < 0.005 ? " neut" : (dv < 0 ? "" : " slow"));
+      }
+      const isWet = Boolean(window._togRain || (d.air_temp > 0 && d.track_temp > 0 && (d.track_temp - d.air_temp) < 2.0));
+      const lightsOn = Boolean(d.connected && (window._togLights === undefined ? true : window._togLights));
+      document.getElementById("ic-lights").className = "ic-tile ic-blue" + (lightsOn ? " on" : "");
+      document.getElementById("ic-rain").className = "ic-tile ic-amber" + (isWet ? " on" : "");
+      const wLvl = (window._wiperLvl !== undefined) ? window._wiperLvl : (isWet ? 2 : 0);
+      const wEl = document.getElementById("ic-wiper");
+      wEl.className = "ic-tile ic-teal" + (wLvl > 0 ? " on" : "");
+      wEl.querySelector("span").textContent = String(wLvl);
+      const engEl = document.getElementById("ic-ign");
+      const engT = d.engine_temp || 0;
+      if (!d.connected) { engEl.className = "ic-tile ic-green"; }
+      else if (engT >= 118) { engEl.className = "ic-tile ic-crit"; }
+      else if (engT >= 110 || (d.rpm || 0) < 400) { engEl.className = "ic-tile ic-warn"; }
+      else { engEl.className = "ic-tile ic-green on"; }
+      document.getElementById("gearVal").textContent = d.gear || "N";
+      document.getElementById("rpmVal").textContent = String(Math.round(d.rpm || 0)).padStart(5, "0");
+      document.getElementById("speedVal").textContent = String(Math.round(d.speed || 0)).padStart(3, "0");
+      const maxR = d.max_rpm || 8500;
+      const idleR = Math.round(maxR * 0.14);
+      const curR = d.rpm || 0;
+      const simThr = (typeof d.throttle === "number" && d.throttle > 0.1) ? d.throttle : (curR > 200 ? Math.min(100, Math.max(6, ((curR - idleR) / Math.max(500, maxR - idleR)) * 100)) : 0);
+      const avgBrkT = ((d.brake_fl || 0) + (d.brake_fr || 0)) * 0.5;
+      const simBrk = (typeof d.brake === "number" && d.brake > 0.1) ? d.brake : (d.brake_warn > 0 ? 100 : (avgBrkT > 220 ? Math.min(100, (avgBrkT - 220) / 3.5) : 0));
+      const simClt = (typeof d.clutch === "number" && d.clutch > 0.1) ? d.clutch : ((d.gear === "N" && d.connected) ? 100 : 0);
+      document.getElementById("pedClt").style.width = `${Math.min(100, Math.max(0, simClt))}%`;
+      document.getElementById("pedBrk").style.width = `${Math.min(100, Math.max(0, simBrk))}%`;
+      document.getElementById("pedThr").style.width = `${Math.min(100, Math.max(0, simThr))}%`;
+      if (d.connected) {
+        if (!window._sessStartTs) window._sessStartTs = performance.now();
+        const elSec = Math.floor((performance.now() - window._sessStartTs) / 1000);
+        const hh = String(Math.floor(elSec / 3600)).padStart(2, "0");
+        const mm = String(Math.floor((elSec % 3600) / 60)).padStart(2, "0");
+        const ss = String(elSec % 60).padStart(2, "0");
+        document.getElementById("raceRem").textContent = `${hh}:${mm}:${ss}`;
+      } else {
+        window._sessStartTs = null;
+        document.getElementById("raceRem").textContent = "00:00:00";
+      }
+      document.getElementById("airT").textContent = `${Math.round(d.air_temp || 20)}°`;
+      document.getElementById("trkT").textContent = `${Math.round(d.track_temp || 32)}°`;
+      document.getElementById("posVal").textContent = String(d.pos || 0).padStart(2, "0");
+      document.getElementById("lapVal").textContent = String(d.lap || 0).padStart(2, "0");
+      const gSub = document.getElementById("gapSub");
+      if (d.gap_ahead > 0.01 || d.gap_behind > 0.01) {
+        gSub.textContent = `${d.gap_ahead > 0.01 ? "+" + d.gap_ahead.toFixed(1) : "--"} / ${d.gap_behind > 0.01 ? "-" + d.gap_behind.toFixed(1) : "--"}`;
+      } else {
+        gSub.textContent = "RACE";
+      }
+      const hasP = d.lap_times && d.lap_times.predicted > 0;
+      document.getElementById("predLbl").textContent = hasP ? "PREDICTED LAP" : "CURRENT LAP";
+      document.getElementById("predLap").textContent = fmtLap(hasP ? d.lap_times.predicted : d.cur_lap);
+      document.getElementById("lastLap").textContent = fmtLap((d.lap_times && d.lap_times.last) || d.last_lap);
+      document.getElementById("bestLap").textContent = fmtLap((d.lap_times && d.lap_times.best) || d.best_lap);
+      const pr = d.tyre_press || [];
+      ["fl", "fr", "rl", "rr"].forEach((w, i) => {
+        if (pr[i] > 0) document.getElementById("p_" + w).textContent = pr[i].toFixed(1);
+        const tv = d["tyre_" + w];
+        if (tv > 0) document.getElementById("t_" + w).textContent = `${Math.round(tv)}°`;
+        const bv = d["brake_" + w];
+        if (bv > 5) document.getElementById("b_" + w).textContent = `${Math.round(bv)}°`;
+        setImo3("imo_" + w, d["tyre_" + w + "_imo"], tv || 85);
+      });
+      const tc = d.tc ?? 0;
+      document.getElementById("tcVal").textContent = tc;
+      document.getElementById("tccVal").textContent = tc;
+      document.getElementById("absVal").textContent = d.abs ?? 0;
+      document.getElementById("bbVal").textContent = (d.brake_bias || 0).toFixed(1);
+      const cls = String(d.car_class || "").toUpperCase();
+      const noDrs = (d.sim === "ACC") || cls.includes("GT3") || ((d.drs_avail || 0) <= 0 && !(d.drs > 0));
+      document.getElementById("mapLbl").textContent = noDrs ? "MAP" : "DRS";
+      document.getElementById("mapVal").textContent = noDrs ? (d.ers_mode ?? 1) : (d.drs ? "ON" : "OFF");
+      document.getElementById("fuelVal").textContent = Math.round(d.fuel || 0);
+      document.getElementById("fuelAvg").textContent = (d.fuel_per_lap || 0).toFixed(1);
+      document.getElementById("fuelLaps").textContent = Math.round(d.fuel_laps || 0);
+      const now = new Date();
+      document.getElementById("clkVal").textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    } catch (e) {}
+    setTimeout(loopGt3, 35);
+  }
+  loopGt3();
+</script>
+<div style="position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;justify-content:center;gap:6px;padding:4px 10px;background:rgba(10,13,18,0.92);border:1px solid #263142;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,0.85);">
+  <a href="/alfa" style="color:#38bdf8;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #1e3a4c;border-radius:4px;background:#0c1d29;">ALFA</a>
+  <a href="/classic" style="color:#ff9e2c;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #4b3619;border-radius:4px;background:#1f180d;">CLASSIC 60/70</a>
+  <a href="/gt3" style="color:#00e600;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #195936;border-radius:4px;background:#0d2e1c;">GT3</a>
+  <a href="/hybrid" style="color:#e2e8f0;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #334155;border-radius:4px;background:#161e29;">HYBRID</a>
+  <a href="/timing" style="color:#c084fc;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #4c1d95;border-radius:4px;background:#1e1035;">TIMING</a>
+  <a href="/laps" style="color:#f8fafc;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #334155;border-radius:4px;background:#161e29;">LAPS</a>
+</div>
+
+<div style="position:fixed;bottom:6px;right:10px;z-index:9999;font-family:system-ui,sans-serif;font-size:11px;opacity:0.72;background:rgba(12,16,24,0.82);padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);"><a href="https://ko-fi.com/alturs" target="_blank" rel="noopener" style="color:#ff7b78;text-decoration:none;font-weight:600;">&#9749; Ko-fi</a> &middot; <a href="https://www.paypal.me/Alturs329" target="_blank" rel="noopener" style="color:#6cb6ff;text-decoration:none;font-weight:600;">PayPal</a></div>
+</body>
+</html>

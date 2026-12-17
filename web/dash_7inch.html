@@ -1,0 +1,339 @@
+<!-- Copyright (C) 2026 Alex (OpenSimWheel) | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OpenSimWheel - 7" Pit-Wall Timing & Laps (1024x600)</title>
+<style>
+  :root {
+    --bg: #05070b; --panel: #0c111b; --panel-2: #121927; --border: #233044;
+    --text: #f8fafc; --muted: #94a3b8; --cyan: #38bdf8;
+    --green: #10b981; --purple: #c084fc; --amber: #f59e0b; --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Liberation Sans', system-ui, sans-serif; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; padding: 6px 8px; gap: 6px;
+  }
+
+  .topbar {
+    height: 46px; flex-shrink: 0;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0 10px;
+  }
+  .group { display: flex; align-items: center; gap: 6px; }
+  .badge {
+    font-size: 14px; font-weight: 900; padding: 4px 10px; border-radius: 6px;
+    background: #141c2b; color: var(--muted); border: 1px solid var(--border); letter-spacing: 0.4px;
+  }
+  .badge.live { background: rgba(16,185,129,0.18); color: var(--green); border-color: rgba(16,185,129,0.5); }
+  .badge.pos { background: rgba(56,189,248,0.16); color: var(--cyan); border-color: rgba(56,189,248,0.45); font-size: 16px; }
+
+  .mode-btn {
+    background: #182234; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px;
+    padding: 6px 12px; font-size: 14px; font-weight: 900; cursor: pointer;
+  }
+  .mode-btn.active { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex-shrink: 0;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .lbl { font-size: 14px; font-weight: 900; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .val { font-size: 36px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; margin: 2px 0; }
+  .sub { font-size: 15px; font-weight: 800; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+
+  .delta-track { width: 100%; height: 8px; background: #161f30; border-radius: 4px; overflow: hidden; position: relative; margin-top: 3px; }
+  .delta-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #64748b; z-index: 2; }
+  .delta-fill { position: absolute; top: 0; bottom: 0; width: 0%; transition: all 0.08s linear; }
+
+  .mid-row {
+    display: grid; grid-template-columns: 1.05fr 1fr; gap: 6px; flex-shrink: 0;
+  }
+  .sec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sec-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; }
+  .sec-top { display: flex; justify-content: space-between; font-size: 14px; font-weight: 900; color: var(--muted); }
+  .sec-val { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 1px 0; }
+  .sec-pb { font-size: 14px; font-weight: 800; color: var(--purple); font-variant-numeric: tabular-nums; }
+
+  .battle {
+    background: var(--panel); border: 1px solid #2b3b54; border-radius: 8px; padding: 5px 10px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+  }
+  .rv-tag { font-size: 13px; font-weight: 900; color: var(--muted); }
+  .rv-name { font-size: 16px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 175px; }
+  .rv-gap { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .vs-pill { background: #162033; border: 1px solid #2d3f5e; border-radius: 6px; padding: 4px 7px; font-size: 12px; font-weight: 900; color: var(--cyan); text-align: center; }
+
+  .bottom-panel {
+    flex: 1; min-height: 0; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 15px; font-weight: 900; color: var(--cyan); padding-bottom: 4px; border-bottom: 1px solid var(--border);
+  }
+  .tbl-wrap { flex: 1; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 14px; font-weight: 900; color: var(--muted); padding: 4px 8px; background: var(--panel-2); position: sticky; top: 0; }
+  td { padding: 5px 8px; font-size: 18px; font-weight: 800; border-bottom: 1px solid rgba(35,48,68,0.65); white-space: nowrap; }
+  tr.best { background: rgba(192,132,252,0.14); }
+  .purple { color: var(--purple) !important; }
+  .green { color: var(--green) !important; }
+  .amber { color: var(--amber) !important; }
+  .red { color: var(--red) !important; }
+
+  body.mode-timing .bottom-panel { display: none; }
+  body.mode-timing .kpi-row { flex: 1; }
+  body.mode-timing .card { padding: 14px 16px; }
+  body.mode-timing .lbl { font-size: 17px; }
+  body.mode-timing .val { font-size: 56px; }
+  body.mode-timing .sub { font-size: 19px; }
+  body.mode-timing .mid-row { height: 175px; }
+  body.mode-timing .sec-val { font-size: 36px; }
+  body.mode-timing .rv-gap { font-size: 28px; }
+
+  body.mode-laps .kpi-row, body.mode-laps .mid-row { display: none; }
+  body.mode-laps td { font-size: 22px; padding: 8px 10px; }
+  body.mode-laps th { font-size: 15px; padding: 7px 10px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="group">
+      <span class="badge" id="stBadge">STANDBY</span>
+      <span class="badge" id="simBadge">7" PIT-WALL</span>
+      <span class="badge pos" id="posBadge">P-- • LAP --</span>
+    </div>
+    <div class="group">
+      <button class="mode-btn active" id="btnBoth" onclick="setMode('both')">TIMING + LAPS</button>
+      <button class="mode-btn" id="btnTiming" onclick="setMode('timing')">SOLO TIMING</button>
+      <button class="mode-btn" id="btnLaps" onclick="setMode('laps')">SOLO LAPS</button>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="card">
+      <div class="lbl"><span>GIRO IN CORSO</span><span id="lastMini" style="color:var(--cyan);">LAST --:--.---</span></div>
+      <div class="val" id="curLap">0:00.000</div>
+      <div class="sub" id="idealSub">IDEALE: --:--.---</div>
+    </div>
+
+    <div class="card">
+      <div class="lbl"><span>DELTA-T LIVE</span><span style="color:var(--muted);">VS PB</span></div>
+      <div class="val" id="deltaVal">+0.000s</div>
+      <div class="delta-track"><div class="delta-mid"></div><div class="delta-fill" id="deltaFill"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl"><span>MIGLIOR GIRO (PB)</span><span id="pbLapNum">LAP --</span></div>
+      <div class="val purple" id="bestLap">--:--.---</div>
+      <div class="sub" id="consSub">CONSISTENZA: --%</div>
+    </div>
+
+    <div class="card">
+      <div class="lbl"><span>CARBURANTE</span><span id="burnRate" style="color:var(--amber);">-- L/G</span></div>
+      <div class="val amber" id="fuelL">--.- L</div>
+      <div class="sub" id="fuelLaps">AUTONOMIA: --.- GIRI</div>
+    </div>
+  </div>
+
+  <div class="mid-row">
+    <div class="sec-grid">
+      <div class="sec-box">
+        <div class="sec-top"><span>S1</span><span id="ds1">--</span></div>
+        <div class="sec-val" id="s1">--.---</div>
+        <div class="sec-pb" id="bs1">PB --.---</div>
+      </div>
+      <div class="sec-box">
+        <div class="sec-top"><span>S2</span><span id="ds2">--</span></div>
+        <div class="sec-val" id="s2">--.---</div>
+        <div class="sec-pb" id="bs2">PB --.---</div>
+      </div>
+      <div class="sec-box">
+        <div class="sec-top"><span>S3</span><span id="ds3">--</span></div>
+        <div class="sec-val" id="s3">--.---</div>
+        <div class="sec-pb" id="bs3">PB --.---</div>
+      </div>
+    </div>
+
+    <div class="battle">
+      <div>
+        <div class="rv-tag">&uarr; DAVANTI (<span id="ahPos">P-</span>)</div>
+        <div class="rv-name" id="ahName">LEADER</div>
+        <div class="rv-gap green" id="ahGap">--</div>
+      </div>
+      <div class="vs-pill">BATTLE<br>GAP</div>
+      <div style="text-align:right;">
+        <div class="rv-tag">DIETRO (<span id="bhPos">P-</span>) &darr;</div>
+        <div class="rv-name" id="bhName">--</div>
+        <div class="rv-gap amber" id="bhGap">--</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-panel">
+    <div class="panel-hdr">
+      <span>ULTIMI GIRI &amp; INTERMEDI</span>
+      <span id="lapCnt" style="color:var(--muted);">0 GIRI</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>GIRO</th><th>TEMPO</th><th>S1</th><th>S2</th><th>S3</th><th>DELTA PB</th></tr>
+        </thead>
+        <tbody id="lapsBody">
+          <tr><td colspan="6" style="color:var(--muted);text-align:center;">In attesa dei giri...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+  let bestS1 = 0, bestS2 = 0, bestS3 = 0, prevSim = "", prevBest = 0;
+
+  function setMode(m) {
+    document.body.className = (m === "timing") ? "mode-timing" : (m === "laps" ? "mode-laps" : "");
+    document.getElementById("btnBoth").className = "mode-btn" + (m === "both" ? " active" : "");
+    document.getElementById("btnTiming").className = "mode-btn" + (m === "timing" ? " active" : "");
+    document.getElementById("btnLaps").className = "mode-btn" + (m === "laps" ? " active" : "");
+  }
+
+  function fmtTime(sec) {
+    if (!sec || sec <= 0.01) return "--:--.---";
+    const msTot = Math.round(sec * 1000);
+    const m = Math.floor(msTot / 60000);
+    const s = Math.floor((msTot % 60000) / 1000);
+    const ms = msTot % 1000;
+    return `${m}:${String(s).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
+  }
+  const fmtSec = s => (!s || s <= 0.01) ? "--.---" : s.toFixed(3);
+  const fmtDelta = d => (d === null || d === undefined || isNaN(d)) ? "--" : `${d >= 0 ? "+" : ""}${d.toFixed(3)}s`;
+  async function poll() {
+    try {
+      const r = await fetch("/api/telemetry", { cache: "no-store" });
+      const d = await r.json();
+      const curSim = (d.sim || "").toUpperCase(), curBest = d.best_lap || 0;
+      if ((prevSim && curSim && curSim !== prevSim) || (prevBest > 0 && curBest === 0)) bestS1 = bestS2 = bestS3 = 0;
+      prevSim = curSim; prevBest = curBest;
+
+      const sb = document.getElementById("stBadge");
+      sb.textContent = d.connected ? "LIVE" : "STANDBY";
+      sb.className = d.connected ? "badge live" : "badge";
+      document.getElementById("simBadge").textContent = curSim || "7\" DASH";
+      document.getElementById("posBadge").textContent = `P${d.pos || 1} • LAP ${d.lap || 1}`;
+
+      let liveCur = d.cur_lap || 0;
+      if (d.connected && liveCur <= 0.01) {
+        if (window._lNum === undefined) window._lNum = d.lap;
+        if (d.lap !== window._lNum) { window._lNum = d.lap; window._lTs = performance.now(); }
+        else if (!window._lTs && (d.speed || 0) > 2) { window._lTs = performance.now(); }
+        if (window._lTs) liveCur = (performance.now() - window._lTs) / 1000.0;
+      } else if (liveCur > 0.01) { window._lTs = null; window._lNum = d.lap; }
+
+      document.getElementById("curLap").textContent = fmtTime(liveCur);
+      const lastL = d.last_lap || 0, bestL = d.best_lap || 0;
+      document.getElementById("lastMini").textContent = "LAST " + fmtTime(lastL);
+      document.getElementById("bestLap").textContent = fmtTime(bestL);
+
+      document.getElementById("fuelL").textContent = `${(d.fuel || 0).toFixed(1)} L`;
+      document.getElementById("fuelLaps").textContent = `AUTONOMIA: ${(d.fuel_laps || 0).toFixed(1)} GIRI`;
+      document.getElementById("burnRate").textContent = `${(d.fuel_per_lap || 0).toFixed(2)} L/G`;
+
+      const dt = parseFloat(d.delta_t || 0);
+      const dtEl = document.getElementById("deltaVal");
+      dtEl.textContent = fmtDelta(dt);
+      dtEl.style.color = Math.abs(dt) < 0.005 ? "#94a3b8" : (dt < 0 ? "#10b981" : "#ef4444");
+      const fill = document.getElementById("deltaFill");
+      const pct = Math.min(50, (Math.abs(dt) / 1.5) * 50);
+      fill.style.left = dt < 0 ? `${50 - pct}%` : "50%";
+      fill.style.width = `${pct}%`;
+      fill.style.background = dt < 0 ? "#10b981" : "#ef4444";
+
+      const s1 = d.s1 || 0, s2 = d.s2 || 0;
+      const s3 = (d.s3 && d.s3 > 0.01) ? d.s3 : ((lastL > 0 && s1 > 0 && s2 > 0 && lastL > (s1 + s2)) ? (lastL - s1 - s2) : 0);
+      if (s1 > 0.01 && (bestS1 === 0 || s1 < bestS1)) bestS1 = s1;
+      if (s2 > 0.01 && (bestS2 === 0 || s2 < bestS2)) bestS2 = s2;
+      if (s3 > 0.01 && (bestS3 === 0 || s3 < bestS3)) bestS3 = s3;
+
+      const updSec = (id, cur, best) => {
+        const el = document.getElementById(id), dl = document.getElementById("d" + id);
+        el.textContent = fmtSec(cur);
+        if (cur > 0.01 && best > 0.01) {
+          const diff = cur - best;
+          el.style.color = diff <= 0.002 ? "#c084fc" : (diff < 0.15 ? "#10b981" : "#f8fafc");
+          dl.textContent = diff <= 0.002 ? "PB" : fmtDelta(diff);
+        } else { el.style.color = "#f8fafc"; dl.textContent = "--"; }
+      };
+      updSec("s1", s1, bestS1); updSec("s2", s2, bestS2); updSec("s3", s3, bestS3);
+      document.getElementById("bs1").textContent = "PB " + fmtSec(bestS1);
+      document.getElementById("bs2").textContent = "PB " + fmtSec(bestS2);
+      document.getElementById("bs3").textContent = "PB " + fmtSec(bestS3);
+
+      const ideal = (bestS1 > 0 && bestS2 > 0 && bestS3 > 0) ? (bestS1 + bestS2 + bestS3) : 0;
+      document.getElementById("idealSub").textContent = "IDEALE: " + fmtTime(ideal);
+
+      const grid = Array.isArray(d.standings) ? d.standings : [];
+      const meIdx = grid.findIndex(p => p.is_player);
+      const meObj = meIdx >= 0 ? grid[meIdx] : null;
+      const ahead = meIdx > 0 ? grid[meIdx - 1] : null;
+      const behind = (meIdx >= 0 && meIdx < grid.length - 1) ? grid[meIdx + 1] : null;
+
+      if (ahead && meObj) {
+        const gA = Math.max(0, (meObj.gap || 0) - (ahead.gap || 0));
+        document.getElementById("ahPos").textContent = `P${ahead.pos}`;
+        document.getElementById("ahName").textContent = ahead.name || "AVVERSARIO";
+        document.getElementById("ahGap").textContent = gA > 0 ? `-${gA.toFixed(3)}s` : "IN SCIA";
+      } else {
+        document.getElementById("ahPos").textContent = "P1";
+        document.getElementById("ahName").textContent = "IN TESTA";
+        document.getElementById("ahGap").textContent = "LEADER";
+      }
+      if (behind && meObj) {
+        const gB = Math.max(0, (behind.gap || 0) - (meObj.gap || 0));
+        document.getElementById("bhPos").textContent = `P${behind.pos}`;
+        document.getElementById("bhName").textContent = behind.name || "INSEGUITORE";
+        document.getElementById("bhGap").textContent = gB > 0 ? `+${gB.toFixed(3)}s` : "VICINO";
+      } else {
+        document.getElementById("bhPos").textContent = "-";
+        document.getElementById("bhName").textContent = "LIBERO";
+        document.getElementById("bhGap").textContent = "--";
+      }
+
+      const hist = Array.isArray(d.lap_history) ? d.lap_history : [];
+      document.getElementById("lapCnt").textContent = `${hist.length} GIRI`;
+      if (hist.length > 0) {
+        const vt = hist.map(h => h.time).filter(t => t > 10);
+        if (vt.length >= 2) {
+          const avg = vt.reduce((a, b) => a + b, 0) / vt.length;
+          const dev = vt.reduce((a, b) => a + Math.abs(b - avg), 0) / vt.length;
+          document.getElementById("consSub").textContent = `CONSISTENZA: ${Math.max(0, Math.min(100, 100 - (dev / avg) * 100)).toFixed(1)}%`;
+        }
+        const bestE = hist.reduce((acc, c) => (c.time > 0 && (!acc || c.time < acc.time)) ? c : acc, null);
+        if (bestE) document.getElementById("pbLapNum").textContent = `LAP ${bestE.lap}`;
+
+        document.getElementById("lapsBody").innerHTML = hist.slice().reverse().map(h => {
+          const isB = (bestL > 0 && Math.abs(h.time - bestL) < 0.002);
+          const dl = (bestL > 0 && h.time > bestL) ? `+${(h.time - bestL).toFixed(3)}s` : (isB ? "BEST PB" : "--");
+          return `<tr class="${isB ? "best" : ""}">
+            <td><b>L${h.lap}</b></td>
+            <td class="${isB ? "purple" : ""}">${fmtTime(h.time)}</td>
+            <td>${fmtSec(h.s1)}</td>
+            <td>${fmtSec(h.s2)}</td>
+            <td>${fmtSec(h.s3)}</td>
+            <td class="${isB ? "purple" : ""}">${dl}</td>
+          </tr>`;
+        }).join("");
+      }
+    } catch (e) {} finally { setTimeout(poll, 100); }
+  }
+  if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {});
+  poll();
+</script>
+</body>
+</html>

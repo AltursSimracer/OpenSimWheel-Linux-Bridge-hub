@@ -1,0 +1,442 @@
+<!-- Copyright (C) 2026 Alex (OpenSimWheel) | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OpenSimWheel Alfa Cannocchiale Cockpit</title>
+<style>
+  :root {
+    --bg: #050608;
+    --alfa-red: #e11d48;
+    --alfa-glow: rgba(225, 29, 72, 0.45);
+    --dna-accent: #e11d48;
+    --text: #f8fafc;
+    --muted: #64748b;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --cyan: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: radial-gradient(circle at 50% 40%, #151821 0%, #040507 100%);
+    color: var(--text);
+    font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 14px;
+    overflow-x: hidden;
+  }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 14px; background: rgba(12, 14, 19, 0.9);
+    border: 1px solid #232834; border-radius: 999px;
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.8px;
+  }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-right: 6px; box-shadow: 0 0 8px #ef4444; }
+  .dot.on { background: #10b981; box-shadow: 0 0 8px #10b981; }
+  .telltales { display: flex; gap: 10px; }
+  .lamp { padding: 2px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 800; background: #131720; color: #334155; transition: all 0.15s; }
+  .lamp.red { background: #450a0a; color: #fca5a5; box-shadow: 0 0 10px rgba(239,68,68,0.45); }
+  .lamp.amber { background: #451a03; color: #fcd34d; box-shadow: 0 0 10px rgba(245,158,11,0.4); }
+  .lamp.green { background: #064e3b; color: #6ee7b7; box-shadow: 0 0 10px rgba(16,185,129,0.4); }
+  .lamp.blue { background: #172554; color: #93c5fd; box-shadow: 0 0 10px rgba(59,130,246,0.4); }
+
+  /* Struttura Cannocchiale Alfa Romeo */
+  .cannocchiale-wrap {
+    flex: 1; margin: 10px 0;
+    display: grid; grid-template-columns: 1.05fr 0.95fr 1.05fr;
+    align-items: center; gap: 8px;
+    position: relative;
+  }
+
+  /* Binocolo sporgente sinistro e destro */
+  .binnacle {
+    position: relative;
+    width: min(33vw, 340px); height: min(33vw, 340px);
+    margin: 0 auto;
+    border-radius: 50%;
+    background: linear-gradient(160deg, #333946 0%, #11141b 45%, #262b36 100%);
+    padding: 9px;
+    box-shadow:
+      0 -10px 22px rgba(0, 0, 0, 0.85),
+      0 14px 30px rgba(0, 0, 0, 0.9),
+      inset 0 2px 3px rgba(255, 255, 255, 0.28);
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* Palpebra superiore tipica del cannocchiale Alfa */
+  .binnacle::before {
+    content: "";
+    position: absolute;
+    top: -6px; left: 10%; right: 10%; height: 48%;
+    border-radius: 180px 180px 0 0;
+    border-top: 6px solid #1e232d;
+    box-shadow: 0 -6px 14px rgba(0,0,0,0.8);
+    pointer-events: none;
+  }
+  .binnacle-screen {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, #12151e 0%, #06070a 85%);
+    box-shadow: inset 0 8px 24px rgba(0, 0, 0, 0.98);
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dial-svg { width: 100%; height: 100%; display: block; }
+
+  .dial-readout {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; pointer-events: none;
+  }
+  .spd-num {
+    font-size: clamp(2.8rem, 6.5vh, 4.3rem); font-weight: 800; line-height: 0.95;
+    letter-spacing: -1.5px; font-variant-numeric: tabular-nums; color: #ffffff;
+  }
+  .gear-num {
+    font-size: clamp(3.3rem, 7.5vh, 4.9rem); font-weight: 900; line-height: 0.95;
+    color: var(--dna-accent); text-shadow: 0 0 24px var(--alfa-glow);
+    transition: color 0.2s;
+  }
+  .dial-lbl { font-size: 0.68rem; font-weight: 800; letter-spacing: 2px; color: #94a3b8; margin-top: 4px; }
+  .dial-pill {
+    margin-top: 8px; padding: 2px 10px; border-radius: 999px;
+    background: rgba(15, 19, 28, 0.92); border: 1px solid #262d3d;
+    font-size: 0.72rem; font-weight: 800; color: #cbd5e1; font-variant-numeric: tabular-nums;
+  }
+
+  /* Display Centrale TFT Alfa DNA */
+  .tft-center {
+    background: linear-gradient(180deg, #0d1017 0%, #07090d 100%);
+    border: 1px solid #232936; border-radius: 16px;
+    padding: 10px 12px; height: 100%; max-height: 335px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: inset 0 0 25px rgba(0,0,0,0.9), 0 10px 25px rgba(0,0,0,0.7);
+  }
+  .dna-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #121620; border: 1px solid #252c3b; border-radius: 999px;
+    padding: 3px 6px; cursor: pointer;
+  }
+  .dna-modes { display: flex; gap: 4px; }
+  .dna-btn {
+    padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 900;
+    color: #64748b; transition: all 0.2s;
+  }
+  .dna-btn.active-d { background: #e11d48; color: #fff; box-shadow: 0 0 12px rgba(225,29,72,0.6); }
+  .dna-btn.active-n { background: #2563eb; color: #fff; box-shadow: 0 0 12px rgba(37,99,235,0.6); }
+  .dna-btn.active-a { background: #10b981; color: #fff; box-shadow: 0 0 12px rgba(16,185,129,0.6); }
+  .dna-title { font-size: 0.68rem; font-weight: 800; letter-spacing: 1px; padding-right: 6px; color: var(--dna-accent); }
+
+  /* Sagoma Giulia & TPMS */
+  .tpms-grid {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; margin: 4px 0;
+  }
+  .t-col { display: flex; flex-direction: column; gap: 12px; }
+  .t-card {
+    background: #11151f; border: 1px solid #1f2634; border-radius: 8px;
+    padding: 4px 7px; font-variant-numeric: tabular-nums;
+  }
+  .t-card.r { text-align: right; }
+  .t-psi { font-size: 0.84rem; font-weight: 800; color: #f8fafc; }
+  .t-deg { font-size: 0.68rem; font-weight: 700; color: #94a3b8; }
+  .alfa-body {
+    width: 50px; height: 102px; border: 2px solid var(--dna-accent);
+    border-radius: 20px 20px 12px 12px; position: relative;
+    background: radial-gradient(circle at 50% 30%, rgba(225,29,72,0.18), transparent 75%);
+    box-shadow: 0 0 15px var(--alfa-glow);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .alfa-body::before {
+    content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 16px; border-left: 2px solid var(--dna-accent); border-right: 2px solid var(--dna-accent);
+    border-bottom: 2px solid var(--dna-accent); border-radius: 0 0 8px 8px; /* Scudetto Alfa! */
+  }
+
+  .stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    border-top: 1px solid #1e2430; padding-top: 6px; text-align: center;
+  }
+  .st-lbl { font-size: 0.6rem; font-weight: 800; color: #64748b; letter-spacing: 0.8px; }
+  .st-val { font-size: 0.85rem; font-weight: 800; color: #f1f5f9; font-variant-numeric: tabular-nums; }
+
+  .adas-strip {
+    display: flex; justify-content: space-between; background: #11151f;
+    border-radius: 6px; padding: 4px 8px; font-size: 0.66rem; font-weight: 800; color: #64748b;
+  }
+  .adas-strip b { color: #f8fafc; }
+
+  .bottom-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 14px; background: rgba(12, 14, 19, 0.92);
+    border: 1px solid #232834; border-radius: 999px;
+    font-size: 0.74rem; font-weight: 700; color: #64748b;
+  }
+  .nav-link {
+    color: #f8fafc; text-decoration: none; padding: 2px 10px; border-radius: 999px;
+    border: 1px solid #2e3646; background: #161b26; margin-left: 6px;
+  }
+  @media (max-width: 820px) {
+    .cannocchiale-wrap { grid-template-columns: 1fr; }
+    .binnacle { width: 245px; height: 245px; }
+  }
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <div><span class="dot" id="connDot"></span>ALFA COCKPIT &bull; <span id="simName" style="color:var(--dna-accent);">IN ATTESA</span></div>
+    <div class="telltales">
+      <span class="lamp" id="lampFuel">RISERVA</span>
+      <span class="lamp" id="lampTemp">H2O TEMP</span>
+      <span class="lamp" id="lampBrk">FRENI</span>
+      <span class="lamp" id="lampFlag">STRADA</span>
+    </div>
+    <div id="tempEnv">EST --° &bull; ASF --°</div>
+  </div>
+
+  <div class="cannocchiale-wrap">
+    <!-- Binocolo Sinistro: Tachimetro + Livello Carburante -->
+    <div class="binnacle">
+      <div class="binnacle-screen">
+        <svg class="dial-svg" id="spdSvg" viewBox="0 0 300 300"></svg>
+        <div class="dial-readout">
+          <div class="spd-num" id="spdVal">0</div>
+          <div class="dial-lbl">KM/H</div>
+          <div class="dial-pill">FUEL <span id="fuelL" style="color:#f8fafc;">0.0</span> L</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Display Centrale TFT Alfa DNA -->
+    <div class="tft-center">
+      <div class="dna-bar" onclick="cycleDna()" title="Clicca per cambiare modalità Alfa DNA">
+        <div class="dna-modes">
+          <span class="dna-btn active-d" id="btnD">d</span>
+          <span class="dna-btn" id="btnN">n</span>
+          <span class="dna-btn" id="btnA">a</span>
+        </div>
+        <span class="dna-title" id="dnaLabel">DYNAMIC</span>
+      </div>
+
+      <div class="tpms-grid">
+        <div class="t-col">
+          <div class="t-card"><div class="t-psi" id="p_fl">--.- psi</div><div class="t-deg" id="t_fl">--°C</div></div>
+          <div class="t-card"><div class="t-psi" id="p_rl">--.- psi</div><div class="t-deg" id="t_rl">--°C</div></div>
+        </div>
+        <div class="alfa-body" id="carBody"></div>
+        <div class="t-col">
+          <div class="t-card r"><div class="t-psi" id="p_fr">--.- psi</div><div class="t-deg" id="t_fr">--°C</div></div>
+          <div class="t-card r"><div class="t-psi" id="p_rr">--.- psi</div><div class="t-deg" id="t_rr">--°C</div></div>
+        </div>
+      </div>
+
+      <div class="adas-strip">
+        <span>TC <b id="tcVal">0</b></span>
+        <span>ABS <b id="absVal">0</b></span>
+        <span>BB <b id="bbVal">56.0%</b></span>
+        <span>GIRO <b id="lapPos">1 (P1)</b></span>
+      </div>
+
+      <div class="stats-row">
+        <div><div class="st-lbl">MOTORE</div><div class="st-val" id="engVal">-- °C</div></div>
+        <div><div class="st-lbl">AUTONOMIA</div><div class="st-val" id="rangeVal">0.0 giri</div></div>
+        <div><div class="st-lbl">VEL. MAX</div><div class="st-val" id="maxSpdVal">0</div></div>
+      </div>
+    </div>
+
+    <!-- Binocolo Destro: Contagiri + Marcia + Temp Acqua -->
+    <div class="binnacle">
+      <div class="binnacle-screen">
+        <svg class="dial-svg" id="rpmSvg" viewBox="0 0 300 300"></svg>
+        <div class="dial-readout">
+          <div class="gear-num" id="gearVal">N</div>
+          <div class="dial-lbl">MARCIA</div>
+          <div class="dial-pill"><span id="rpmVal" style="color:#f8fafc;">0</span> RPM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <span id="lapBar">GIRO: 00:00.000 &bull; BEST: --:--.--- &bull; DELTA +0.000s</span>
+    <div>
+      <a href="/alfa" class="nav-link">ALFA</a>
+      <a href="/classic" class="nav-link">CLASSIC 60s</a>
+      <a href="/gt3" class="nav-link">GT3</a>
+      <a href="/hybrid" class="nav-link">HYBRID</a>
+      <a href="/timing" class="nav-link">TIMING</a>
+      <a href="/laps" class="nav-link">LAPS</a>
+    </div>
+  </div>
+<script>
+  const SVG_NS = ["http:", "", "www.w3.org", "2000", "svg"].join("/");
+  function elSvg(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  }
+
+  let dnaMode = "d";
+  const dnaConfig = {
+    d: { name: "DYNAMIC", color: "#e11d48", glow: "rgba(225,29,72,0.45)" },
+    n: { name: "NATURAL", color: "#3b82f6", glow: "rgba(59,130,246,0.45)" },
+    a: { name: "ADV. EFFICIENCY", color: "#10b981", glow: "rgba(16,185,129,0.45)" }
+  };
+
+  function cycleDna() {
+    dnaMode = dnaMode === "d" ? "n" : (dnaMode === "n" ? "a" : "d");
+    const c = dnaConfig[dnaMode];
+    document.documentElement.style.setProperty("--dna-accent", c.color);
+    document.documentElement.style.setProperty("--alfa-glow", c.glow);
+    document.getElementById("dnaLabel").textContent = c.name;
+    document.getElementById("btnD").className = dnaMode === "d" ? "dna-btn active-d" : "dna-btn";
+    document.getElementById("btnN").className = dnaMode === "n" ? "dna-btn active-n" : "dna-btn";
+    document.getElementById("btnA").className = dnaMode === "a" ? "dna-btn active-a" : "dna-btn";
+    initAlfaDials(currentMaxRpm);
+  }
+
+  function arcPath(cx, cy, r, startDeg, endDeg) {
+    const r1 = (startDeg - 90) * Math.PI / 180, r2 = (endDeg - 90) * Math.PI / 180;
+    const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+    const sweep = endDeg >= startDeg ? 1 : 0;
+    return `M ${cx + r * Math.cos(r1)} ${cy + r * Math.sin(r1)} A ${r} ${r} 0 ${large} ${sweep} ${cx + r * Math.cos(r2)} ${cy + r * Math.sin(r2)}`;
+  }
+
+  let currentMaxRpm = 8000;
+  function initAlfaDials(maxRpm = 8000) {
+    const scaleMax = Math.max(6000, Math.ceil(maxRpm / 1000) * 1000);
+    currentMaxRpm = scaleMax;
+    const accent = dnaConfig[dnaMode].color;
+
+    // Tachimetro (Sinistra)
+    const spdSvg = document.getElementById("spdSvg");
+    spdSvg.innerHTML = "";
+    spdSvg.appendChild(elSvg("path", { d: arcPath(150, 150, 126, -135, 135), fill: "none", stroke: "#1c2230", "stroke-width": "14", "stroke-linecap": "round" }));
+    spdSvg.appendChild(elSvg("path", { id: "spdBar", d: arcPath(150, 150, 126, -135, -135), fill: "none", stroke: accent, "stroke-width": "14", "stroke-linecap": "round" }));
+    for (let i = 0; i <= 16; i++) {
+      const ang = -135 + (i / 16) * 270, rad = (ang - 90) * Math.PI / 180;
+      const isMaj = i % 2 === 0;
+      spdSvg.appendChild(elSvg("line", {
+        x1: 150 + (isMaj ? 104 : 110) * Math.cos(rad), y1: 150 + (isMaj ? 104 : 110) * Math.sin(rad),
+        x2: 150 + 116 * Math.cos(rad), y2: 150 + 116 * Math.sin(rad),
+        stroke: isMaj ? "#f8fafc" : "#64748b", "stroke-width": isMaj ? "2.4" : "1.2"
+      }));
+      if (isMaj) {
+        const txt = elSvg("text", { x: 150 + 86 * Math.cos(rad), y: 150 + 86 * Math.sin(rad) + 4, fill: "#cbd5e1", "font-size": "13", "font-weight": "800", "text-anchor": "middle" });
+        txt.textContent = i * 20; spdSvg.appendChild(txt);
+      }
+    }
+
+    // Contagiri (Destra)
+    const rpmSvg = document.getElementById("rpmSvg");
+    rpmSvg.innerHTML = "";
+    rpmSvg.appendChild(elSvg("path", { d: arcPath(150, 150, 126, -135, 135), fill: "none", stroke: "#1c2230", "stroke-width": "14", "stroke-linecap": "round" }));
+    rpmSvg.appendChild(elSvg("path", { id: "rpmBar", d: arcPath(150, 150, 126, -135, -135), fill: "none", stroke: accent, "stroke-width": "14", "stroke-linecap": "round" }));
+    const steps = scaleMax / 500;
+    for (let i = 0; i <= steps; i++) {
+      const val = i * 500, ang = -135 + (i / steps) * 270, rad = (ang - 90) * Math.PI / 180;
+      const isMaj = i % 2 === 0, isRed = val >= maxRpm * 0.9;
+      rpmSvg.appendChild(elSvg("line", {
+        x1: 150 + (isMaj ? 104 : 110) * Math.cos(rad), y1: 150 + (isMaj ? 104 : 110) * Math.sin(rad),
+        x2: 150 + 116 * Math.cos(rad), y2: 150 + 116 * Math.sin(rad),
+        stroke: isRed ? "#ef4444" : (isMaj ? "#f8fafc" : "#64748b"), "stroke-width": isMaj ? "2.4" : "1.2"
+      }));
+      if (isMaj) {
+        const txt = elSvg("text", { x: 150 + 86 * Math.cos(rad), y: 150 + 86 * Math.sin(rad) + 4, fill: isRed ? "#ef4444" : "#cbd5e1", "font-size": "14", "font-weight": "800", "text-anchor": "middle" });
+        txt.textContent = Math.round(val / 1000); rpmSvg.appendChild(txt);
+      }
+    }
+  }
+  initAlfaDials(8000);
+
+  function fmtTime(sec) {
+    if (!sec || sec <= 0.01) return "--:--.---";
+    const m = Math.floor(sec / 60), s = (sec % 60).toFixed(3).padStart(6, "0");
+    return `${String(m).padStart(2, "0")}:${s}`;
+  }
+
+  function avgTemp(imo, single) {
+    if (Array.isArray(imo) && imo.length === 3) {
+      const v = imo.filter(x => x > 5);
+      if (v.length) return Math.round(v.reduce((a, b) => a + b, 0) / v.length);
+    }
+    return single > 5 ? Math.round(single) : 0;
+  }
+
+  async function updateAlfa() {
+    try {
+      const res = await fetch("/api/telemetry", { cache: "no-store" });
+      const d = await res.json();
+
+      document.getElementById("connDot").className = d.connected ? "dot on" : "dot";
+      document.getElementById("simName").textContent = d.sim || "GIULIA QUADRIFOGLIO";
+      document.getElementById("tempEnv").textContent = `EST ${d.air_temp || 0}° • ASF ${d.track_temp || 0}°`;
+
+      const maxRpm = d.max_rpm || 8000;
+      if (Math.max(6000, Math.ceil(maxRpm / 1000) * 1000) !== currentMaxRpm) initAlfaDials(maxRpm);
+
+      const spd = d.speed || 0;
+      document.getElementById("spdVal").textContent = Math.round(spd);
+      document.getElementById("maxSpdVal").textContent = `${Math.round(d.top_speed || 0)} km/h`;
+      const spdAng = -135 + Math.max(0, Math.min(1, spd / 320)) * 270;
+      document.getElementById("spdBar").setAttribute("d", arcPath(150, 150, 126, -135, spdAng));
+
+      const rpm = d.rpm || 0, rpmRatio = Math.max(0, Math.min(1, rpm / currentMaxRpm));
+      const rpmAng = -135 + rpmRatio * 270;
+      const rpmBar = document.getElementById("rpmBar");
+      rpmBar.setAttribute("d", arcPath(150, 150, 126, -135, rpmAng));
+      rpmBar.setAttribute("stroke", rpmRatio >= 0.92 ? "#ef4444" : dnaConfig[dnaMode].color);
+
+      document.getElementById("rpmVal").textContent = Math.round(rpm);
+      document.getElementById("gearVal").textContent = d.gear || "N";
+      document.getElementById("fuelL").textContent = (d.fuel || 0).toFixed(1);
+      document.getElementById("engVal").textContent = `${d.engine_temp || 0} °C`;
+      document.getElementById("rangeVal").textContent = `${(d.fuel_laps || 0).toFixed(1)} giri`;
+      document.getElementById("lapPos").textContent = `${d.lap || 1} (P${d.pos || 1})`;
+
+      document.getElementById("tcVal").textContent = d.tc ?? 0;
+      document.getElementById("absVal").textContent = d.abs ?? 0;
+      document.getElementById("bbVal").textContent = `${(d.brake_bias || 0).toFixed(1)}%`;
+
+      const pr = Array.isArray(d.tyre_press) ? d.tyre_press : new Array();
+      [
+        { id: "fl", p: pr.at(0), t: avgTemp(d.tyre_fl_imo, d.tyre_fl) },
+        { id: "fr", p: pr.at(1), t: avgTemp(d.tyre_fr_imo, d.tyre_fr) },
+        { id: "rl", p: pr.at(2), t: avgTemp(d.tyre_rl_imo, d.tyre_rl) },
+        { id: "rr", p: pr.at(3), t: avgTemp(d.tyre_rr_imo, d.tyre_rr) }
+      ].forEach(w => {
+        document.getElementById(`p_${w.id}`).textContent = (w.p && w.p > 0) ? `${w.p.toFixed(1)} psi` : "--.- psi";
+        const tEl = document.getElementById(`t_${w.id}`);
+        tEl.textContent = w.t > 0 ? `${w.t}°C` : "--°C";
+        tEl.style.color = w.t > 100 ? "#ef4444" : (w.t >= 60 ? "#10b981" : "#94a3b8");
+      });
+
+      const lowFuel = (d.fuel_laps > 0.05 && d.fuel_laps < 2.0) || (d.fuel > 0 && d.fuel < 4.0);
+      document.getElementById("lampFuel").className = lowFuel ? "lamp amber" : "lamp";
+      document.getElementById("lampTemp").className = (d.engine_temp || 0) >= 108 ? "lamp red" : "lamp";
+
+      const brkL = document.getElementById("lampBrk");
+      if (d.brake_warn === 2) { brkL.textContent = "FRENI CALDI"; brkL.className = "lamp red"; }
+      else if (d.brake_warn === 1) { brkL.textContent = "FRENI FREDDI"; brkL.className = "lamp blue"; }
+      else { brkL.textContent = "FRENI"; brkL.className = "lamp"; }
+
+      const flgL = document.getElementById("lampFlag");
+      if (d.flag === "yellow") { flgL.textContent = "GIALLA"; flgL.className = "lamp amber"; }
+      else if (d.flag === "blue") { flgL.textContent = "BLU"; flgL.className = "lamp blue"; }
+      else if (d.flag === "green") { flgL.textContent = "VERDE"; flgL.className = "lamp green"; }
+      else if (d.flag === "red" || d.flag === "black") { flgL.textContent = "STOP"; flgL.className = "lamp red"; }
+      else { flgL.textContent = "STRADA"; flgL.className = "lamp"; }
+
+      const dt = parseFloat(d.delta_t || 0);
+      document.getElementById("lapBar").innerHTML =
+        `GIRO: <b style="color:#fff;">${fmtTime(d.cur_lap)}</b> &bull; BEST: <b style="color:#10b981;">${fmtTime(d.best_lap)}</b> &bull; DELTA <b style="color:${dt < 0 ? '#10b981' : (dt > 0 ? '#ef4444' : '#94a3b8')};">${dt >= 0 ? '+' : ''}${dt.toFixed(3)}s</b>`;
+    } catch (e) {}
+  }
+
+  setInterval(updateAlfa, 50);
+</script>
+
+<div style="position:fixed;bottom:6px;right:10px;z-index:9999;font-family:system-ui,sans-serif;font-size:11px;opacity:0.72;background:rgba(12,16,24,0.82);padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);"><a href="https://ko-fi.com/alturs" target="_blank" rel="noopener" style="color:#ff7b78;text-decoration:none;font-weight:600;">&#9749; Ko-fi</a> &middot; <a href="https://www.paypal.me/Alturs329" target="_blank" rel="noopener" style="color:#6cb6ff;text-decoration:none;font-weight:600;">PayPal</a></div>
+</body>
+</html>

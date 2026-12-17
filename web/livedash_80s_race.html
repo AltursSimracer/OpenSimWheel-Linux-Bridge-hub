@@ -1,0 +1,120 @@
+<!-- Copyright (C) 2026 Alex (OpenSimWheel) | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenSimWheel — 80s Group B / Group C Race Cockpit</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { background: #0d0e10; color: #f1f5f9; font-family: 'Arial Narrow', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .nav { display: flex; gap: 6px; padding: 6px 12px; background: #141619; border-bottom: 2px solid #333; font-size: 12px; flex-wrap: wrap; }
+  .nav a { color: #cbd5e1; text-decoration: none; padding: 4px 10px; border-radius: 3px; background: #1f2226; border: 1px solid #444; font-weight: 700; }
+  .nav a.act { background: #dc2626; color: #fff; border-color: #f87171; }
+  .race-panel { flex: 1; margin: 10px; padding: 14px 18px; border-radius: 10px; position: relative; background: repeating-linear-gradient(45deg, #17181b 0px, #17181b 3px, #1c1e22 3px, #1c1e22 6px); border: 4px solid #3f444c; box-shadow: inset 0 0 50px #000; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: center; }
+  .screw { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #9ca3af 30%, #374151 100%); border: 1px solid #111; }
+  .s-tl { top: 8px; left: 8px; } .s-tr { top: 8px; right: 8px; } .s-bl { bottom: 8px; left: 8px; } .s-br { bottom: 8px; right: 8px; }
+  .left-tacho { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .shift-bulb { width: 46px; height: 46px; border-radius: 50%; margin-bottom: -14px; z-index: 2; background: radial-gradient(circle at 35% 35%, #451010, #1f0505); border: 4px solid #71717a; box-shadow: 0 3px 10px #000; }
+  .shift-bulb.on { background: radial-gradient(circle at 35% 35%, #fff5f5, #ff1e1e 55%, #990000 100%); box-shadow: 0 0 28px #ff1e1e, 0 0 55px rgba(255,30,30,0.85); }
+  .right-stack { display: flex; flex-direction: column; gap: 10px; height: 100%; justify-content: space-between; }
+  .led-boxes { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 10px; }
+  .led-module { background: #090505; border: 3px solid #4b5563; border-radius: 6px; padding: 8px 10px; box-shadow: inset 0 0 18px #000; text-align: center; }
+  .led-title { font-size: 11px; letter-spacing: 2px; color: #9ca3af; font-weight: 800; margin-bottom: 2px; }
+  .led-val { font-family: 'Courier New', monospace; font-weight: 900; color: #ff2e2e; text-shadow: 0 0 14px rgba(255,46,46,0.85); line-height: 1; }
+  .flags-80s { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .f-lamp { padding: 6px 4px; text-align: center; font-weight: 900; font-size: 11px; background: #18181b; color: #3f3f46; border: 2px solid #3f3f46; border-radius: 4px; }
+  .f-lamp.yel { background: #facc15; color: #111; box-shadow: 0 0 14px #facc15; }
+  .f-lamp.blu { background: #38bdf8; color: #082f49; box-shadow: 0 0 14px #38bdf8; }
+  .f-lamp.red { background: #ef4444; color: #fff; box-shadow: 0 0 16px #ef4444; }
+  .f-lamp.grn { background: #22c55e; color: #052e16; box-shadow: 0 0 14px #22c55e; }
+  .gauges-80s { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; }
+</style>
+</head>
+<body>
+<div class="nav"><a href="/">AUTO</a><a href="/gt3">GT3</a><a href="/hybrid">HYBRID</a><a href="/70s">70s ROAD</a><a href="/80s" class="act">80s RACE</a><a href="/classic">CLASSIC</a><a href="/alfa">ALFA</a><a href="/timing">TIMING</a><a href="/laps">LAPS</a><a href="/7inch">7"</a></div>
+<div class="race-panel">
+  <div class="screw s-tl"></div><div class="screw s-tr"></div><div class="screw s-bl"></div><div class="screw s-br"></div>
+  <div class="left-tacho"><div id="shift-bulb" class="shift-bulb"></div><canvas id="c-tacho80" width="330" height="330"></canvas></div>
+  <div class="right-stack">
+    <div class="led-boxes">
+      <div class="led-module"><div class="led-title">MARCIA</div><div id="g80" class="led-val" style="font-size:70px;">N</div></div>
+      <div class="led-module"><div class="led-title">VELOCITA KM/H</div><div id="s80" class="led-val" style="font-size:62px;">000</div></div>
+    </div>
+    <div class="led-module" style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;">
+      <div><div class="led-title">CHRONO DELTA</div><div id="d80" class="led-val" style="font-size:26px;color:#4ade80;">+0.00</div></div>
+      <div><div class="led-title">GIRO / SIM</div><div id="l80" style="font-family:monospace;font-size:16px;font-weight:900;color:#f8fafc;">LAP 1</div></div>
+    </div>
+    <div class="flags-80s"><div id="fl-y" class="f-lamp">GIALLA</div><div id="fl-b" class="f-lamp">BLU</div><div id="fl-r" class="f-lamp">ROSSA / PIT</div><div id="fl-g" class="f-lamp">VERDE</div></div>
+    <div class="gauges-80s"><canvas id="g-oil80" width="120" height="120"></canvas><canvas id="g-wat80" width="120" height="120"></canvas><canvas id="g-fue80" width="120" height="120"></canvas></div>
+  </div>
+</div>
+<script>
+function drawRaceTacho(rpm, maxRpm) {
+  const cv = document.getElementById('c-tacho80'), ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height, cx = w/2, cy = h/2, r = w*0.45;
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath(); ctx.arc(cx,cy,r+7,0,Math.PI*2); ctx.fillStyle = '#2d3138'; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle = '#090a0c'; ctx.fill();
+  const a0 = 0.25*Math.PI, a1 = 1.65*Math.PI, redStart = maxRpm * 0.85;
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.84,a0 + (redStart/maxRpm)*(a1-a0),a1);
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = r*0.10; ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.font = `bold ${Math.round(r*0.13)}px Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let v = 0; v <= maxRpm; v += 1000) {
+    const ang = a0 + (v/maxRpm)*(a1-a0);
+    ctx.beginPath(); ctx.moveTo(cx+Math.cos(ang)*r*0.74,cy+Math.sin(ang)*r*0.74); ctx.lineTo(cx+Math.cos(ang)*r*0.91,cy+Math.sin(ang)*r*0.91); ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = (v >= redStart) ? '#f87171' : '#f8fafc';
+    ctx.fillText((v/1000).toString(), cx+Math.cos(ang)*r*0.58, cy+Math.sin(ang)*r*0.58);
+  }
+  ctx.fillStyle = '#9ca3af'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('RACING COMPETITION', cx, cy - r*0.22);
+  ctx.fillStyle = '#facc15'; ctx.font = 'bold 15px monospace'; ctx.fillText(Math.round(rpm) + ' RPM', cx, cy + r*0.34);
+  const na = a0 + (Math.max(0, Math.min(maxRpm, rpm))/maxRpm)*(a1-a0);
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(na);
+  ctx.beginPath(); ctx.moveTo(-r*0.18,-3.5); ctx.lineTo(r*0.84,0); ctx.lineTo(-r*0.18,3.5); ctx.fillStyle = '#ff3b1f'; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.09,0,Math.PI*2); ctx.fillStyle = '#18181b'; ctx.fill(); ctx.strokeStyle = '#71717a'; ctx.lineWidth = 2; ctx.stroke();
+}
+function drawMini80(id, val, maxVal, lbl, unit, redFrom) {
+  const cv = document.getElementById(id), ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height, cx = w/2, cy = h/2, r = w*0.44;
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath(); ctx.arc(cx,cy,r+4,0,Math.PI*2); ctx.fillStyle = '#3f444c'; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle = '#0b0c0e'; ctx.fill();
+  const a0 = 0.75*Math.PI, a1 = 2.25*Math.PI;
+  if (redFrom !== null) { ctx.beginPath(); ctx.arc(cx,cy,r*0.82,a0+(redFrom/maxVal)*(a1-a0),a1); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5; ctx.stroke(); }
+  ctx.fillStyle = '#e5e7eb'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(lbl, cx, cy - r*0.26);
+  ctx.fillStyle = '#facc15'; ctx.font = 'bold 13px monospace'; ctx.fillText(Math.round(val) + unit, cx, cy + r*0.45);
+  const na = a0 + (Math.max(0, Math.min(maxVal, val))/maxVal)*(a1-a0);
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(na);
+  ctx.beginPath(); ctx.moveTo(-8,-2); ctx.lineTo(r*0.80,0); ctx.lineTo(-8,2); ctx.fillStyle = '#ff4500'; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(cx,cy,5,0,Math.PI*2); ctx.fillStyle = '#52525b'; ctx.fill();
+}
+drawRaceTacho(0, 8500);
+drawMini80('g-oil80', 96, 150, 'OLIO', '°C', 125);
+drawMini80('g-wat80', 88, 130, 'ACQUA', '°C', 105);
+drawMini80('g-fue80', 45, 100, 'BENZINA', 'L', null);
+async function poll() {
+  try {
+    const res = await fetch('/api/telemetry'); const d = await res.json();
+    const maxRpm = d.max_rpm > 1000 ? Math.ceil(d.max_rpm/1000)*1000 : 8500;
+    const rpm = d.rpm || 0, spd = Math.round(d.speed || 0);
+    drawRaceTacho(rpm, maxRpm);
+    document.getElementById('shift-bulb').className = 'shift-bulb' + (rpm >= maxRpm*0.91 ? ' on' : '');
+    const g = d.gear; document.getElementById('g80').textContent = g === 0 ? 'N' : (g < 0 ? 'R' : g);
+    document.getElementById('s80').textContent = String(spd).padStart(3, '0');
+    const dt = Number(d.delta || 0), dEl = document.getElementById('d80');
+    dEl.textContent = (dt >= 0 ? '+' : '') + dt.toFixed(2); dEl.style.color = dt <= 0 ? '#4ade80' : '#f87171';
+    document.getElementById('l80').textContent = 'LAP ' + (d.lap || 1) + (d.sim ? ' | ' + d.sim.toUpperCase() : '');
+    const fl = d.flag || 0;
+    document.getElementById('fl-y').className = 'f-lamp' + (fl === 2 ? ' yel' : '');
+    document.getElementById('fl-b').className = 'f-lamp' + (fl === 4 ? ' blu' : '');
+    document.getElementById('fl-r').className = 'f-lamp' + (fl === 3 || d.pit_limiter ? ' red' : '');
+    document.getElementById('fl-g').className = 'f-lamp' + (fl === 1 ? ' grn' : '');
+    drawMini80('g-oil80', d.oil_temp || 96, 150, 'OLIO', '°C', 125);
+    drawMini80('g-wat80', d.water_temp || d.engine_temp || 88, 130, 'ACQUA', '°C', 105);
+    drawMini80('g-fue80', d.fuel || 0, 100, 'BENZINA', 'L', null);
+  } catch(e) {}
+}
+setInterval(poll, 50); poll();
+</script>
+</body>
+</html>

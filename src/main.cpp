@@ -5,6 +5,7 @@
 #include "device/network/f1_udp_output.hpp"
 #include "device/pxn/pxn_hid_device.hpp"
 #include "device/wheels/multi_wheel_hid_device.hpp"
+#include "web/http_server.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -28,7 +29,6 @@ int main(int argc, char* argv[]) {
     std::signal(SIGINT, handle_signal);
     std::signal(SIGTERM, handle_signal);
 
-    // 1. Carica o genera config.ini
     const std::string config_path = "config.ini";
     telemetry::core::IniConfig ini;
     if (!ini.load(config_path)) {
@@ -51,7 +51,11 @@ int main(int argc, char* argv[]) {
 
     std::cout << "=== OpenSimWheel Linux Bridge Hub v0.1.0 (C++20) ===\n";
 
-    // 2. Configura i dispositivi di uscita in base a config.ini
+    telemetry::web::HttpTelemetryServer http_server(settings.http_port, "web");
+    if (settings.enable_http_server && http_server.start()) {
+        std::cout << "[OK] Dashboard Web attiva su http://localhost:" << settings.http_port << "\n";
+    }
+
     telemetry::device::pxn::PxnHidDevice pxn_wheel(settings.shift_led_pct);
     telemetry::device::wheels::MultiWheelHidDevice multi_wheel;
     telemetry::device::network::F1UdpOutput f1_udp_out(settings.target_ip, settings.target_udp_port, 40);
@@ -91,6 +95,7 @@ int main(int argc, char* argv[]) {
             demo.gear = static_cast<int8_t>(1 + static_cast<int>(wave * 5.0));
             demo.drs_active = (wave > 0.85);
 
+            http_server.update_telemetry(demo, "Demo_Mode");
             (void)router.send(demo);
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
@@ -108,16 +113,18 @@ int main(int argc, char* argv[]) {
         std::cout << "[OK] In ascolto sui simulatori (porte 9001, 9003, 9005, 9007, 9009, 7576)...\n";
         std::cout << "Premi Ctrl+C per arrestare in sicurezza.\n";
 
-        telemetry::core::BridgeEngine bridge(sniffer, router);
         uint16_t last_port = 0;
 
         while (g_running.load()) {
-            if (bridge.tick()) {
+            const auto frame = sniffer.poll();
+            if (frame.has_value()) {
                 const uint16_t cur_port = sniffer.active_port();
                 if (cur_port != 0 && cur_port != last_port) {
                     last_port = cur_port;
                     std::cout << "[TELEMETRIA] Segnale agganciato dalla porta UDP " << cur_port << "\n";
                 }
+                http_server.update_telemetry(*frame, "UDP_" + std::to_string(cur_port));
+                (void)router.send(*frame);
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
@@ -125,6 +132,7 @@ int main(int argc, char* argv[]) {
     }
 
     std::cout << "\nChiusura pulita del bridge...\n";
+    http_server.stop();
     router.close();
     return 0;
 }
