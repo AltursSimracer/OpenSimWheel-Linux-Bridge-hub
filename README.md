@@ -3,27 +3,32 @@
 Router telemetrico multipiattaforma ad alte prestazioni (**100Hz core / 40Hz Wi-Fi UDP**) scritto in **C++20** con **25 unit test automatici**, server web integrato e interfaccia grafica nativa **Dear ImGui** in **5 lingue (`IT / EN / DE / FR / ES`)**.
 
 ## Installazione Rapida su Qualsiasi Linux
-Compatibile con **Fedora, Nobara, Ubuntu, Debian, Linux Mint, Arch, Manjaro, EndeavourOS, SteamOS, Bazzite e openSUSE**:
 
-### Metodo 1: Pacchetto Precompilato (Consigliato anche per SteamOS / Steam Deck)
-1. Scarica `OpenSimWheel-Hub-v1.9.0-Linux-x86_64.tar.gz` dalla sezione [Releases](https://github.com).
-2. Estrai l'archivio ed esegui:
+Compatibile con le principali distribuzioni Linux x86_64 (incluse **SteamOS / Steam Deck**, **Bazzite**, Ubuntu, Fedora, Arch e openSUSE):
+
+### Metodo 1: AppImage Portabile (Zero installazione, ideale per SteamOS / Bazzite)
+1. Scarica il file `.AppImage` dalla sezione **Releases**.
+2. Rendilo eseguibile e avvialo con un click o da terminale:
 ```bash
-cd OpenSimWheel-Hub-Linux
-./install.sh
+chmod +x OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+./OpenSimWheel-Hub-*-Linux-x86_64.AppImage
 ```
 
-### Metodo 2: Da Sorgente (Auto-installa le dipendenze su Fedora, Ubuntu, Debian, Arch, openSUSE)
+### Metodo 2: Installer Universale `.run` (Installazione guidata nel sistema)
+1. Scarica il file `.run` dalla sezione **Releases**.
+2. Avvia l'installer automatico:
 ```bash
-git clone https://github.com
-cd OpenSimWheel-Linux-Bridge-hub
-./install.sh
+chmod +x OpenSimWheel-Hub-*-Linux-x86_64.run
+./OpenSimWheel-Hub-*-Linux-x86_64.run
 ```
 
-Dopo l'installazione avvia **OpenSimWheel Pit-Wall Hub** dal menu Applicazioni oppure da terminale:
-```bash
-osw_hub_gui
-```
+### Metodo 3: Archivio Precompilato `.tar.gz`
+1. Scarica e decomprimi l'archivio `.tar.gz` dalla sezione **Releases**.
+2. Entra nella cartella estratta ed esegui `./install.sh`.
+
+### Metodo 4: Compilazione da Sorgente
+1. Clona il repository dal tuo profilo GitHub ed entra nella cartella del progetto.
+2. Esegui `./install.sh` per installare le dipendenze e compilare il codice.
 
 ## Moduli Integrati nella OpenSimWheel Suite v1.9.0
 - **Pit-Wall Telemetry Hub (`osw_hub_gui`):** Auto-Sniffer 100Hz per 7 simulatori PC (ACC, AC, LMU, rF2, ACE, RRRE, PMR) + ponte `/dev/shm` Proton + sblocco temporaneo Kernel (`ptrace_scope`) in RAM.
