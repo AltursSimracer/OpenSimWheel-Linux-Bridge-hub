@@ -11,10 +11,13 @@ add_library(telemetry_core
     src/adapters/udp_parser.cpp
     src/adapters/udp_source.cpp
     src/core/bridge_engine.cpp
+    src/core/composite_output.cpp
     src/device/pxn/pxn_gt_one_protocol.cpp
     src/device/pxn/pxn_hid_device.cpp
     src/device/wheels/multi_wheel_protocol.cpp
     src/device/wheels/multi_wheel_hid_device.cpp
+    src/device/network/f1_udp_protocol.cpp
+    src/device/network/f1_udp_output.cpp
 )
 target_include_directories(telemetry_core PUBLIC include)
 
@@ -52,6 +55,7 @@ add_executable(telemetry_tests
     tests/test_bridge_engine.cpp
     tests/test_pxn_protocol.cpp
     tests/test_multi_wheel.cpp
+    tests/test_f1_udp_and_router.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
