@@ -12,11 +12,12 @@ add_library(telemetry_core
     src/adapters/udp_source.cpp
     src/core/bridge_engine.cpp
     src/device/pxn/pxn_gt_one_protocol.cpp
+    src/device/pxn/pxn_hid_device.cpp
 )
 target_include_directories(telemetry_core PUBLIC include)
 
 if(WIN32)
-    target_link_libraries(telemetry_core PUBLIC ws2_32)
+    target_link_libraries(telemetry_core PUBLIC ws2_32 hid setupapi)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

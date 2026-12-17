@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "core/bridge_engine.hpp"
+#include "device/pxn/pxn_hid_device.hpp"
 
 namespace {
 
@@ -15,14 +16,14 @@ public:
 
 class MockDevice : public telemetry::device::IDeviceOutput {
 public:
-    telemetry::device::OswCommand last_cmd{};
+    telemetry::TelemetryFrame last_frame{};
     int send_count{0};
 
     std::string_view device_name() const noexcept override { return "MockOSW"; }
     bool open() override { return true; }
     void close() noexcept override {}
-    bool send(const telemetry::device::OswCommand& cmd) override {
-        last_cmd = cmd;
+    bool send(const telemetry::TelemetryFrame& frame) override {
+        last_frame = frame;
         ++send_count;
         return true;
     }
@@ -35,19 +36,17 @@ TEST(BridgeEngineTest, ForwardsValidFrameToDevice) {
     MockDevice wheel;
     telemetry::core::BridgeEngine bridge(sim, wheel);
 
-    sim.next_frame = telemetry::TelemetryFrame{
-        .speed_kmh = 240.0f,
-        .rpm = 8500.0f,
-        .gear = 5,
-        .throttle = 1.0f,
-        .brake = 0.0f,
-        .packet_id = 42
-    };
+    telemetry::TelemetryFrame f{};
+    f.speed_kmh = 240.0f;
+    f.rpm = 8500.0f;
+    f.gear = 5;
+    f.packet_id = 42;
+    sim.next_frame = f;
 
     EXPECT_TRUE(bridge.tick());
     EXPECT_EQ(wheel.send_count, 1);
-    EXPECT_EQ(wheel.last_cmd.rpm_leds_mask, 0xFFFF);
-    EXPECT_EQ(wheel.last_cmd.gear_display, 5);
+    EXPECT_EQ(wheel.last_frame.gear, 5);
+    EXPECT_EQ(wheel.last_frame.packet_id, 42U);
 }
 
 TEST(BridgeEngineTest, DoesNothingWhenNoPacketAvailable) {
@@ -57,4 +56,12 @@ TEST(BridgeEngineTest, DoesNothingWhenNoPacketAvailable) {
 
     EXPECT_FALSE(bridge.tick());
     EXPECT_EQ(wheel.send_count, 0);
+}
+
+TEST(PxnHidDeviceTest, HandlesMissingHardwareGracefully) {
+    telemetry::device::pxn::PxnHidDevice dev(94);
+    EXPECT_EQ(dev.device_name(), "PXN_VD10_GT_ONE_HID");
+    if (!dev.is_connected()) {
+        EXPECT_FALSE(dev.open());
+    }
 }

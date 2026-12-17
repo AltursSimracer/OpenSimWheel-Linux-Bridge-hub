@@ -23,14 +23,7 @@ bool BridgeEngine::tick() {
     if (!frame.has_value()) {
         return false;
     }
-
-    device::OswCommand cmd;
-    cmd.is_connected = true;
-    cmd.speed_kmh = frame->speed_kmh;
-    cmd.gear_display = static_cast<uint8_t>(std::max<int8_t>(0, frame->gear));
-    cmd.rpm_leds_mask = compute_rpm_leds(frame->rpm, max_rpm_);
-
-    return output_.send(cmd);
+    return output_.send(*frame);
 }
 
 } // namespace telemetry::core
