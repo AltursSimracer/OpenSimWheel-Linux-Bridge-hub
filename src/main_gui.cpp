@@ -72,7 +72,7 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
     telemetry::device::wheels::MultiWheelHidDevice multi_wheel;
     telemetry::device::network::F1UdpOutput f1_udp_out(cfg.target_ip, cfg.target_udp_port, 40);
 
-    std::vector<uint16_t> ports{9001, 9003, 9005, 9007, 9009, 7576};
+    std::vector<uint16_t> ports{9001, 9003, 9005, 9007, 9009, 7576, 33739, 5300, 20778};
     if (cfg.listen_udp_port != 0) {
         ports.push_back(cfg.listen_udp_port);
     }
@@ -114,7 +114,7 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
         } else {
             frame = sniffer.poll();
             if (frame.has_value()) {
-                sim_label = "LIVE  |  UDP Port " + std::to_string(sniffer.active_port());
+                sim_label = "LIVE  |  " + sniffer.active_source_name();
             }
         }
 

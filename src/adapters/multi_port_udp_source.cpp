@@ -1,22 +1,31 @@
 #include "adapters/multi_port_udp_source.hpp"
-#include "adapters/proton_shm_parser.hpp"
 #include "adapters/udp_parser.hpp"
 #include <array>
-#include <utility>
 
 #ifdef _WIN32
-  #include <winsock2.h>
-  #include <ws2tcpip.h>
-  #pragma comment(lib, "ws2_32.lib")
+#include <winsock2.h>
+#include <ws2tcpip.h>
+using sock_len_t = int;
 #else
-  #include <arpa/inet.h>
-  #include <fcntl.h>
-  #include <netinet/in.h>
-  #include <sys/socket.h>
-  #include <unistd.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+using sock_len_t = socklen_t;
 #endif
 
 namespace telemetry::adapters {
+
+namespace {
+void close_raw_socket(std::intptr_t fd) noexcept {
+    if (fd < 0) return;
+#ifdef _WIN32
+    closesocket(static_cast<SOCKET>(fd));
+#else
+    close(static_cast<int>(fd));
+#endif
+}
+} // namespace
 
 MultiPortUdpSource::MultiPortUdpSource(std::vector<uint16_t> ports)
     : ports_(std::move(ports)) {}
@@ -25,106 +34,80 @@ MultiPortUdpSource::~MultiPortUdpSource() {
     disconnect();
 }
 
-std::string_view MultiPortUdpSource::name() const noexcept {
-    return "Proton_MultiPort_UDP_Sniffer";
-}
-
 bool MultiPortUdpSource::connect() {
-    if (!sockets_.empty()) {
-        return true;
-    }
-
+    disconnect();
+    for (uint16_t port : ports_) {
+        if (port == 0) continue;
 #ifdef _WIN32
-    WSADATA wsa_data;
-    if (WSAStartup(MAKEWORD(2, 2), &wsa_data) != 0) {
-        return false;
-    }
-#endif
-
-    for (const uint16_t port : ports_) {
-        const int fd = static_cast<int>(socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
-        if (fd < 0) continue;
-
-        int reuse = 1;
-        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
-
-#ifdef _WIN32
+        SOCKET s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+        if (s == INVALID_SOCKET) continue;
         u_long mode = 1;
-        ioctlsocket(fd, FIONBIO, &mode);
+        ioctlsocket(s, FIONBIO, &mode);
+        auto fd = static_cast<std::intptr_t>(s);
 #else
-        const int flags = fcntl(fd, F_GETFL, 0);
-        fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+        int s = socket(AF_INET, SOCK_DGRAM, 0);
+        if (s < 0) continue;
+        int flags = fcntl(s, F_GETFL, 0);
+        fcntl(s, F_SETFL, flags | O_NONBLOCK);
+        auto fd = static_cast<std::intptr_t>(s);
 #endif
-
         sockaddr_in addr{};
         addr.sin_family = AF_INET;
         addr.sin_addr.s_addr = htonl(INADDR_ANY);
         addr.sin_port = htons(port);
 
-        if (bind(fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) == 0) {
-            sockets_.push_back(fd);
-        } else {
-#ifdef _WIN32
-            closesocket(fd);
-#else
-            ::close(fd);
-#endif
+        if (bind(s, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0) {
+            close_raw_socket(fd);
+            continue;
         }
+        sockets_.push_back(BoundSocket{port, fd});
     }
-
     return !sockets_.empty();
 }
 
-void MultiPortUdpSource::disconnect() noexcept {
-    for (const int fd : sockets_) {
-        if (fd >= 0) {
-#ifdef _WIN32
-            closesocket(fd);
-#else
-            ::close(fd);
-#endif
-        }
+void MultiPortUdpSource::disconnect() {
+    for (auto& bs : sockets_) {
+        close_raw_socket(bs.fd);
+        bs.fd = -1;
     }
     sockets_.clear();
     active_port_ = 0;
-#ifdef _WIN32
-    WSACleanup();
-#endif
 }
 
 std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
-    std::array<std::byte, 2048> buffer{};
-    std::optional<TelemetryFrame> latest_frame;
-
-    for (std::size_t i = 0; i < sockets_.size(); ++i) {
-        const int fd = sockets_[i];
-        // Svuota eventuali pacchetti accumulati per prendere sempre il più recente (zero lag)
-        while (true) {
-            const auto received = recv(
-                fd,
-                reinterpret_cast<char*>(buffer.data()),
-                static_cast<int>(buffer.size()),
-                0
-            );
-            if (received <= 0) {
-                break;
+    std::array<uint8_t, 2048> buffer{};
+    for (const auto& bs : sockets_) {
+        if (bs.fd < 0) continue;
+        sockaddr_in sender{};
+        sock_len_t sender_len = sizeof(sender);
+#ifdef _WIN32
+        const int n = recvfrom(static_cast<SOCKET>(bs.fd), reinterpret_cast<char*>(buffer.data()),
+                               static_cast<int>(buffer.size()), 0,
+                               reinterpret_cast<sockaddr*>(&sender), &sender_len);
+#else
+        const ssize_t n = recvfrom(static_cast<int>(bs.fd), buffer.data(), buffer.size(), 0,
+                                   reinterpret_cast<sockaddr*>(&sender), &sender_len);
+#endif
+        if (n > 0) {
+            const auto sz = static_cast<std::size_t>(n);
+            if (auto pc_frame = UdpTelemetryParser::parse(buffer.data(), sz)) {
+                active_port_ = bs.port;
+                active_source_ = "PC Sim (UDP " + std::to_string(bs.port) + ")";
+                return pc_frame;
             }
+            ConsoleProtocolHint hint = ConsoleProtocolHint::Auto;
+            if (bs.port == 33739) hint = ConsoleProtocolHint::Gt7PlayStation;
+            else if (bs.port == 5300) hint = ConsoleProtocolHint::ForzaXbox;
+            else if (bs.port == 20778) hint = ConsoleProtocolHint::F1Console;
 
-            const std::span<const std::byte> view(buffer.data(), static_cast<std::size_t>(received));
-            auto parsed = ProtonShmParser::parse(view);
-            if (!parsed.has_value()) {
-                parsed = parse_udp_packet(view);
-            }
-            if (parsed.has_value()) {
-                latest_frame = parsed;
-                if (i < ports_.size()) {
-                    active_port_ = ports_[i];
-                }
+            if (auto con_frame = console_parser_.parse(buffer.data(), sz, hint)) {
+                active_port_ = bs.port;
+                active_source_ = console_parser_.detected_simulator();
+                return con_frame;
             }
         }
     }
-
-    return latest_frame;
+    return std::nullopt;
 }
 
 } // namespace telemetry::adapters

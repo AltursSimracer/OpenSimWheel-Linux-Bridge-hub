@@ -1,30 +1,38 @@
 #pragma once
+#include "adapters/console_parser.hpp"
 #include "core/telemetry_source.hpp"
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace telemetry::adapters {
 
-class MultiPortUdpSource : public core::ITelemetrySource {
+class MultiPortUdpSource final : public core::ITelemetrySource {
 public:
-    // Di default ascolta le porte standard Proton SHM: 9001 (ACC), 9003 (AC), 9005 (LMU/rF2), 9007 (ACE), 9009 (RRRE)
-    explicit MultiPortUdpSource(std::vector<uint16_t> ports = {9001, 9003, 9005, 9007, 9009});
+    explicit MultiPortUdpSource(std::vector<uint16_t> ports);
     ~MultiPortUdpSource() override;
 
     MultiPortUdpSource(const MultiPortUdpSource&) = delete;
     MultiPortUdpSource& operator=(const MultiPortUdpSource&) = delete;
 
-    [[nodiscard]] std::string_view name() const noexcept override;
     [[nodiscard]] bool connect() override;
-    void disconnect() noexcept override;
+    void disconnect() override;
     [[nodiscard]] std::optional<TelemetryFrame> poll() override;
 
     [[nodiscard]] uint16_t active_port() const noexcept { return active_port_; }
+    [[nodiscard]] const std::string& active_source_name() const noexcept { return active_source_; }
 
 private:
+    struct BoundSocket {
+        uint16_t port{0};
+        std::intptr_t fd{-1};
+    };
+
     std::vector<uint16_t> ports_;
-    std::vector<int> sockets_;
+    std::vector<BoundSocket> sockets_;
     uint16_t active_port_{0};
+    std::string active_source_{"Standby"};
+    ConsoleTelemetryParser console_parser_{};
 };
 
 } // namespace telemetry::adapters
