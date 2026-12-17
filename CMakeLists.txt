@@ -9,9 +9,15 @@ option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" OFF)
 
 add_library(telemetry_core
     src/adapters/udp_parser.cpp
+    src/adapters/udp_source.cpp
     src/core/bridge_engine.cpp
+    src/device/pxn/pxn_gt_one_protocol.cpp
 )
 target_include_directories(telemetry_core PUBLIC include)
+
+if(WIN32)
+    target_link_libraries(telemetry_core PUBLIC ws2_32)
+endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(telemetry_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -29,7 +35,8 @@ set(GTEST_HOST "https://github.com")
 set(GTEST_PATH "google/googletest/archive/refs/tags/v1.15.2.zip")
 FetchContent_Declare(
   googletest
-  URL "${GTEST_HOST}/${GTEST_PATH}" DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  URL "${GTEST_HOST}/${GTEST_PATH}"
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
@@ -38,7 +45,9 @@ enable_testing()
 
 add_executable(telemetry_tests
     tests/test_udp_parser.cpp
+    tests/test_udp_source.cpp
     tests/test_bridge_engine.cpp
+    tests/test_pxn_protocol.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
