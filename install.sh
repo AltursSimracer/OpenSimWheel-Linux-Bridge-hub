@@ -90,7 +90,8 @@ if [ -d "./lib" ]; then
     cp -r ./lib "${INSTALL_DIR}/lib"
 fi
 
-rm -rf "${INSTALL_DIR}/web" "${INSTALL_DIR}/scripts"
+rm -rf "${INSTALL_DIR}/web" "${INSTALL_DIR}/scripts" "${INSTALL_DIR}/assets"
+[ -d assets ] && cp -r assets "${INSTALL_DIR}/assets"
 cp -r web "${INSTALL_DIR}/web"
 cp -r scripts "${INSTALL_DIR}/scripts"
 
@@ -132,7 +133,7 @@ Type=Application
 Name=OpenSimWheel FFB Control Hub
 Comment=Calibrazione Direct Drive e Controllo Force Feedback Linux PIDFF
 Exec=${INSTALL_DIR}/launch_ffb.sh
-Icon=${INSTALL_DIR}/web/opensimwheel_hub_icon.png
+Icon=${INSTALL_DIR}/assets/osw_ffb_icon.svg
 Terminal=false
 Categories=Game;Utility;
 DESKTOPFFB
@@ -165,5 +166,9 @@ if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || comman
 fi
 
 echo ""
+# Pulizia eventuali vecchie voci menu duplicate
+rm -f "${DESKTOP_DIR}/Installa_OpenSimWheel.desktop" "${DESKTOP_DIR}/Installa_FFB_Control.desktop" "${DESKTOP_DIR}/opensimwheel.desktop"
+update-desktop-database "${DESKTOP_DIR}" 2>/dev/null || true
+
 echo "=== Installazione completata con successo! ==="
 echo "Avvia dal menu Applicazioni ('OpenSimWheel Pit-Wall Hub') oppure da terminale con: osw_hub_gui"

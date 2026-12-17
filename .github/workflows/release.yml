@@ -25,7 +25,7 @@ jobs:
           mkdir -p dist/OpenSimWheel-Hub-Linux/bin dist/OpenSimWheel-Hub-Linux/lib
           cp build/osw_bridge build/osw_hub_gui build/osw_ffb_gui dist/OpenSimWheel-Hub-Linux/bin/
           cp install.sh README.md dist/OpenSimWheel-Hub-Linux/
-          cp -r web scripts dist/OpenSimWheel-Hub-Linux/
+          cp -r web scripts assets dist/OpenSimWheel-Hub-Linux/
           ldd build/osw_hub_gui | awk '/libglfw/ {print $3}' | xargs -r -I{} cp -L {} dist/OpenSimWheel-Hub-Linux/lib/
           tar -czvf OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz -C dist OpenSimWheel-Hub-Linux
       - name: Carica Asset nella Release GitHub
