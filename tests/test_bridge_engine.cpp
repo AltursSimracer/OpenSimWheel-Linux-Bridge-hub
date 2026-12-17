@@ -58,10 +58,11 @@ TEST(BridgeEngineTest, DoesNothingWhenNoPacketAvailable) {
     EXPECT_EQ(wheel.send_count, 0);
 }
 
-TEST(PxnHidDeviceTest, HandlesMissingHardwareGracefully) {
+TEST(PxnHidDeviceTest, OpensRealHardwareIfPresentOrFailsGracefully) {
     telemetry::device::pxn::PxnHidDevice dev(94);
     EXPECT_EQ(dev.device_name(), "PXN_VD10_GT_ONE_HID");
-    if (!dev.is_connected()) {
-        EXPECT_FALSE(dev.open());
-    }
+    const bool opened = dev.open();
+    EXPECT_EQ(opened, dev.is_connected());
+    dev.close();
+    EXPECT_FALSE(dev.is_connected());
 }
