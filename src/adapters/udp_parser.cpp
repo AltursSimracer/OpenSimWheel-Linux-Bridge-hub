@@ -32,25 +32,32 @@ float read_le_f32(std::span<const std::byte> b, std::size_t off) noexcept {
 } // namespace
 
 std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::byte> buffer) {
-    // Pacchetto 0x01 (ParticipantRaceState): byte 1 = participantId, byte 7 = isPlayer (1 = giocatore)
-    static int player_pmr_pid = -1;
+    auto read_u32 = [&](std::size_t off) noexcept -> uint32_t {
+        return static_cast<uint8_t>(buffer[off]) |
+               (static_cast<uint32_t>(static_cast<uint8_t>(buffer[off + 1])) << 8) |
+               (static_cast<uint32_t>(static_cast<uint8_t>(buffer[off + 2])) << 16) |
+               (static_cast<uint32_t>(static_cast<uint8_t>(buffer[off + 3])) << 24);
+    };
+
+    // Pacchetto 0x01 (ParticipantRaceState): byte 1 = version, byte 2..5 = participantId (uint32), byte 7 = isPlayer
+    static int64_t player_pmr_pid = -1;
     if (buffer.size() >= 10 && static_cast<uint8_t>(buffer[0]) == 0x01) {
-        const int pid = static_cast<int>(static_cast<uint8_t>(buffer[1]));
+        const uint32_t pid = read_u32(2);
         const uint8_t is_player = static_cast<uint8_t>(buffer[7]);
         if (is_player == 1) {
-            player_pmr_pid = pid;
+            player_pmr_pid = static_cast<int64_t>(pid);
         }
         return std::nullopt;
     }
 
-    // Pacchetto 0x02 (ParticipantVehicleTelemetry) di Project Motor Racing (~964 byte):
-    // byte 1: participantId, n-351: gear (int8), n-348: engine_rpm (float), n-40: max_rpm (float)
+    // Pacchetto 0x02 (ParticipantVehicleTelemetry): byte 1 = version, byte 2..5 = participantId (uint32)
+    // n-351: gear (int8), n-348: engine_rpm (float), n-40: max_rpm (float)
     const std::size_t n = buffer.size();
     if (n < 400 || static_cast<uint8_t>(buffer[0]) != 0x02) {
         return std::nullopt;
     }
 
-    const int pid = static_cast<int>(static_cast<uint8_t>(buffer[1]));
+    const int64_t pid = static_cast<int64_t>(read_u32(2));
     if (player_pmr_pid >= 0 && pid != player_pmr_pid) {
         return std::nullopt;
     }
