@@ -205,7 +205,7 @@ if ! python3 -c "import socket; s=socket.socket(); s.settimeout(0.2); s.connect(
     setsid -f "${INSTALL_DIR}/osw_bridge" >/dev/null 2>&1
     sleep 0.4
 fi
-xdg-open "http://127.0.0" >/dev/null 2>&1 || true
+xdg-open "http://127.0.0.1:8080/studio" >/dev/null 2>&1 || true
 WRAPSTUDIO
 chmod +x "${INSTALL_DIR}/launch_dash_studio.sh"
 
