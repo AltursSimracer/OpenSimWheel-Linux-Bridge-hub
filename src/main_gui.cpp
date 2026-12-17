@@ -166,7 +166,7 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
             shared.multi_wheel_name = multi_wheel.is_connected() ? std::string(multi_wheel.device_name()) : "-";
         }
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        std::this_thread::sleep_for(std::chrono::milliseconds(4));
     }
 
     sniffer.disconnect();

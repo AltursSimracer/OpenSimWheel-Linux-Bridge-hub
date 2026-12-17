@@ -90,7 +90,7 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
         if (bs.fd < 0) continue;
         std::optional<TelemetryFrame> latest_frame;
         int drained = 0;
-        while (drained < 64) {
+        while (drained < 1024) {
             sockaddr_in sender{};
             sock_len_t sender_len = sizeof(sender);
 #ifdef _WIN32
