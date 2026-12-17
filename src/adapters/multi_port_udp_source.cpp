@@ -65,7 +65,7 @@ bool MultiPortUdpSource::connect() {
             continue;
         }
         if (port == 7576) {
-            ip_mreq mreq{};
+            struct ip_mreq mreq{};
             mreq.imr_multiaddr.s_addr = htonl(0xE0000096u);
             mreq.imr_interface.s_addr = htonl(INADDR_ANY);
             setsockopt(s, IPPROTO_IP, IP_ADD_MEMBERSHIP, reinterpret_cast<const char*>(&mreq), sizeof(mreq));
