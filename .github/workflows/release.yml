@@ -21,7 +21,7 @@ jobs:
       - name: Installa dipendenze e strumenti di packaging
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake pkg-config libgl1-mesa-dev libglfw3-dev libsdl2-dev libudev-dev makeself wget file
+          sudo apt-get install -y build-essential cmake pkg-config libgl1-mesa-dev libglfw3-dev libsdl2-dev libudev-dev makeself wget file desktop-file-utils squashfs-tools
 
       - name: Configura e compila (Release)
         run: |
@@ -52,11 +52,11 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: 1
           NO_STRIP: true
           ARCH: x86_64
-          OUTPUT: OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage
         run: |
-          wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-
-          chmod +x linuxdeploy-x86_64.AppImage
+          BASE_GH="https://github.com"
+          wget -q -O linuxdeploy-x86_64.AppImage "${BASE_GH}/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
+          wget -q -O appimagetool-x86_64.AppImage "${BASE_GH}/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x linuxdeploy-x86_64.AppImage appimagetool-x86_64.AppImage
 
           mkdir -p AppDir/usr/bin AppDir/usr/share/opensimwheel
           find dist/OpenSimWheel-Hub-Linux -maxdepth 1 -type f -executable ! -name "*.sh" -exec cp {} AppDir/usr/bin/ \;
@@ -83,7 +83,7 @@ jobs:
           printf '#!/bin/bash\nHERE="$(dirname "$(readlink -f "${0}")")"\nexport LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"\nexport PATH="${HERE}/usr/bin:${PATH}"\ncd "${HERE}/usr/share/opensimwheel" || exit 1\nexec "${HERE}/usr/bin/osw_hub_gui" "$@"\n' > AppDir/AppRun
           chmod +x AppDir/AppRun
 
-          ./linuxdeploy-x86_64.AppImage --appdir AppDir --output appimage
+          ./appimagetool-x86_64.AppImage AppDir "OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage"
 
       - name: Pubblica su GitHub Releases
         uses: softprops/action-gh-release@v2
