@@ -1,5 +1,6 @@
 #include "adapters/multi_port_udp_source.hpp"
 #include "adapters/udp_parser.hpp"
+#include "adapters/proton_shm_parser.hpp"
 #include <array>
 
 #ifdef _WIN32
@@ -90,10 +91,16 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
 #endif
         if (n > 0) {
             const auto sz = static_cast<std::size_t>(n);
-            if (auto pc_frame = parse_udp_packet(std::as_bytes(std::span(buffer.data(), sz)))) {
+            const auto bytes_view = std::as_bytes(std::span(buffer.data(), sz));
+            if (auto pc_frame = parse_udp_packet(bytes_view)) {
                 active_port_ = bs.port;
                 active_source_ = "PC Sim (UDP " + std::to_string(bs.port) + ")";
                 return pc_frame;
+            }
+            if (auto shm_frame = ProtonShmParser::parse(bytes_view)) {
+                active_port_ = bs.port;
+                active_source_ = "Proton SHM (UDP " + std::to_string(bs.port) + ")";
+                return shm_frame;
             }
             ConsoleProtocolHint hint = ConsoleProtocolHint::Auto;
             if (bs.port == 33739) hint = ConsoleProtocolHint::Gt7PlayStation;
