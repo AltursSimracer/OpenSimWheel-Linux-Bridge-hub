@@ -354,7 +354,7 @@ int main() {
         // 2. Allinea in background i bridge /dev/shm nei prefissi Steam Proton rilevati
         (void)std::system(
             "for sc in scripts/setup_acc_proton.sh scripts/setup_ac_proton.sh scripts/setup_ace_proton.sh scripts/setup_rrre_proton.sh; do "
-            "  [ -f "$sc" ] && bash "$sc" </dev/null >/dev/null 2>&1 & "
+            "  [ -f \"$sc\" ] && bash \"$sc\" </dev/null >/dev/null 2>&1 & "
             "done"
         );
 #endif
