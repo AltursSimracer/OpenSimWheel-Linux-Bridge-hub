@@ -122,8 +122,13 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
             }
         }
 
+        static auto last_pxn_try = std::chrono::steady_clock::now() - std::chrono::seconds(5);
         if (cfg.enable_pxn_hid && !pxn_wheel.is_connected()) {
-            (void)pxn_wheel.open();
+            const auto now_try = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now_try - last_pxn_try).count() >= 1500) {
+                last_pxn_try = now_try;
+                (void)pxn_wheel.open();
+            }
         }
         if (frame.has_value()) {
             if (cfg.enable_pxn_hid) (void)pxn_wheel.send(*frame);

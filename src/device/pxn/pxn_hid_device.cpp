@@ -184,12 +184,8 @@ bool PxnHidDevice::open() {
         drain_hid_nonblock(ctrl_handle_);
     }
 
-    const auto unlock_seq = PxnGtOneProtocol::make_unlock_sequence();
-    for (const auto& cmd : unlock_seq) {
-        ::write(main_handle_, cmd.data(), cmd.size());
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-        drain_hid_nonblock(main_handle_);
-    }
+    // Evita di inviare la sequenza di reset USB su /input0 quando il driver FFB kernel e attivo:
+    // usa solo il canale telemetria /input2 (ctrl_handle_) per evitare lo spegnimento del volante.
 
     last_keepalive_time_ = now;
     return true;
