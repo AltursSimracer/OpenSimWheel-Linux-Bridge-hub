@@ -243,19 +243,31 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
     }
     return true;
 #else
-    if (::write(main_handle_, reports.rpm_bar.data(), 64) < 0) {
+    // Su Linux con hid-universal-pidff attivo su /input0 (main_handle_), i report telemetrici/LED
+    // vengono inviati sul canale dedicato /input2 (ctrl_handle_) a 63 byte per non interferire col FFB.
+    const int target_fd = (ctrl_handle_ >= 0) ? ctrl_handle_ : main_handle_;
+    if (target_fd < 0) {
         close();
         return false;
     }
-    drain_hid_nonblock(main_handle_);
+    std::array<uint8_t, 63> pkt63{};
+    std::copy_n(reports.rpm_bar.begin(), 63, pkt63.begin());
+    if (::write(target_fd, pkt63.data(), pkt63.size()) < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+        close();
+        return false;
+    }
+    drain_hid_nonblock(target_fd);
 
     if (update_buttons) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(8));
-        ::write(main_handle_, reports.buttons_bank1.data(), 64);
-        drain_hid_nonblock(main_handle_);
-        std::this_thread::sleep_for(std::chrono::milliseconds(8));
-        ::write(main_handle_, reports.buttons_bank2.data(), 64);
-        drain_hid_nonblock(main_handle_);
+        std::array<uint8_t, 63> b1{};
+        std::copy_n(reports.buttons_bank1.begin(), 63, b1.begin());
+        ::write(target_fd, b1.data(), b1.size());
+        drain_hid_nonblock(target_fd);
+
+        std::array<uint8_t, 63> b2{};
+        std::copy_n(reports.buttons_bank2.begin(), 63, b2.begin());
+        ::write(target_fd, b2.data(), b2.size());
+        drain_hid_nonblock(target_fd);
     }
     return true;
 #endif
