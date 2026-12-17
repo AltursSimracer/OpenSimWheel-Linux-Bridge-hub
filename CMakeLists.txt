@@ -14,6 +14,7 @@ add_library(telemetry_core
     src/adapters/multi_port_udp_source.cpp
     src/core/bridge_engine.cpp
     src/core/composite_output.cpp
+    src/core/ini_config.cpp
     src/device/pxn/pxn_gt_one_protocol.cpp
     src/device/pxn/pxn_hid_device.cpp
     src/device/wheels/multi_wheel_protocol.cpp
@@ -59,6 +60,7 @@ add_executable(telemetry_tests
     tests/test_multi_wheel.cpp
     tests/test_f1_udp_and_router.cpp
     tests/test_proton_shm.cpp
+    tests/test_ini_config.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
