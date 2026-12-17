@@ -5,18 +5,83 @@ INSTALL_DIR="${HOME}/.local/share/OpenSimWheel"
 BIN_DIR="${HOME}/.local/bin"
 DESKTOP_DIR="${HOME}/.local/share/applications"
 
-echo "=== Installazione OpenSimWheel Linux Bridge Hub ==="
+echo "=== Installazione Universale OpenSimWheel Pit-Wall Hub ==="
 
-# 1. Compilazione ottimizzata Release
-cmake -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_SANITIZERS=OFF
-cmake --build build --parallel
+install_deps() {
+    if command -v cmake >/dev/null 2>&1 && command -v g++ >/dev/null 2>&1 && pkg-config --exists glfw3 gl 2>/dev/null; then
+        echo "[OK] Dipendenze di compilazione gia presenti."
+        return 0
+    fi
 
-# 2. Copia eseguibili, dashboard web e script Proton
-mkdir -p "${INSTALL_DIR}" "${BIN_DIR}" "${DESKTOP_DIR}"
-cp -f build/osw_bridge "${INSTALL_DIR}/"
-if [ -f build/osw_hub_gui ]; then
-    cp -f build/osw_hub_gui "${INSTALL_DIR}/"
+    if [ ! -f /etc/os-release ]; then
+        return 0
+    fi
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    DISTRO_ID="${ID:-unknown}"
+    DISTRO_LIKE="${ID_LIKE:-}"
+
+    echo "[INFO] Rilevato sistema: ${PRETTY_NAME:-$DISTRO_ID}"
+
+    case " ${DISTRO_ID} ${DISTRO_LIKE} " in
+        *" fedora "*|*" nobara "*|*" rhel "*)
+            echo "[INFO] Installazione dipendenze tramite DNF (Fedora / Nobara)..."
+            sudo dnf install -y cmake gcc-c++ glfw-devel mesa-libGL-devel pkgconf-pkg-config python3
+            ;;
+        *" ubuntu "*|*" debian "*|*" linuxmint "*|*" pop "*)
+            echo "[INFO] Installazione dipendenze tramite APT (Ubuntu / Debian)..."
+            sudo apt-get update
+            sudo apt-get install -y build-essential cmake libglfw3-dev libgl1-mesa-dev pkg-config python3
+            ;;
+        *" arch "*|*" manjaro "*|*" endeavouros "*|*" cachyos "*)
+            echo "[INFO] Installazione dipendenze tramite Pacman (Arch / Manjaro)..."
+            sudo pacman -Sy --needed --noconfirm base-devel cmake glfw mesa pkgconf python
+            ;;
+        *" opensuse "*|*" suse "*)
+            echo "[INFO] Installazione dipendenze tramite Zypper (openSUSE)..."
+            sudo zypper install -y cmake gcc-c++ glfw-devel Mesa-libGL-devel pkg-config python3
+            ;;
+        *" steamos "*|*" bazzite "*)
+            echo "[INFO] Sistema immutabile rilevato (${DISTRO_ID}): uso librerie integrate nel pacchetto."
+            ;;
+        *)
+            echo "[AVVISO] Distribuzione non riconosciuta automaticamente: assicurati di avere cmake, g++, glfw3 e OpenGL."
+            ;;
+    esac
+}
+
+# 1. Se siamo in un pacchetto Release gia compilato, usa i binari pronti; altrimenti compila da sorgente
+BIN_BRIDGE=""
+BIN_GUI=""
+
+if [ -f "./bin/osw_bridge" ]; then
+    echo "[OK] Rilevato pacchetto precompilato Release."
+    BIN_BRIDGE="./bin/osw_bridge"
+    [ -f "./bin/osw_hub_gui" ] && BIN_GUI="./bin/osw_hub_gui"
+else
+    install_deps
+    echo "[INFO] Compilazione ottimizzata Release (C++20)..."
+    cmake -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_SANITIZERS=OFF
+    cmake --build build --parallel
+    BIN_BRIDGE="build/osw_bridge"
+    [ -f "build/osw_hub_gui" ] && BIN_GUI="build/osw_hub_gui"
 fi
+
+# 2. Copia eseguibili, eventuali librerie bundled, dashboard web e script Proton
+mkdir -p "${INSTALL_DIR}" "${BIN_DIR}" "${DESKTOP_DIR}"
+cp -f "${BIN_BRIDGE}" "${INSTALL_DIR}/osw_bridge"
+chmod +x "${INSTALL_DIR}/osw_bridge"
+
+if [ -n "${BIN_GUI}" ] && [ -f "${BIN_GUI}" ]; then
+    cp -f "${BIN_GUI}" "${INSTALL_DIR}/osw_hub_gui"
+    chmod +x "${INSTALL_DIR}/osw_hub_gui"
+fi
+
+if [ -d "./lib" ]; then
+    rm -rf "${INSTALL_DIR}/lib"
+    cp -r ./lib "${INSTALL_DIR}/lib"
+fi
+
 rm -rf "${INSTALL_DIR}/web" "${INSTALL_DIR}/scripts"
 cp -r web "${INSTALL_DIR}/web"
 cp -r scripts "${INSTALL_DIR}/scripts"
@@ -25,10 +90,20 @@ if [ ! -f "${INSTALL_DIR}/config.ini" ] && [ -f config.ini ]; then
     cp config.ini "${INSTALL_DIR}/config.ini"
 fi
 
-# 3. Collegamenti rapidi nel PATH utente
+# 3. Wrapper di avvio portabile (usa ./lib se presente, ideale per SteamOS / Bazzite / distro diverse)
+cat << WRAP > "${INSTALL_DIR}/launch_gui.sh"
+#!/usr/bin/env bash
+cd "${INSTALL_DIR}"
+if [ -d "${INSTALL_DIR}/lib" ]; then
+    export LD_LIBRARY_PATH="${INSTALL_DIR}/lib:\${LD_LIBRARY_PATH:-}"
+fi
+exec "${INSTALL_DIR}/osw_hub_gui" "\$@"
+WRAP
+chmod +x "${INSTALL_DIR}/launch_gui.sh"
+
 ln -sf "${INSTALL_DIR}/osw_bridge" "${BIN_DIR}/osw_bridge"
 if [ -f "${INSTALL_DIR}/osw_hub_gui" ]; then
-    ln -sf "${INSTALL_DIR}/osw_hub_gui" "${BIN_DIR}/osw_hub_gui"
+    ln -sf "${INSTALL_DIR}/launch_gui.sh" "${BIN_DIR}/osw_hub_gui"
 fi
 
 # 4. Icona Applicazioni Desktop
@@ -37,7 +112,7 @@ cat << DESKTOP > "${DESKTOP_DIR}/opensimwheel-hub.desktop"
 Type=Application
 Name=OpenSimWheel Pit-Wall Hub
 Comment=Router telemetrico C++20 per volanti USB HID e Dashboard Web
-Exec=sh -c "cd '${INSTALL_DIR}' && ./osw_hub_gui"
+Exec=${INSTALL_DIR}/launch_gui.sh
 Icon=${INSTALL_DIR}/web/opensimwheel_hub_icon.png
 Terminal=false
 Categories=Game;Utility;
@@ -45,12 +120,17 @@ DESKTOP
 chmod +x "${DESKTOP_DIR}/opensimwheel-hub.desktop"
 
 # 5. Regole udev per accesso USB HID senza permessi di root
-if ls scripts/udev/*.rules >/dev/null 2>&1; then
-    echo "[INFO] Installazione regole udev per volanti USB HID (richiede password sudo)..."
-    sudo cp -f scripts/udev/*.rules /etc/udev/rules.d/
-    sudo udevadm control --reload-rules
-    sudo udevadm trigger
+if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || command -v sudo >/dev/null 2>&1; then
+    echo "[INFO] Configurazione regole udev per volanti USB HID (PXN, Logitech, Fanatec, Moza, Simagic)..."
+    if sudo cp -f scripts/udev/*.rules /etc/udev/rules.d/ 2>/dev/null; then
+        sudo udevadm control --reload-rules 2>/dev/null || true
+        sudo udevadm trigger 2>/dev/null || true
+        echo "[OK] Regole udev installate."
+    else
+        echo "[AVVISO] Impossibile scrivere in /etc/udev/rules.d (filesystem read-only). Puoi avviare con sudo se necessario."
+    fi
 fi
 
-echo "=== Installazione completata! ==="
-echo "Puoi avviare l'app dal menu Applicazioni ('OpenSimWheel Pit-Wall Hub') oppure da terminale con: osw_hub_gui"
+echo ""
+echo "=== Installazione completata con successo! ==="
+echo "Avvia dal menu Applicazioni ('OpenSimWheel Pit-Wall Hub') oppure da terminale con: osw_hub_gui"

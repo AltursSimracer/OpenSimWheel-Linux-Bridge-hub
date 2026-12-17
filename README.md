@@ -1,27 +1,32 @@
-# OpenSimWheel Linux Bridge Hub (C++20)
+# OpenSimWheel Linux Bridge Hub v1.9.0 (C++20)
 
-Router telemetrico multipiattaforma ad alte prestazioni (100Hz core / 40Hz Wi-Fi UDP) scritto in **C++20** con test automatici **GoogleTest**, server web integrato e interfaccia grafica nativa **Dear ImGui**.
+Router telemetrico multipiattaforma ad alte prestazioni (**100Hz core / 40Hz Wi-Fi UDP**) scritto in **C++20** con **25 unit test automatici**, server web integrato e interfaccia grafica nativa **Dear ImGui** in **5 lingue (`IT / EN / DE / FR / ES`)**.
 
-## Caratteristiche Principali
-- **Supporto Volanti USB HID Nativi (`/dev/hidraw*`):**
-  - **PXN VD10 / GT ONE** (`36E6:4003`): attivazione automatica SimHub Mode, barra 15 LED contagiri (**Blu → Rosso → Blu**), flash cambiata e retroilluminazione dinamica 18 pulsanti (bandiere FIA, DRS/ERS, riserva carburante).
-  - **Logitech G-Series**, **Fanatec**, **Moza Racing**, **Simagic**: rilevamento automatico via `uevent` e pilotaggio LED.
-- **Auto-Sniffer Simulatori (100Hz):**
-  - Ascolto simultaneo su porte UDP `9001` (ACC), `9003` (AC), `9005` (LMU/rF2), `9007` (ACE), `9009` (RRRE) e `7576` (PMR).
-- **Uscita Rete Wi-Fi & Web Dashboard:**
-  - Encoder **F1 2020/2023 UDP** (`porta 20777`) limitato a **40Hz** per evitare *buffer bloat* su reti Wi-Fi.
-  - Server HTTP integrato (`porta 8080`) con protezione anti-Path-Traversal per **LiveDash**, **GT3**, **Hybrid**, **Dash Studio**, **Lap Analyzer** e **PitWall Timing**.
-- **Interfaccia Grafica Nativa (`osw_hub_gui`):**
-  - Finestra Pit-Wall leggera con barra LED live, configurazione `config.ini` e **generatore QR Code nativo in C++20** per collegare istantaneamente smartphone e tablet.
+## Installazione Rapida su Qualsiasi Linux
+Compatibile con **Fedora, Nobara, Ubuntu, Debian, Linux Mint, Arch, Manjaro, EndeavourOS, SteamOS, Bazzite e openSUSE**:
 
-## Installazione Rapida (Linux)
+### Metodo 1: Pacchetto Precompilato (Consigliato anche per SteamOS / Steam Deck)
+1. Scarica `OpenSimWheel-Hub-v1.9.0-Linux-x86_64.tar.gz` dalla sezione [Releases](https://github.com).
+2. Estrai l'archivio ed esegui:
 ```bash
+cd OpenSimWheel-Hub-Linux
 ./install.sh
 ```
 
-## Compilazione Manuale e Test
+### Metodo 2: Da Sorgente (Auto-installa le dipendenze su Fedora, Ubuntu, Debian, Arch, openSUSE)
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+git clone https://github.com
+cd OpenSimWheel-Linux-Bridge-hub
+./install.sh
 ```
+
+Dopo l'installazione avvia **OpenSimWheel Pit-Wall Hub** dal menu Applicazioni oppure da terminale:
+```bash
+osw_hub_gui
+```
+
+## Caratteristiche Principali
+- **Volanti USB HID Nativi (`/dev/hidraw*`):** PXN VD10 / GT ONE (`36E6:4003` con SimHub Mode e LED Blu-Rosso-Blu), Logitech, Fanatec, Moza Racing, Simagic.
+- **Auto-Sniffer Simulatori (100Hz):** ACC (`9001`), AC (`9003`), LMU/rF2 (`9005`), ACE (`9007`), RRRE (`9009`), PMR (`7576`) + ponte `/dev/shm` per Steam Proton.
+- **Sicurezza Kernel Temporanea (`ptrace_scope`):** sblocco in RAM solo mentre l'Hub è attivo e ripristino automatico alla chiusura.
+- **Web Dashboard & QR Code Nativo (`porta 8080`):** LiveDash, GT3, Hybrid, Dash Studio (42 widget), Lap Analyzer e PitWall Timing.

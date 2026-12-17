@@ -1,4 +1,4 @@
-name: Release v1.9.0+
+name: Release Multi-Distro
 
 on:
   push:
@@ -10,21 +10,23 @@ permissions:
 
 jobs:
   build-linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - name: Installa dipendenze grafiche
         run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev
-      - name: Compila Release Linux
+      - name: Compila Release Linux (glibc compatibile 2.35+)
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_SANITIZERS=OFF
           cmake --build build --parallel
           ctest --test-dir build --output-on-failure
-      - name: Impacchetta Linux (.tar.gz)
+      - name: Impacchetta Linux Portabile (.tar.gz con libglfw inclusa)
         run: |
-          mkdir -p dist/OpenSimWheel-Hub-Linux
-          cp build/osw_bridge build/osw_hub_gui install.sh README.md dist/OpenSimWheel-Hub-Linux/
+          mkdir -p dist/OpenSimWheel-Hub-Linux/bin dist/OpenSimWheel-Hub-Linux/lib
+          cp build/osw_bridge build/osw_hub_gui dist/OpenSimWheel-Hub-Linux/bin/
+          cp install.sh README.md dist/OpenSimWheel-Hub-Linux/
           cp -r web scripts dist/OpenSimWheel-Hub-Linux/
+          ldd build/osw_hub_gui | awk '/libglfw/ {print $3}' | xargs -r -I{} cp -L {} dist/OpenSimWheel-Hub-Linux/lib/
           tar -czvf OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz -C dist OpenSimWheel-Hub-Linux
       - name: Carica Asset nella Release GitHub
         uses: softprops/action-gh-release@v2
