@@ -79,28 +79,34 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
     std::array<uint8_t, 2048> buffer{};
     for (const auto& bs : sockets_) {
         if (bs.fd < 0) continue;
-        sockaddr_in sender{};
-        sock_len_t sender_len = sizeof(sender);
+        std::optional<TelemetryFrame> latest_frame;
+        int drained = 0;
+        while (drained < 64) {
+            sockaddr_in sender{};
+            sock_len_t sender_len = sizeof(sender);
 #ifdef _WIN32
-        const int n = recvfrom(static_cast<SOCKET>(bs.fd), reinterpret_cast<char*>(buffer.data()),
-                               static_cast<int>(buffer.size()), 0,
-                               reinterpret_cast<sockaddr*>(&sender), &sender_len);
-#else
-        const ssize_t n = recvfrom(static_cast<int>(bs.fd), buffer.data(), buffer.size(), 0,
+            const int n = recvfrom(static_cast<SOCKET>(bs.fd), reinterpret_cast<char*>(buffer.data()),
+                                   static_cast<int>(buffer.size()), 0,
                                    reinterpret_cast<sockaddr*>(&sender), &sender_len);
+#else
+            const ssize_t n = recvfrom(static_cast<int>(bs.fd), buffer.data(), buffer.size(), 0,
+                                       reinterpret_cast<sockaddr*>(&sender), &sender_len);
 #endif
-        if (n > 0) {
+            if (n <= 0) break;
+            ++drained;
             const auto sz = static_cast<std::size_t>(n);
             const auto bytes_view = std::as_bytes(std::span(buffer.data(), sz));
             if (auto pc_frame = parse_udp_packet(bytes_view)) {
                 active_port_ = bs.port;
                 active_source_ = "PC Sim (UDP " + std::to_string(bs.port) + ")";
-                return pc_frame;
+                latest_frame = pc_frame;
+                continue;
             }
             if (auto shm_frame = ProtonShmParser::parse(bytes_view)) {
                 active_port_ = bs.port;
                 active_source_ = "Proton SHM (UDP " + std::to_string(bs.port) + ")";
-                return shm_frame;
+                latest_frame = shm_frame;
+                continue;
             }
             ConsoleProtocolHint hint = ConsoleProtocolHint::Auto;
             if (bs.port == 33739) hint = ConsoleProtocolHint::Gt7PlayStation;
@@ -110,7 +116,8 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
             if (auto con_frame = console_parser_.parse(buffer.data(), sz, hint)) {
                 active_port_ = bs.port;
                 active_source_ = console_parser_.detected_simulator();
-                return con_frame;
+                latest_frame = con_frame;
+                continue;
             }
             ExtraSimHint xhint = ExtraSimHint::Auto;
             if (bs.port == 20777) xhint = ExtraSimHint::CodemastersRally;
@@ -121,8 +128,12 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
             if (auto ex_frame = extra_parser_.parse(buffer.data(), sz, xhint)) {
                 active_port_ = bs.port;
                 active_source_ = extra_parser_.detected_simulator();
-                return ex_frame;
+                latest_frame = ex_frame;
+                continue;
             }
+        }
+        if (latest_frame.has_value()) {
+            return latest_frame;
         }
     }
     return std::nullopt;

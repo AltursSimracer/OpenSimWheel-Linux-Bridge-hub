@@ -68,11 +68,11 @@ while True:
         b_fl, b_fr, b_rl, b_rr = struct.unpack_from("<ffff", p, 416)
 
         shm_stat.seek(0)
-        s = shm_stat.read(256)
-        max_rpm = 8500
-        for off in range(140, 220, 4):
-            val, = struct.unpack_from("<i", s, off)
-            if 5500 <= val <= 15000:
+        s = shm_stat.read(512)
+        max_rpm = 8000
+        for off in range(380, 440, 4):
+            val, mfuel = struct.unpack_from("<if", s, off)
+            if 5500 <= val <= 13500 and math.isfinite(mfuel) and 35.0 <= mfuel <= 160.0:
                 max_rpm = val
                 break
 
@@ -117,6 +117,6 @@ while True:
         shm_stat = None
         shm_gfx = None
         time.sleep(0.5)
-    time.sleep(0.008)
+    time.sleep(0.012)
 
 
