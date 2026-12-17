@@ -187,11 +187,7 @@ chmod +x "${DESKTOP_DIR}/opensimwheel-hub.desktop"
 
 # 5. Regole udev per accesso USB HID senza permessi di root
 if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || command -v sudo >/dev/null 2>&1; then
-    echo "[INFO] Configurazione regole udev per volanti USB HID (PXN, Logitech, Fanatec, Moza, Simagic)..."
-    if sudo cp -f scripts/udev/*.rules /etc/udev/rules.d/ 2>/dev/null; then
-        sudo udevadm control --reload-rules 2>/dev/null || true
-        sudo udevadm trigger 2>/dev/null || true
-        echo "[OK] Regole udev installate."
+    bash "${INSTALL_DIR}/scripts/smart_udev_sniffer.sh"
     else
         echo "[AVVISO] Impossibile scrivere in /etc/udev/rules.d (filesystem read-only). Puoi avviare con sudo se necessario."
     fi
