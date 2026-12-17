@@ -360,11 +360,6 @@ int main(int argc, char** argv) {
     auto start_hub = [&]() {
         if (worker_running.load()) return;
 #ifndef _WIN32
-        // 1. Sblocca automaticamente lettura memoria Kernel in RAM se richiesta e configurata
-        if (!telemetry::core::KernelMemoryGuard::is_memory_read_unlocked() &&
-            ini.get_bool("UI", "auto_unlock_kernel", true)) {
-            (void)kernel_guard.enable_for_session();
-        }
         // 2. Allinea in background i bridge /dev/shm nei prefissi Steam Proton rilevati
         (void)std::system(
             "for sc in scripts/setup_acc_proton.sh scripts/setup_ac_proton.sh scripts/setup_ace_proton.sh scripts/setup_rrre_proton.sh; do "
@@ -532,98 +527,15 @@ int main(int argc, char** argv) {
 
             ImGui::Spacing();
 
-            const float half_w = (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
             const char* shm_btn_lbl =
                 (cur_lang == telemetry::ui::Language::EN) ? "Configure Simulators (/dev/shm Proton)" :
                 (cur_lang == telemetry::ui::Language::DE) ? "Simulatoren (/dev/shm Proton)" :
                 (cur_lang == telemetry::ui::Language::FR) ? "Simulateurs (/dev/shm Proton)" :
                 (cur_lang == telemetry::ui::Language::ES) ? "Simuladores (/dev/shm Proton)" :
                                                            "Configura Simulatori (/dev/shm Proton)";
-            if (ImGui::Button(shm_btn_lbl, ImVec2(half_w, 36.0f))) {
+            if (ImGui::Button(shm_btn_lbl, ImVec2(-1, 36.0f))) {
                 shm_cfg_log.clear();
                 show_shm_modal = true;
-            }
-            ImGui::SameLine();
-            const bool k_ok_now = telemetry::core::KernelMemoryGuard::is_memory_read_unlocked();
-            ImGui::PushStyleColor(ImGuiCol_Button, k_ok_now ? ImVec4(0.08f, 0.52f, 0.34f, 1.0f) : ImVec4(0.75f, 0.45f, 0.08f, 1.0f));
-            if (ImGui::Button(txt.kernel_section.data(), ImVec2(half_w, 36.0f))) {
-                show_kernel_modal = true;
-            }
-            ImGui::PopStyleColor();
-
-            if (show_kernel_modal) {
-                ImGui::OpenPopup("Kernel Security##KernelSafetyModal");
-            }
-            ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-            ImGui::SetNextWindowSize(ImVec2(std::min(680.0f, vp->WorkSize.x * 0.92f), 435.0f), ImGuiCond_Appearing);
-            if (ImGui::BeginPopupModal("Kernel Security##KernelSafetyModal", &show_kernel_modal, ImGuiWindowFlags_NoSavedSettings)) {
-                ImGui::TextColored(ImVec4(0.28f, 0.82f, 1.00f, 1.0f), "%s", txt.kernel_section.data());
-                ImGui::Separator();
-                ImGui::Spacing();
-
-                ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.14f, 0.20f, 0.96f));
-                ImGui::BeginChild("##KernelExplainBox", ImVec2(-1, 215.0f), true);
-                const char* k_desc =
-                    (cur_lang == telemetry::ui::Language::EN) ?
-                        "WHY IS THIS NEEDED?\n"
-                        "- On Linux, Yama protection (kernel.yama.ptrace_scope = 1) blocks external apps from reading simulator memory (rF2 / LMU).\n\n"
-                        "HOW WE KEEP YOUR SYSTEM SAFE:\n"
-                        "- No permanent system file is modified. Clicking Enable sets ptrace_scope = 0 in RAM ONLY while OpenSimWheel Hub is running, and restores 1 automatically when you close it." :
-                    (cur_lang == telemetry::ui::Language::DE) ?
-                        "WARUM IST DAS NOETIG?\n"
-                        "- Yama (kernel.yama.ptrace_scope = 1) blockiert das Lesen des Spielspeichers (rF2 / LMU).\n\n"
-                        "SICHERE UMSETZUNG:\n"
-                        "- Keine dauerhafte Aenderung: wird NUR im RAM aktiviert, solange der Hub laeuft, und beim Beenden automatisch auf 1 zurueckgesetzt." :
-                    (cur_lang == telemetry::ui::Language::FR) ?
-                        "POURQUOI EST-CE NECESSAIRE ?\n"
-                        "- Yama (kernel.yama.ptrace_scope = 1) bloque la lecture memoire des simulateurs (rF2 / LMU).\n\n"
-                        "FONCTIONNEMENT SECURISE :\n"
-                        "- Aucune modification permanente : active UNIQUEMENT en RAM pendant l'ouverture du Hub et restaure a 1 a la fermeture." :
-                    (cur_lang == telemetry::ui::Language::ES) ?
-                        "POR QUE ES NECESARIO?\n"
-                        "- Yama (kernel.yama.ptrace_scope = 1) bloquea la lectura de memoria de procesos (rF2 / LMU).\n\n"
-                        "COMO LO MANTENEMOS SEGURO:\n"
-                        "- Sin cambios permanentes: se activa SOLO en RAM mientras el Hub esta abierto y se restaura a 1 al cerrarlo." :
-                        "PERCHE' SERVE QUESTO PARAMETRO?\n"
-                        "- Su Linux, la protezione Yama (kernel.yama.ptrace_scope = 1) impedisce di leggere la memoria dei simulatori (necessario per rFactor 2, Le Mans Ultimate e bridge Proton).\n\n"
-                        "COME LO GESTIAMO IN MODO SICURO:\n"
-                        "- Nessun file di sistema (/etc/sysctl.d) viene modificato in modo permanente.\n"
-                        "- Cliccando su 'Abilita Lettura Memoria', viene impostato a 0 SOLO in RAM finche' OpenSimWheel Hub resta aperto, e ripristinato a 1 automaticamente alla chiusura.";
-                ImGui::TextWrapped("%s", k_desc);
-                ImGui::EndChild();
-                ImGui::PopStyleColor();
-
-                ImGui::Spacing();
-                const bool k_unlocked = telemetry::core::KernelMemoryGuard::is_memory_read_unlocked();
-                ImGui::TextColored(k_unlocked ? ImVec4(0.30f, 0.94f, 0.52f, 1.0f) : ImVec4(0.98f, 0.78f, 0.28f, 1.0f),
-                                   "%s", k_unlocked ? txt.kernel_status_unlocked.data() : txt.kernel_status_locked.data());
-                ImGui::Spacing();
-
-                if (!k_unlocked) {
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.58f, 0.30f, 1.0f));
-                    if (ImGui::Button(txt.kernel_btn_unlock.data(), ImVec2(-1, 36.0f))) {
-                        (void)kernel_guard.enable_for_session();
-                    }
-                    ImGui::PopStyleColor();
-                } else if (kernel_guard.unlocked_by_this_session()) {
-                    if (ImGui::Button(txt.kernel_btn_restore.data(), ImVec2(-1, 36.0f))) {
-                        kernel_guard.restore_on_exit();
-                    }
-                }
-
-                ImGui::Spacing();
-                ImGui::Separator();
-                ImGui::Checkbox(txt.shm_popup_dont_show.data(), &kernel_dont_show);
-                ImGui::SameLine(ImGui::GetWindowWidth() - 150.0f);
-                if (ImGui::Button("OK", ImVec2(130.0f, 32.0f))) {
-                    if (kernel_dont_show) {
-                        ini.set_bool("UI", "hide_kernel_notice", true);
-                        (void)ini.save(config_path);
-                    }
-                    show_kernel_modal = false;
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::EndPopup();
             }
             if (show_shm_modal && !ImGui::IsPopupOpen("Steam Proton Bridge (/dev/shm)##ShmProtonCfgModal")) {
                 ImGui::OpenPopup("Steam Proton Bridge (/dev/shm)##ShmProtonCfgModal");
