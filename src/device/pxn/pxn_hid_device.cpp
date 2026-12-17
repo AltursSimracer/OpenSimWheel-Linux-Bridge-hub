@@ -233,8 +233,22 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
     const auto elapsed_ms = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::milliseconds>(now - start_time_).count());
 
+    static float smooth_rpm = 0.0f;
+    static float held_rpm = 0.0f;
+    if (frame.rpm <= 100.0f || smooth_rpm <= 100.0f || std::abs(frame.rpm - smooth_rpm) > frame.max_rpm * 0.25f) {
+        smooth_rpm = frame.rpm;
+    } else {
+        smooth_rpm = smooth_rpm * 0.65f + frame.rpm * 0.35f;
+    }
+    const float deadband = std::max(35.0f, frame.max_rpm * 0.008f);
+    if (std::abs(smooth_rpm - held_rpm) >= deadband || smooth_rpm <= 100.0f) {
+        held_rpm = smooth_rpm;
+    }
+    TelemetryFrame filtered_frame = frame;
+    filtered_frame.rpm = held_rpm;
+
     const auto reports = PxnGtOneProtocol::encode_telemetry(
-        frame, ++frame_counter_, elapsed_ms, shift_threshold_pct_);
+        filtered_frame, ++frame_counter_, elapsed_ms, shift_threshold_pct_);
 
     const bool update_buttons =
         (reports.button_color != last_btn_color_) || (++btn_refresh_counter_ >= 120U);

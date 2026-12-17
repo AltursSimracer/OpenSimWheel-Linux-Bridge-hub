@@ -45,7 +45,7 @@ PxnLedReports PxnGtOneProtocol::encode_telemetry(
         pct = static_cast<double>(frame.led_pct) / 100.0;
     } else if (frame.rpm > 0.0f) {
         const double safe_max = std::max(1000.0, static_cast<double>(frame.max_rpm));
-        pct = ((static_cast<double>(frame.rpm) / safe_max) - 0.12) / 0.78;
+        pct = ((static_cast<double>(frame.rpm) / safe_max) - 0.40) / 0.56;
     }
     pct = std::clamp(pct, 0.0, 1.0);
 
