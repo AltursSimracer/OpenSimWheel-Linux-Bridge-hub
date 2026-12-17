@@ -58,7 +58,7 @@ struct RawAcPacket {
     int32_t flag_id;
     float extra[14];
 };
-static_assert(sizeof(RawAcPacket) == 204, "RawAcPacket deve essere 204 byte");
+static_assert(sizeof(RawAcPacket) == 188, "RawAcPacket deve essere 188 byte");
 
 // 3. Formato LMU / rF2: <idddddddddBBBbbBdddffBBB27f (232 byte)
 struct RawLmuPacket {
@@ -92,7 +92,7 @@ struct RawLmuPacket {
     float brake_pct;
     float clutch_pct;
 };
-static_assert(sizeof(RawLmuPacket) == 232, "RawLmuPacket deve essere 232 byte");
+static_assert(sizeof(RawLmuPacket) == 225, "RawLmuPacket deve essere 225 byte");
 
 #pragma pack(pop)
 

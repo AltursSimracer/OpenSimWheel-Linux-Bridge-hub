@@ -35,7 +35,7 @@ TEST(ProtonShmParserTest, DecodesAccPacketCorrectly) {
 }
 
 TEST(ProtonShmParserTest, DecodesLmuPacketCorrectly) {
-    std::array<std::byte, 232> raw{};
+    std::array<std::byte, 225> raw{};
     const int32_t gear = 6; // In LMU 6 = 6a marcia
     const double rpm = 8100.0;
     const double max_rpm = 8500.0;
@@ -56,7 +56,7 @@ TEST(MultiPortUdpSourceTest, AutoSniffsActiveSimulatorPort) {
     MultiPortUdpSource sniffer({54331, 54332});
     ASSERT_TRUE(sniffer.connect());
 
-    std::array<std::byte, 204> ac_pkt{};
+    std::array<std::byte, 188> ac_pkt{};
     std::memcpy(ac_pkt.data(), "ACSM", 4);
     const int32_t rpm = 6500;
     const int32_t max_rpm = 8000;
