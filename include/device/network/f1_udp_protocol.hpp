@@ -71,7 +71,7 @@ struct F1CarStatusData {
     uint8_t  m_visualTyreCompound{16};
     uint8_t  m_tyresAgeLaps{0};
     std::array<uint8_t, 4> m_tyresDamage{0, 0, 0, 0};
-    std::array<uint8_t, 1283> m_rest{};
+    std::array<uint8_t, 1284> m_rest{};
 };
 static_assert(sizeof(F1CarStatusData) == 1320, "F1CarStatusData deve essere 1320 byte");
 
