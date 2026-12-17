@@ -138,14 +138,41 @@ Name=OpenSimWheel FFB Control Hub
 StartupWMClass=opensimwheel-ffb
 Comment=Calibrazione Direct Drive e Controllo Force Feedback Linux PIDFF
 Exec=${INSTALL_DIR}/launch_ffb.sh
-Icon=${INSTALL_DIR}/assets/osw_ffb_icon.svg
+Icon=${FFB_ICON_NAME}
 Terminal=false
-Categories=Game;Utility;
+Categories=Game;
 DESKTOPFFB
     chmod +x "${DESKTOP_DIR}/opensimwheel-ffb.desktop"
 fi
 
-# 4. Icona Applicazioni Desktop
+# 4. Installazione Icone Standard Hicolor + Menu Giochi + Scrivania (Desktop)
+ICON_PNG_DIR="${HOME}/.local/share/icons/hicolor/256x256/apps"
+ICON_SVG_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
+mkdir -p "${ICON_PNG_DIR}" "${ICON_SVG_DIR}"
+
+cp -f "${INSTALL_DIR}/web/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-hub.png"
+if [ -f "${INSTALL_DIR}/assets/osw_ffb_icon.svg" ]; then
+    cp -f "${INSTALL_DIR}/assets/osw_ffb_icon.svg" "${ICON_SVG_DIR}/opensimwheel-ffb.svg"
+    FFB_ICON_NAME="opensimwheel-ffb"
+else
+    cp -f "${INSTALL_DIR}/web/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-ffb.png"
+    FFB_ICON_NAME="opensimwheel-ffb"
+fi
+gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" 2>/dev/null || true
+
+user_desktop_dir=""
+if command -v xdg-user-dir >/dev/null 2>&1; then
+    user_desktop_dir="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
+fi
+if [ -z "${user_desktop_dir}" ] || [ "${user_desktop_dir}" = "${HOME}" ]; then
+    if [ -d "${HOME}/Scrivania" ]; then
+        user_desktop_dir="${HOME}/Scrivania"
+    elif [ -d "${HOME}/Desktop" ]; then
+        user_desktop_dir="${HOME}/Desktop"
+    fi
+fi
+
+# 4b. Icona Applicazioni Desktop (Categoria Giochi)
 cat << DESKTOP > "${DESKTOP_DIR}/opensimwheel-hub.desktop"
 [Desktop Entry]
 Type=Application
@@ -153,9 +180,9 @@ Name=OpenSimWheel Pit-Wall Hub
 StartupWMClass=opensimwheel-hub
 Comment=Router telemetrico C++20 per volanti USB HID e Dashboard Web
 Exec=${INSTALL_DIR}/launch_gui.sh
-Icon=${INSTALL_DIR}/web/opensimwheel_hub_icon.png
+Icon=opensimwheel-hub
 Terminal=false
-Categories=Game;Utility;
+Categories=Game;
 DESKTOP
 chmod +x "${DESKTOP_DIR}/opensimwheel-hub.desktop"
 
@@ -172,6 +199,21 @@ if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || comman
 fi
 
 echo ""
+# Copia collegamenti anche sulla Scrivania (Desktop) con permessi di esecuzione
+if [ -n "${user_desktop_dir}" ] && [ -d "${user_desktop_dir}" ]; then
+    cp -f "${DESKTOP_DIR}/opensimwheel-hub.desktop" "${user_desktop_dir}/opensimwheel-hub.desktop"
+    chmod +x "${user_desktop_dir}/opensimwheel-hub.desktop"
+    if [ -f "${DESKTOP_DIR}/opensimwheel-ffb.desktop" ]; then
+        cp -f "${DESKTOP_DIR}/opensimwheel-ffb.desktop" "${user_desktop_dir}/opensimwheel-ffb.desktop"
+        chmod +x "${user_desktop_dir}/opensimwheel-ffb.desktop"
+    fi
+    if command -v gio >/dev/null 2>&1; then
+        gio set "${user_desktop_dir}/opensimwheel-hub.desktop" metadata::trusted true 2>/dev/null || true
+        gio set "${user_desktop_dir}/opensimwheel-ffb.desktop" metadata::trusted true 2>/dev/null || true
+    fi
+    echo "[OK] Collegamenti creati anche sulla Scrivania: ${user_desktop_dir}"
+fi
+
 # Pulizia eventuali vecchie voci menu duplicate
 rm -f "${DESKTOP_DIR}/Installa_OpenSimWheel.desktop" "${DESKTOP_DIR}/Installa_FFB_Control.desktop" "${DESKTOP_DIR}/opensimwheel.desktop"
 update-desktop-database "${DESKTOP_DIR}" 2>/dev/null || true
