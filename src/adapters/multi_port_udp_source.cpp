@@ -112,6 +112,17 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
                 active_source_ = console_parser_.detected_simulator();
                 return con_frame;
             }
+            ExtraSimHint xhint = ExtraSimHint::Auto;
+            if (bs.port == 20777) xhint = ExtraSimHint::CodemastersRally;
+            else if (bs.port == 4444) xhint = ExtraSimHint::OutGauge;
+            else if (bs.port == 5606) xhint = ExtraSimHint::SmsUdp;
+            else if (bs.port == 9011) xhint = ExtraSimHint::ScsTruck;
+
+            if (auto ex_frame = extra_parser_.parse(buffer.data(), sz, xhint)) {
+                active_port_ = bs.port;
+                active_source_ = extra_parser_.detected_simulator();
+                return ex_frame;
+            }
         }
     }
     return std::nullopt;

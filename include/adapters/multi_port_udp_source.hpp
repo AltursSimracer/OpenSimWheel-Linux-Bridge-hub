@@ -1,5 +1,6 @@
 #pragma once
 #include "adapters/console_parser.hpp"
+#include "adapters/extra_sim_parser.hpp"
 #include "core/telemetry_source.hpp"
 #include <cstdint>
 #include <string>
@@ -34,6 +35,7 @@ private:
     uint16_t active_port_{0};
     std::string active_source_{"Standby"};
     ConsoleTelemetryParser console_parser_{};
+    ExtraSimParser extra_parser_{};
 };
 
 } // namespace telemetry::adapters

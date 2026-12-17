@@ -16,6 +16,7 @@ add_library(telemetry_core
     src/adapters/proton_shm_parser.cpp
     src/adapters/multi_port_udp_source.cpp
     src/adapters/console_parser.cpp
+    src/adapters/extra_sim_parser.cpp
     src/core/bridge_engine.cpp
     src/core/composite_output.cpp
     src/core/ini_config.cpp
@@ -85,6 +86,7 @@ add_executable(telemetry_tests
     tests/test_qr_generator.cpp
     tests/test_localization_and_kernel.cpp
     tests/test_console_parser.cpp
+    tests/test_extra_sim_parser.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
