@@ -1,0 +1,53 @@
+name: Release v1.9.0+
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installa dipendenze grafiche
+        run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev
+      - name: Compila Release Linux
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_SANITIZERS=OFF
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+      - name: Impacchetta Linux (.tar.gz)
+        run: |
+          mkdir -p dist/OpenSimWheel-Hub-Linux
+          cp build/osw_bridge build/osw_hub_gui install.sh README.md dist/OpenSimWheel-Hub-Linux/
+          cp -r web scripts dist/OpenSimWheel-Hub-Linux/
+          tar -czvf OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz -C dist OpenSimWheel-Hub-Linux
+      - name: Carica Asset nella Release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          files: OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila Release Windows
+        run: |
+          cmake -B build -DBUILD_GUI=OFF -DENABLE_SANITIZERS=OFF
+          cmake --build build --config Release --parallel
+          ctest --test-dir build -C Release --output-on-failure
+      - name: Impacchetta Windows (.zip)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/OpenSimWheel-Hub-Windows | Out-Null
+          Copy-Item build/Release/osw_bridge.exe, README.md dist/OpenSimWheel-Hub-Windows/
+          Copy-Item -Recurse web dist/OpenSimWheel-Hub-Windows/
+          Compress-Archive -Path dist/OpenSimWheel-Hub-Windows -DestinationPath OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x64.zip
+      - name: Carica Asset nella Release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          files: OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x64.zip

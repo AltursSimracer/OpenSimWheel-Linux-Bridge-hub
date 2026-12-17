@@ -49,7 +49,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    std::cout << "=== OpenSimWheel Linux Bridge Hub v0.1.0 (C++20) ===\n";
+    std::cout << "=== OpenSimWheel Linux Bridge Hub v1.9.0 (C++20) ===\n";
 
     telemetry::web::HttpTelemetryServer http_server(settings.http_port, "web");
     if (settings.enable_http_server && http_server.start()) {
