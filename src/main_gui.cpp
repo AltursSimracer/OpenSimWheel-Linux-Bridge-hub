@@ -362,7 +362,7 @@ int main(int argc, char** argv) {
 #ifndef _WIN32
         // 2. Allinea in background i bridge /dev/shm nei prefissi Steam Proton rilevati
         (void)std::system(
-            "for pfx in /run/media/*/*/SteamLibrary/steamapps/compatdata/2399420/pfx "$HOME/.local/share/Steam/steamapps/compatdata/2399420/pfx"; do "
+            "for pfx in /run/media/*/*/SteamLibrary/steamapps/compatdata/2399420/pfx \"$HOME/.local/share/Steam/steamapps/compatdata/2399420/pfx\"; do "
             "  if [ -d \"$pfx/drive_c/osw_shm\" ] && [ -f scripts/proton_shm/lmu_shm_sender.py ]; then "
             "    cp -f scripts/proton_shm/lmu_shm_sender.py \"$pfx/drive_c/osw_shm/lmu_shm_sender.py\" 2>/dev/null || true; "
             "  fi; "
