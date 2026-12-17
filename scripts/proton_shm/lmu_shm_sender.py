@@ -74,17 +74,28 @@ def auto_calibrate_offsets(raw, idx):
     except Exception:
         pass
 
+_locked_idx = -1
+
+def _is_valid_slot(raw, idx):
+    try:
+        max_rpm, = struct.unpack_from("<d", raw, idx - 264)
+        if not (4500.0 <= max_rpm <= 22000.0):
+            return False
+        gear, = struct.unpack_from("<i", raw, idx - 444)
+        rpm, water_t = struct.unpack_from("<dd", raw, idx - 440)
+        return (-1 <= gear <= 8 and 0.0 <= rpm <= max_rpm * 1.08 and 20.0 <= water_t <= 170.0)
+    except Exception:
+        return False
+
 def find_player_idx(raw):
+    global _locked_idx
+    if _locked_idx > 0 and _is_valid_slot(raw, _locked_idx):
+        return _locked_idx
     for idx in range(129000, 326000, 4):
-        try:
-            max_rpm, = struct.unpack_from("<d", raw, idx - 264)
-            if 4000.0 <= max_rpm <= 22000.0:
-                gear, = struct.unpack_from("<i", raw, idx - 444)
-                rpm, water_t = struct.unpack_from("<dd", raw, idx - 440)
-                if -1 <= gear <= 8 and 0.0 <= rpm <= 22500.0 and 15.0 <= water_t <= 180.0:
-                    return idx
-        except Exception:
-            break
+        if _is_valid_slot(raw, idx):
+            _locked_idx = idx
+            return idx
+    _locked_idx = -1
     return -1
 
 while True:
