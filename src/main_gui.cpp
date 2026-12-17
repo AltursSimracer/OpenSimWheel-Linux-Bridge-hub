@@ -513,13 +513,39 @@ int main() {
             ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
             ImGui::SetNextWindowSize(ImVec2(std::min(680.0f, vp->WorkSize.x * 0.92f), 435.0f), ImGuiCond_Appearing);
             if (ImGui::BeginPopupModal("Kernel Security##KernelSafetyModal", &show_kernel_modal, ImGuiWindowFlags_NoSavedSettings)) {
-                ImGui::TextColored(ImVec4(0.28f, 0.82f, 1.00f, 1.0f), "%s", txt.kernel_popup_title.data());
+                ImGui::TextColored(ImVec4(0.28f, 0.82f, 1.00f, 1.0f), "%s", txt.kernel_section.data());
                 ImGui::Separator();
                 ImGui::Spacing();
 
                 ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.14f, 0.20f, 0.96f));
                 ImGui::BeginChild("##KernelExplainBox", ImVec2(-1, 215.0f), true);
-                ImGui::TextWrapped("%s", txt.kernel_popup_body.data());
+                const char* k_desc =
+                    (cur_lang == telemetry::ui::Language::EN) ?
+                        "WHY IS THIS NEEDED?\n"
+                        "- On Linux, Yama protection (kernel.yama.ptrace_scope = 1) blocks external apps from reading simulator memory (rF2 / LMU).\n\n"
+                        "HOW WE KEEP YOUR SYSTEM SAFE:\n"
+                        "- No permanent system file is modified. Clicking Enable sets ptrace_scope = 0 in RAM ONLY while OpenSimWheel Hub is running, and restores 1 automatically when you close it." :
+                    (cur_lang == telemetry::ui::Language::DE) ?
+                        "WARUM IST DAS NOETIG?\n"
+                        "- Yama (kernel.yama.ptrace_scope = 1) blockiert das Lesen des Spielspeichers (rF2 / LMU).\n\n"
+                        "SICHERE UMSETZUNG:\n"
+                        "- Keine dauerhafte Aenderung: wird NUR im RAM aktiviert, solange der Hub laeuft, und beim Beenden automatisch auf 1 zurueckgesetzt." :
+                    (cur_lang == telemetry::ui::Language::FR) ?
+                        "POURQUOI EST-CE NECESSAIRE ?\n"
+                        "- Yama (kernel.yama.ptrace_scope = 1) bloque la lecture memoire des simulateurs (rF2 / LMU).\n\n"
+                        "FONCTIONNEMENT SECURISE :\n"
+                        "- Aucune modification permanente : active UNIQUEMENT en RAM pendant l'ouverture du Hub et restaure a 1 a la fermeture." :
+                    (cur_lang == telemetry::ui::Language::ES) ?
+                        "POR QUE ES NECESARIO?\n"
+                        "- Yama (kernel.yama.ptrace_scope = 1) bloquea la lectura de memoria de procesos (rF2 / LMU).\n\n"
+                        "COMO LO MANTENEMOS SEGURO:\n"
+                        "- Sin cambios permanentes: se activa SOLO en RAM mientras el Hub esta abierto y se restaura a 1 al cerrarlo." :
+                        "PERCHE' SERVE QUESTO PARAMETRO?\n"
+                        "- Su Linux, la protezione Yama (kernel.yama.ptrace_scope = 1) impedisce di leggere la memoria dei simulatori (necessario per rFactor 2, Le Mans Ultimate e bridge Proton).\n\n"
+                        "COME LO GESTIAMO IN MODO SICURO:\n"
+                        "- Nessun file di sistema (/etc/sysctl.d) viene modificato in modo permanente.\n"
+                        "- Cliccando su 'Abilita Lettura Memoria', viene impostato a 0 SOLO in RAM finche' OpenSimWheel Hub resta aperto, e ripristinato a 1 automaticamente alla chiusura.";
+                ImGui::TextWrapped("%s", k_desc);
                 ImGui::EndChild();
                 ImGui::PopStyleColor();
 
