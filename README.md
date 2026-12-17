@@ -2,33 +2,76 @@
 
 Router telemetrico multipiattaforma ad alte prestazioni (**100Hz core / 40Hz Wi-Fi UDP**) scritto in **C++20** con **25 unit test automatici**, server web integrato e interfaccia grafica nativa **Dear ImGui** in **5 lingue (`IT / EN / DE / FR / ES`)**.
 
-## Installazione Rapida su Qualsiasi Linux
+## Quick Install on Any Linux / Installazione Rapida (IT / EN / DE / FR / ES)
 
-Compatibile con le principali distribuzioni Linux x86_64 (incluse **SteamOS / Steam Deck**, **Bazzite**, Ubuntu, Fedora, Arch e openSUSE):
+Compatibile con / Compatible with **Ubuntu, Debian, Fedora, Arch, openSUSE, SteamOS / Steam Deck & Bazzite (x86_64)**:
 
-### Metodo 1: AppImage Portabile (Zero installazione, ideale per SteamOS / Bazzite)
-1. Scarica il file `.AppImage` dalla sezione **Releases**.
-2. Rendilo eseguibile e avvialo con un click o da terminale:
-```bash
-chmod +x OpenSimWheel-Hub-*-Linux-x86_64.AppImage
-./OpenSimWheel-Hub-*-Linux-x86_64.AppImage
-```
+### 🇮🇹 Italiano
+1. **AppImage Portabile (Consigliato per SteamOS / Bazzite — zero installazione):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ./OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ```
+2. **Installer Universale `.run` (Installazione automatica nel sistema):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.run
+   ./OpenSimWheel-Hub-*-Linux-x86_64.run
+   ```
+3. **Archivio `.tar.gz`:** Estrai l'archivio dalla sezione **Releases** ed esegui `./install.sh`.
 
-### Metodo 2: Installer Universale `.run` (Installazione guidata nel sistema)
-1. Scarica il file `.run` dalla sezione **Releases**.
-2. Avvia l'installer automatico:
-```bash
-chmod +x OpenSimWheel-Hub-*-Linux-x86_64.run
-./OpenSimWheel-Hub-*-Linux-x86_64.run
-```
+### 🇬🇧 English
+1. **Portable AppImage (Recommended for SteamOS / Bazzite — no installation needed):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ./OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ```
+2. **Universal `.run` Installer (Automated system installation):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.run
+   ./OpenSimWheel-Hub-*-Linux-x86_64.run
+   ```
+3. **`.tar.gz` Archive:** Extract the archive from **Releases** and run `./install.sh`.
 
-### Metodo 3: Archivio Precompilato `.tar.gz`
-1. Scarica e decomprimi l'archivio `.tar.gz` dalla sezione **Releases**.
-2. Entra nella cartella estratta ed esegui `./install.sh`.
+### 🇩🇪 Deutsch
+1. **Portables AppImage (Empfohlen für SteamOS / Bazzite — keine Installation erforderlich):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ./OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ```
+2. **Universeller `.run`-Installer (Automatische Systeminstallation):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.run
+   ./OpenSimWheel-Hub-*-Linux-x86_64.run
+   ```
+3. **`.tar.gz`-Archiv:** Archiv aus den **Releases** entpacken und `./install.sh` ausführen.
 
-### Metodo 4: Compilazione da Sorgente
-1. Clona il repository dal tuo profilo GitHub ed entra nella cartella del progetto.
-2. Esegui `./install.sh` per installare le dipendenze e compilare il codice.
+### 🇪🇸 Español
+1. **AppImage Portátil (Recomendado para SteamOS / Bazzite — sin instalación):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ./OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ```
+2. **Instalador Universal `.run` (Instalación automática en el sistema):**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.run
+   ./OpenSimWheel-Hub-*-Linux-x86_64.run
+   ```
+3. **Archivo `.tar.gz`:** Extrae el archivo desde **Releases** y ejecuta `./install.sh`.
+
+### 🇫🇷 Français
+1. **AppImage Portable (Recommandé pour SteamOS / Bazzite — aucune installation requise) :**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ./OpenSimWheel-Hub-*-Linux-x86_64.AppImage
+   ```
+2. **Installateur Universel `.run` (Installation automatique sur le système) :**
+   ```bash
+   chmod +x OpenSimWheel-Hub-*-Linux-x86_64.run
+   ./OpenSimWheel-Hub-*-Linux-x86_64.run
+   ```
+3. **Archive `.tar.gz` :** Extrayez l'archive depuis **Releases** et lancez `./install.sh`.
+
+---
 
 ## Moduli Integrati nella OpenSimWheel Suite v1.9.0
 - **Pit-Wall Telemetry Hub (`osw_hub_gui`):** Auto-Sniffer 100Hz per 7 simulatori PC (ACC, AC, LMU, rF2, ACE, RRRE, PMR) + ponte `/dev/shm` Proton + sblocco temporaneo Kernel (`ptrace_scope`) in RAM.
