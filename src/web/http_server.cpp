@@ -266,13 +266,29 @@ void HttpTelemetryServer::accept_loop() {
 }
 
 void HttpTelemetryServer::handle_client(int client_fd) {
-    std::array<char, 2048> req_buf{};
-    const auto n = recv(client_fd, req_buf.data(), static_cast<int>(req_buf.size() - 1), 0);
+    std::string req_str;
+    req_str.reserve(8192);
+    std::array<char, 4096> chunk{};
+    const auto n = recv(client_fd, chunk.data(), static_cast<int>(chunk.size()), 0);
     if (n <= 0) {
         return;
     }
+    req_str.append(chunk.data(), static_cast<std::size_t>(n));
 
-    const std::string_view req(req_buf.data(), static_cast<std::size_t>(n));
+    const auto hdr_end = req_str.find("\r\n\r\n");
+    if (hdr_end != std::string::npos) {
+        const auto cl_pos = req_str.find("Content-Length:");
+        if (cl_pos != std::string::npos && cl_pos < hdr_end) {
+            const std::size_t content_len = static_cast<std::size_t>(std::strtoull(req_str.c_str() + cl_pos + 15, nullptr, 10));
+            const std::size_t total_expected = hdr_end + 4 + std::min<std::size_t>(content_len, 2 * 1024 * 1024);
+            while (req_str.size() < total_expected) {
+                const auto r = recv(client_fd, chunk.data(), static_cast<int>(chunk.size()), 0);
+                if (r <= 0) break;
+                req_str.append(chunk.data(), static_cast<std::size_t>(r));
+            }
+        }
+    }
+    const std::string_view req(req_str);
     const auto line_end = req.find("\r\n");
     if (line_end == std::string_view::npos) {
         return;
@@ -303,6 +319,76 @@ void HttpTelemetryServer::handle_client(int client_fd) {
 
     if (path == "/api/telemetry") {
         send_response(200, "OK", "application/json; charset=utf-8", build_telemetry_json());
+        return;
+    }
+
+    auto sanitize_dash_name = [](std::string_view raw) -> std::string {
+        std::string out;
+        for (char c : raw) {
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.') {
+                out.push_back(c);
+            }
+        }
+        if (out.empty()) out = "custom_dash.html";
+        if (out.find("..") != std::string::npos) out = "custom_dash.html";
+        if (out.size() < 5 || out.substr(out.size() - 5) != ".html") out += ".html";
+        return out;
+    };
+
+    if (path == "/api/list_dashes") {
+        std::ostringstream js;
+        js << "[";
+        bool first = true;
+        std::error_code ec;
+        if (std::filesystem::exists(web_root_, ec)) {
+            for (const auto& entry : std::filesystem::directory_iterator(web_root_, ec)) {
+                if (!entry.is_regular_file(ec)) continue;
+                const std::string fn = entry.path().filename().string();
+                if (fn.rfind("custom_", 0) == 0 || fn.rfind("studio_", 0) == 0) {
+                    if (fn.size() > 5 && fn.substr(fn.size() - 5) == ".html") {
+                        if (!first) js << ",";
+                        js << "\"" << fn << "\"";
+                        first = false;
+                    }
+                }
+            }
+        }
+        js << "]";
+        send_response(200, "OK", "application/json; charset=utf-8", js.str());
+        return;
+    }
+
+    if (path.rfind("/api/save_dash", 0) == 0 || path == "/api/save_custom_dash") {
+        std::string raw_name = "custom_dash.html";
+        const auto qpos = path.find("name=");
+        if (qpos != std::string_view::npos) {
+            raw_name = std::string(path.substr(qpos + 5));
+        }
+        std::string safe_name = sanitize_dash_name(raw_name);
+        if (safe_name.rfind("custom_", 0) != 0 && safe_name.rfind("studio_", 0) != 0) {
+            safe_name = "custom_" + safe_name;
+        }
+        const std::string body = (hdr_end != std::string::npos) ? req_str.substr(hdr_end + 4) : std::string{};
+        if (!body.empty()) {
+            std::filesystem::path target = std::filesystem::path(web_root_) / safe_name;
+            std::ofstream out(target, std::ios::binary | std::ios::trunc);
+            out.write(body.data(), static_cast<std::streamsize>(body.size()));
+        }
+        send_response(200, "OK", "application/json; charset=utf-8", "{\"ok\":true,\"file\":\"" + safe_name + "\"}");
+        return;
+    }
+
+    if (path.rfind("/api/delete_dash", 0) == 0) {
+        const auto qpos = path.find("name=");
+        if (qpos != std::string_view::npos) {
+            const std::string safe_name = sanitize_dash_name(path.substr(qpos + 5));
+            if (safe_name.rfind("custom_", 0) == 0 || safe_name.rfind("studio_", 0) == 0) {
+                std::error_code ec;
+                std::filesystem::remove(std::filesystem::path(web_root_) / safe_name, ec);
+            }
+        }
+        send_response(200, "OK", "application/json; charset=utf-8", "{\"ok\":true}");
         return;
     }
 

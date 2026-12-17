@@ -391,7 +391,7 @@ int main(int argc, char** argv) {
     };
 
     bool auto_start_done = false;
-    const bool auto_start_opt = console_mode || ini.get_bool("UI", "auto_start_hub", false);
+    const bool auto_start_opt = !console_mode && ini.get_bool("UI", "auto_start_hub", false);
 
     while (!glfwWindowShouldClose(window)) {
         if (auto_start_opt && !auto_start_done && !show_kernel_modal) {
@@ -507,7 +507,17 @@ int main(int argc, char** argv) {
                 ImGui::Text("Simulator");
                 ImGui::TableSetColumnIndex(1);
                 ImGui::SetNextItemWidth(-1);
-                ImGui::Combo("##sim", &idx_sim, sim_list.data(), static_cast<int>(sim_list.size()));
+                if (console_mode) {
+                    constexpr std::array<const char*, 4> con_list{
+                        "Auto-Sniffer Console (PS4/PS5 + Xbox + F1)",
+                        "PlayStation 4 / 5 - Gran Turismo 7 (UDP 33739)",
+                        "Xbox Series X|S / One - Forza Motorsport (UDP 5300)",
+                        "PS4/PS5 & Xbox - F1 23/24/25 Console (UDP 20778)"
+                    };
+                    ImGui::Combo("##sim", &idx_sim, con_list.data(), static_cast<int>(con_list.size()));
+                } else {
+                    ImGui::Combo("##sim", &idx_sim, sim_list.data(), static_cast<int>(sim_list.size()));
+                }
 
                 ImGui::EndTable();
             }
