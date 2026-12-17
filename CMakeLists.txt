@@ -106,7 +106,7 @@ endif()
 include(GoogleTest)
 gtest_discover_tests(telemetry_tests)
 
-if(BUILD_GUI AND UNIX AND NOT APPLE)
+if(BUILD_GUI AND UNIX AND NOT APPLE AND OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/imgui.cpp")
     add_executable(osw_ffb_gui
         src/ffb_control/main_ffb.cpp
         ${IMGUI_SOURCES}
