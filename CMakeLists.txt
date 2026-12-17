@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" OFF)
+option(BUILD_GUI "Compila l'interfaccia grafica Dear ImGui se GLFW e OpenGL sono disponibili" ON)
 
 find_package(Threads REQUIRED)
 
@@ -24,6 +25,7 @@ add_library(telemetry_core
     src/device/network/f1_udp_protocol.cpp
     src/device/network/f1_udp_output.cpp
     src/web/http_server.cpp
+    src/ui/qr_generator.cpp
 )
 target_include_directories(telemetry_core PUBLIC include)
 target_link_libraries(telemetry_core PUBLIC Threads::Threads)
@@ -42,6 +44,18 @@ endif()
 
 add_executable(osw_bridge src/main.cpp)
 target_link_libraries(osw_bridge PRIVATE telemetry_core)
+
+# GUI Nativa Dear ImGui + GLFW + OpenGL3
+if(BUILD_GUI)
+    find_package(OpenGL QUIET)
+    find_package(glfw3 QUIET)
+    if(OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/imgui.cpp")
+        file(GLOB IMGUI_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/*.cpp")
+        add_executable(osw_hub_gui src/main_gui.cpp ${IMGUI_SOURCES})
+        target_include_directories(osw_hub_gui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
+        target_link_libraries(osw_hub_gui PRIVATE telemetry_core glfw OpenGL::GL)
+    endif()
+endif()
 
 include(FetchContent)
 set(GTEST_HOST "https://github.com")
@@ -66,6 +80,7 @@ add_executable(telemetry_tests
     tests/test_proton_shm.cpp
     tests/test_ini_config.cpp
     tests/test_http_server.cpp
+    tests/test_qr_generator.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
