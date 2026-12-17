@@ -47,6 +47,11 @@ bool PxnHidDevice::is_connected() const noexcept {
     return main_handle_ != INVALID_DEV;
 }
 
+void PxnHidDevice::set_led_range(uint8_t start_pct, uint8_t shift_pct) noexcept {
+    start_threshold_pct_ = start_pct;
+    shift_threshold_pct_ = shift_pct;
+}
+
 void PxnHidDevice::set_shift_threshold(uint8_t pct) noexcept {
     shift_threshold_pct_ = std::clamp<uint8_t>(pct, 85, 99);
 }
@@ -242,7 +247,7 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
     filtered_frame.rpm = held_rpm;
 
     const auto reports = PxnGtOneProtocol::encode_telemetry(
-        filtered_frame, ++frame_counter_, elapsed_ms, shift_threshold_pct_);
+        filtered_frame, ++frame_counter_, elapsed_ms, shift_threshold_pct_, start_threshold_pct_);
 
     const bool update_buttons =
         (reports.button_color != last_btn_color_);

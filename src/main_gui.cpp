@@ -1,3 +1,4 @@
+#include "led_calibration_api.hpp"
 #include <csignal>
 #include "adapters/multi_port_udp_source.hpp"
 #include "core/ini_config.hpp"
@@ -30,6 +31,11 @@
 #include <thread>
 #include <vector>
 
+namespace telemetry::adapters {
+void set_pmr_max_rpm_tail_offset(int offset) noexcept;
+int get_pmr_max_rpm_tail_offset() noexcept;
+} // namespace telemetry::adapters
+
 namespace {
 
 struct SharedUiState {
@@ -44,6 +50,9 @@ struct SharedUiState {
     std::string active_profile_label{"GT3 / Endurance (540 deg)"};
     telemetry::core::LapTelemetryTracker lap_tracker{};
     telemetry::core::HubSettings settings{};
+    int led_start_pct{40};
+    int pmr_tail_offset{0};
+    bool manual_led_lock{false};
 };
 
 struct FontSet {
@@ -59,6 +68,50 @@ void open_url_in_browser(const std::string& url) {
     std::string cmd = "gio open \"" + url + "\" >/dev/null 2>&1 || setsid -f xdg-open \"" + url + "\" >/dev/null 2>&1";
 #endif
     (void)std::system(cmd.c_str());
+}
+
+std::filesystem::path get_led_calibration_path() {
+    if (const char* xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg) {
+        return std::filesystem::path(xdg) / "opensimwheel" / "led_calibration.json";
+    }
+    if (const char* home = std::getenv("HOME"); home && *home) {
+        return std::filesystem::path(home) / ".config" / "opensimwheel" / "led_calibration.json";
+    }
+    return "config/led_calibration.json";
+}
+
+void save_led_calibration_file(int start_pct, int shift_pct, int pmr_offset, bool locked) {
+    PmrTelemetryMapper dummy_mapper;
+    LedCalibrationApiController store(dummy_mapper, get_led_calibration_path());
+    char payload[192];
+    std::snprintf(
+        payload, sizeof(payload),
+        R"({"override_enabled":%s,"start_pct":%d,"shift_pct":%d,"tail_offset":%d})",
+        locked ? "true" : "false",
+        start_pct,
+        shift_pct,
+        pmr_offset
+    );
+    (void)store.handlePost(payload);
+}
+
+void load_led_calibration_file(SharedUiState& shared) {
+    PmrTelemetryMapper dummy_mapper;
+    LedCalibrationApiController store(dummy_mapper, get_led_calibration_path());
+    const std::string json = store.handleGet();
+    auto extract_int = [&](std::string_view key, int def) -> int {
+        const auto pos = json.find(key);
+        if (pos == std::string_view::npos) return def;
+        const auto col = json.find(':', pos + key.size());
+        if (col == std::string_view::npos) return def;
+        return static_cast<int>(std::strtol(json.data() + col + 1, nullptr, 10));
+    };
+    std::lock_guard<std::mutex> lk(shared.mtx);
+    shared.manual_led_lock = (json.find(R"("override_enabled":true)") != std::string::npos);
+    shared.led_start_pct = std::clamp(extract_int("start_pct", 40), 20, 75);
+    shared.settings.shift_led_pct = static_cast<uint8_t>(std::clamp(extract_int("shift_pct", 94), 80, 99));
+    const int off = extract_int("tail_offset", 0);
+    shared.pmr_tail_offset = (off == 40 || off == 44) ? off : 0;
 }
 
 void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
@@ -142,6 +195,13 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
         }
         if (frame.has_value()) {
             last_pxn_idle_ka = std::chrono::steady_clock::now();
+            {
+                std::lock_guard<std::mutex> lk(shared.mtx);
+                pxn_wheel.set_led_range(
+                    static_cast<uint8_t>(std::clamp(shared.led_start_pct, 15, 75)),
+                    shared.settings.shift_led_pct);
+                telemetry::adapters::set_pmr_max_rpm_tail_offset(shared.pmr_tail_offset);
+            }
             if (cfg.enable_pxn_hid) (void)pxn_wheel.send(*frame);
             if (cfg.enable_multi_wheel_hid && !pxn_wheel.is_connected()) (void)multi_wheel.send(*frame);
             if (cfg.enable_f1_udp) (void)f1_udp_out.send(*frame);
@@ -151,7 +211,7 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
             std::lock_guard<std::mutex> lk(shared.mtx);
             shared.frame = *frame;
             shared.lap_tracker.update(*frame, mono_now);
-            if (shared.auto_profile_enabled && sim_label != shared.active_sim && !demo) {
+            if (shared.auto_profile_enabled && !shared.manual_led_lock && sim_label != shared.active_sim && !demo) {
                 const auto prof = telemetry::core::AutoProfileManager::resolve_for_source(sim_label, frame->max_rpm);
                 shared.active_profile_label = prof.profile_name;
                 shared.settings.shift_led_pct = prof.shift_led_pct;
@@ -923,6 +983,99 @@ int main(int argc, char** argv) {
                         open_url_in_browser(full_net_url);
                     }
                     ImGui::EndGroup();
+                }
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleColor();
+
+            ImGui::Spacing();
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.12f, 0.18f, 1.00f));
+            ImGui::BeginChild("LedCalibrationBox", ImVec2(0, 138.0f), true);
+            {
+                int ui_start = 40;
+                int ui_shift = 94;
+                int ui_pmr_off = 0;
+                bool ui_lock = false;
+                float cur_rpm = 0.0f;
+                float cur_max = 8500.0f;
+                {
+                    std::lock_guard<std::mutex> lk(shared.mtx);
+                    ui_start = shared.led_start_pct;
+                    ui_shift = static_cast<int>(shared.settings.shift_led_pct);
+                    ui_pmr_off = shared.pmr_tail_offset;
+                    ui_lock = shared.manual_led_lock;
+                    cur_rpm = shared.frame.rpm;
+                    cur_max = std::max(1000.0f, shared.frame.max_rpm);
+                }
+
+                ImGui::TextColored(ImVec4(0.45f, 0.78f, 1.0f, 1.0f), "CALIBRAZIONE BARRA 15 LED RPM");
+                ImGui::SameLine(ImGui::GetContentRegionAvail().x - 165.0f);
+                if (ImGui::Checkbox("Blocca manuale", &ui_lock)) {
+                    {
+                        std::lock_guard<std::mutex> lk(shared.mtx);
+                        shared.manual_led_lock = ui_lock;
+                    }
+                    save_led_calibration_file(ui_start, ui_shift, ui_pmr_off, ui_lock);
+                }
+
+                const float ratio = cur_rpm / cur_max;
+                const float s_norm = static_cast<float>(ui_start) / 100.0f;
+                const float e_norm = std::max(s_norm + 0.05f, (static_cast<float>(ui_shift) / 100.0f) - 0.03f);
+                const float fill = std::clamp((ratio - s_norm) / (e_norm - s_norm), 0.0f, 1.0f);
+                const int lit = static_cast<int>(std::round(fill * 15.0f));
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                const ImVec2 p0 = ImGui::GetCursorScreenPos();
+                const float avail_w = ImGui::GetContentRegionAvail().x;
+                const float led_w = (avail_w - 14.0f * 4.0f) / 15.0f;
+                for (int i = 0; i < 15; ++i) {
+                    const ImU32 col = (i < lit)
+                        ? (i < 5 ? IM_COL32(0, 210, 40, 255) : (i < 10 ? IM_COL32(255, 165, 0, 255) : IM_COL32(255, 35, 35, 255)))
+                        : IM_COL32(35, 42, 54, 255);
+                    dl->AddRectFilled(
+                        ImVec2(p0.x + i * (led_w + 4.0f), p0.y),
+                        ImVec2(p0.x + i * (led_w + 4.0f) + led_w, p0.y + 8.0f),
+                        col, 2.0f);
+                }
+                ImGui::Dummy(ImVec2(avail_w, 12.0f));
+
+                bool changed = false;
+                ImGui::PushItemWidth(avail_w * 0.44f);
+                if (ImGui::SliderInt("Inizio##ledstart", &ui_start, 20, 75, "%d%%")) {
+                    changed = true;
+                    ui_lock = true;
+                }
+                ImGui::SameLine();
+                if (ImGui::SliderInt("Shift##ledshift", &ui_shift, 80, 99, "%d%%")) {
+                    changed = true;
+                    ui_lock = true;
+                }
+                ImGui::PopItemWidth();
+
+                ImGui::Text("PMR Fondo Scala:");
+                ImGui::SameLine();
+                const int offsets[3] = {0, 44, 40};
+                const char* labels[3] = {"Auto", "n-44 (GT3/Road)", "n-40 (Proto)"};
+                for (int k = 0; k < 3; ++k) {
+                    if (k > 0) ImGui::SameLine();
+                    const bool active = (ui_pmr_off == offsets[k]);
+                    ImGui::PushStyleColor(ImGuiCol_Button, active ? ImVec4(0.15f, 0.55f, 0.30f, 1.0f) : ImVec4(0.15f, 0.19f, 0.26f, 1.0f));
+                    if (ImGui::Button(labels[k])) {
+                        ui_pmr_off = offsets[k];
+                        changed = true;
+                    }
+                    ImGui::PopStyleColor();
+                }
+
+                if (changed) {
+                    if (ui_shift <= ui_start + 5) ui_shift = std::min(99, ui_start + 5);
+                    {
+                        std::lock_guard<std::mutex> lk(shared.mtx);
+                        shared.led_start_pct = ui_start;
+                        shared.settings.shift_led_pct = static_cast<uint8_t>(ui_shift);
+                        shared.pmr_tail_offset = ui_pmr_off;
+                        shared.manual_led_lock = ui_lock;
+                    }
+                    save_led_calibration_file(ui_start, ui_shift, ui_pmr_off, ui_lock);
                 }
             }
             ImGui::EndChild();

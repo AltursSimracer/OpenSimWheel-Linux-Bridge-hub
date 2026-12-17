@@ -36,22 +36,25 @@ PxnLedReports PxnGtOneProtocol::encode_telemetry(
     const TelemetryFrame& frame,
     uint32_t frame_counter,
     uint64_t elapsed_ms,
-    uint8_t shift_threshold_pct) noexcept {
+    uint8_t shift_threshold_pct,
+    uint8_t start_threshold_pct) noexcept {
 
     PxnLedReports out{};
 
-    double pct = 0.0;
+    const double clamped_start = static_cast<double>(std::clamp<uint8_t>(start_threshold_pct, 15, 75)) / 100.0;
+    const double clamped_shift_raw = static_cast<double>(std::clamp<uint8_t>(shift_threshold_pct, 80, 99));
+
+    double adj_pct = 0.0;
     if (frame.led_pct > 0) {
-        pct = static_cast<double>(frame.led_pct) / 100.0;
+        const double pct = std::clamp(static_cast<double>(frame.led_pct) / 100.0, 0.0, 1.0);
+        const double shift_ratio = clamped_shift_raw / 94.0;
+        adj_pct = std::clamp(pct / shift_ratio, 0.0, 1.0);
     } else if (frame.rpm > 0.0f) {
         const double safe_max = std::max(1000.0, static_cast<double>(frame.max_rpm));
-        pct = ((static_cast<double>(frame.rpm) / safe_max) - 0.40) / 0.51;
+        const double rpm_ratio = static_cast<double>(frame.rpm) / safe_max;
+        const double target_top = std::max(clamped_start + 0.05, (clamped_shift_raw / 100.0) - 0.03);
+        adj_pct = std::clamp((rpm_ratio - clamped_start) / (target_top - clamped_start), 0.0, 1.0);
     }
-    pct = std::clamp(pct, 0.0, 1.0);
-
-    const double clamped_shift = static_cast<double>(std::clamp<uint8_t>(shift_threshold_pct, 85, 99));
-    const double shift_ratio = clamped_shift / 94.0;
-    const double adj_pct = std::clamp(pct / shift_ratio, 0.0, 1.0);
     const int active_leds = static_cast<int>(std::round(adj_pct * 15.0));
     const bool shift_flash = (adj_pct >= 0.985) && (((elapsed_ms / 90ULL) % 2ULL) == 0ULL);
 

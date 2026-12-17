@@ -35,7 +35,8 @@ public:
         const TelemetryFrame& frame,
         uint32_t frame_counter,
         uint64_t elapsed_ms,
-        uint8_t shift_threshold_pct = 94) noexcept;
+        uint8_t shift_threshold_pct = 94,
+        uint8_t start_threshold_pct = 40) noexcept;
 };
 
 } // namespace telemetry::device::pxn

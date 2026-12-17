@@ -25,6 +25,7 @@ public:
 
     [[nodiscard]] bool is_connected() const noexcept;
     void set_shift_threshold(uint8_t pct) noexcept;
+    void set_led_range(uint8_t start_pct, uint8_t shift_pct) noexcept;
 
 private:
 #ifdef _WIN32
@@ -39,6 +40,7 @@ private:
     HandleType ctrl_handle_{INVALID_DEV};
 
     uint8_t shift_threshold_pct_{94};
+    uint8_t start_threshold_pct_{40};
     uint32_t frame_counter_{0};
     uint32_t btn_refresh_counter_{0};
     RgbColor last_btn_color_{0, 0, 0};

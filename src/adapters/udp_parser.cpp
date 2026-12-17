@@ -1,6 +1,22 @@
+#include <atomic>
 #include "adapters/udp_parser.hpp"
 #include <cmath>
 #include <cstring>
+
+namespace {
+std::atomic<int> g_pmr_tail_offset_override{0}; // 0 = Auto, 44 = n-44, 40 = n-40
+} // namespace
+
+namespace telemetry::adapters {
+void set_pmr_max_rpm_tail_offset(int offset) noexcept {
+    if (offset == 40 || offset == 44 || offset == 0) {
+        g_pmr_tail_offset_override.store(offset, std::memory_order_relaxed);
+    }
+}
+int get_pmr_max_rpm_tail_offset() noexcept {
+    return g_pmr_tail_offset_override.load(std::memory_order_relaxed);
+}
+} // namespace telemetry::adapters
 
 namespace telemetry::adapters {
 
@@ -64,13 +80,15 @@ std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::by
 
     const std::size_t off_gear = n - 351;
     const std::size_t off_rpm = n - 348;
-    const std::size_t off_max_rpm = n - 44;
+    const int forced_off = g_pmr_tail_offset_override.load(std::memory_order_relaxed);
+    const std::size_t primary_off = (forced_off == 40) ? (n - 40) : (n - 44);
+    const std::size_t secondary_off = (forced_off == 40) ? (n - 44) : (n - 40);
 
     const int8_t gear = static_cast<int8_t>(static_cast<uint8_t>(buffer[off_gear]));
     const float rpm = read_le_f32(buffer, off_rpm);
-    float max_rpm = read_le_f32(buffer, off_max_rpm);
+    float max_rpm = read_le_f32(buffer, primary_off);
     if (max_rpm < 4500.0f || max_rpm > 25000.0f) {
-        max_rpm = read_le_f32(buffer, n - 40);
+        max_rpm = read_le_f32(buffer, secondary_off);
     }
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
         max_rpm = read_le_f32(buffer, n - 188);
