@@ -194,7 +194,21 @@ if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || comman
 
 # 5b. Permesso automatico Kernel Memory Guard (0 solo mentre l'Hub e aperto -> 1 alla chiusura e allo spegnimento)
 echo ""
-read -r -p "Vuoi abilitare la lettura telemetria Steam/Proton automatica (0 ad Hub aperto, 1 alla chiusura)? [S/n]: " ans_ptrace
+if [ ! -t 0 ] && command -v kdialog >/dev/null 2>&1; then
+    if kdialog --title "OpenSimWheel Pit-Wall Hub" --yesno "Vuoi abilitare la lettura telemetria Steam/Proton automatica?\n(Attiva solo mentre l'Hub e aperto, torna protetta a 1 alla chiusura)"; then
+        ans_ptrace="S"
+    else
+        ans_ptrace="n"
+    fi
+elif [ ! -t 0 ] && command -v zenity >/dev/null 2>&1; then
+    if zenity --question --title="OpenSimWheel Pit-Wall Hub" --text="Vuoi abilitare la lettura telemetria Steam/Proton automatica?\n(Attiva solo mentre l'Hub e aperto, torna protetta a 1 alla chiusura)"; then
+        ans_ptrace="S"
+    else
+        ans_ptrace="n"
+    fi
+else
+    read -r -p "Vuoi abilitare la lettura telemetria Steam/Proton automatica (0 ad Hub aperto, 1 alla chiusura)? [S/n]: " ans_ptrace
+fi
 ans_ptrace="${ans_ptrace:-S}"
 if [[ "${ans_ptrace}" =~ ^[SsYy]$ ]] && command -v sudo >/dev/null 2>&1; then
     SYSCTL_BIN="$(command -v sysctl || echo /usr/sbin/sysctl)"
