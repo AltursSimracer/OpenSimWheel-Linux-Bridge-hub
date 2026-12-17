@@ -1844,11 +1844,7 @@ function applyOverlayPreset(key) {
         if (typeof setCanvasSize === 'function') setCanvasSize();
     }
 
-    if (Array.isArray(window.items)) {
-        window.items.length = 0;
-    } else if (typeof clearAll === 'function') {
-        clearAll();
-    }
+    widgets = widgets.filter(w => (w.page || 1) !== currentPage);
 
     if (key === 'ov_cockpit') {
         localStorage.setItem('osw_cockpit_enabled', '1');
@@ -1913,6 +1909,13 @@ function applyOverlayPreset(key) {
     if (layout && typeof addWidget === 'function') {
         layout.forEach(item => {
             addWidget(item.type);
+            const lastW = widgets[widgets.length - 1];
+            if (lastW) {
+                lastW.x = item.x;
+                lastW.y = item.y;
+                lastW.w = item.w;
+                lastW.h = item.h;
+            }
             const domItems = document.querySelectorAll('#canvas .dash-item');
             const lastDom = domItems[domItems.length - 1];
             if (lastDom) {
@@ -1921,7 +1924,7 @@ function applyOverlayPreset(key) {
                 lastDom.style.width = item.w + 'px';
                 lastDom.style.height = item.h + 'px';
             }
-            if (Array.isArray(window.items) && window.items.length > 0) {
+            if (Array.isArray(widgets) && window.items.length > 0) {
                 const wObj = window.items[window.items.length - 1];
                 wObj.x = item.x; wObj.y = item.y;
                 wObj.w = item.w; wObj.h = item.h;
@@ -1938,8 +1941,8 @@ function setSteerPedalExactSize(dim) {
     const [w, h] = dim.split('x').map(Number);
     if (!w || !h) return;
 
-    if (Array.isArray(window.items)) {
-        window.items.forEach(item => {
+    if (Array.isArray(widgets)) {
+        widgets.forEach(item => {
             if (item.type === 'steer_pedals') {
                 item.w = w;
                 item.h = h;
@@ -1974,14 +1977,14 @@ setInterval(() => {
 
 
 
-window.oswCurrentRoom = localStorage.getItem('osw_active_room') || 'overlay';
+window.oswCurrentRoom = localStorage.getItem('osw_active_room') || 'dash';
 
 function switchStudioRoom(room) {
     if (window.oswCurrentRoom === room) return;
 
     // Salva lo stato della stanza che stai lasciando
-    if (Array.isArray(window.items)) {
-        localStorage.setItem('osw_room_data_' + window.oswCurrentRoom, JSON.stringify(window.items));
+    if (Array.isArray(widgets)) {
+        localStorage.setItem('osw_room_data_' + window.oswCurrentRoom, JSON.stringify(widgets));
     }
 
     window.oswCurrentRoom = room;
@@ -1989,10 +1992,10 @@ function switchStudioRoom(room) {
 
     // Carica i widget salvati della nuova stanza
     const saved = localStorage.getItem('osw_room_data_' + room);
-    if (Array.isArray(window.items)) {
-        window.items.length = 0;
+    if (Array.isArray(widgets)) {
+        widgets.length = 0;
         if (saved) {
-            try { JSON.parse(saved).forEach(x => window.items.push(x)); } catch(e) {}
+            try { JSON.parse(saved).forEach(x => widgets.push(x)); } catch(e) {}
         }
     }
 
