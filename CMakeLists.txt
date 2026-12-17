@@ -10,6 +10,8 @@ option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" OFF)
 add_library(telemetry_core
     src/adapters/udp_parser.cpp
     src/adapters/udp_source.cpp
+    src/adapters/proton_shm_parser.cpp
+    src/adapters/multi_port_udp_source.cpp
     src/core/bridge_engine.cpp
     src/core/composite_output.cpp
     src/device/pxn/pxn_gt_one_protocol.cpp
@@ -56,6 +58,7 @@ add_executable(telemetry_tests
     tests/test_pxn_protocol.cpp
     tests/test_multi_wheel.cpp
     tests/test_f1_udp_and_router.cpp
+    tests/test_proton_shm.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
