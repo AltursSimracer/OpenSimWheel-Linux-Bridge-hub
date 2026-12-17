@@ -46,9 +46,11 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/OpenSimWheel-Hub-Windows | Out-Null
-          Copy-Item build/Release/osw_bridge.exe, README.md dist/OpenSimWheel-Hub-Windows/
-          Copy-Item -Recurse web dist/OpenSimWheel-Hub-Windows/
-          Compress-Archive -Path dist/OpenSimWheel-Hub-Windows -DestinationPath OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x64.zip
+          $exe = Get-ChildItem -Path build -Recurse -Filter osw_bridge.exe | Select-Object -First 1
+          if (-not $exe) { throw "osw_bridge.exe non trovato in build/" }
+          Copy-Item $exe.FullName, README.md dist/OpenSimWheel-Hub-Windows/
+          if (Test-Path web) { Copy-Item -Recurse web dist/OpenSimWheel-Hub-Windows/ }
+          Compress-Archive -Force -Path dist/OpenSimWheel-Hub-Windows -DestinationPath OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x64.zip
       - name: Carica Asset nella Release GitHub
         uses: softprops/action-gh-release@v2
         with:
