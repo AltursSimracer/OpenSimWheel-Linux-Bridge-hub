@@ -227,8 +227,11 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
 
 #ifndef _WIN32
     if (ctrl_handle_ >= 0 &&
-        std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive_time_).count() >= 2000) {
+        std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive_time_).count() >= 1000) {
         last_keepalive_time_ = now;
+        const auto mode_pkt = PxnGtOneProtocol::make_simhub_mode_packet(true);
+        ::write(ctrl_handle_, mode_pkt.data(), mode_pkt.size());
+        drain_hid_nonblock(ctrl_handle_);
         const auto ka_pkt = PxnGtOneProtocol::make_keepalive_packet();
         ::write(ctrl_handle_, ka_pkt.data(), ka_pkt.size());
         drain_hid_nonblock(ctrl_handle_);

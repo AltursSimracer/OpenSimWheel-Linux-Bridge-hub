@@ -187,7 +187,7 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
         static auto last_pxn_idle_ka = std::chrono::steady_clock::now();
         if (!frame.has_value() && cfg.enable_pxn_hid && pxn_wheel.is_connected()) {
             const auto now_ka = std::chrono::steady_clock::now();
-            if (std::chrono::duration_cast<std::chrono::milliseconds>(now_ka - last_pxn_idle_ka).count() >= 1500) {
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now_ka - last_pxn_idle_ka).count() >= 500) {
                 last_pxn_idle_ka = now_ka;
                 telemetry::TelemetryFrame idle_f{};
                 (void)pxn_wheel.send(idle_f);
