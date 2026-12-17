@@ -65,7 +65,7 @@ bool MultiPortUdpSource::connect() {
     return !sockets_.empty();
 }
 
-void MultiPortUdpSource::disconnect() {
+void MultiPortUdpSource::disconnect() noexcept {
     for (auto& bs : sockets_) {
         close_raw_socket(bs.fd);
         bs.fd = -1;
@@ -90,7 +90,7 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
 #endif
         if (n > 0) {
             const auto sz = static_cast<std::size_t>(n);
-            if (auto pc_frame = UdpTelemetryParser::parse(buffer.data(), sz)) {
+            if (auto pc_frame = parse_udp_packet(std::span<const uint8_t>(buffer.data(), sz))) {
                 active_port_ = bs.port;
                 active_source_ = "PC Sim (UDP " + std::to_string(bs.port) + ")";
                 return pc_frame;

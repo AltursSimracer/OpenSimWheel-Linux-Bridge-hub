@@ -16,7 +16,7 @@ public:
     MultiPortUdpSource& operator=(const MultiPortUdpSource&) = delete;
 
     [[nodiscard]] bool connect() override;
-    void disconnect() override;
+    void disconnect() noexcept override;
     [[nodiscard]] std::optional<TelemetryFrame> poll() override;
 
     [[nodiscard]] uint16_t active_port() const noexcept { return active_port_; }
