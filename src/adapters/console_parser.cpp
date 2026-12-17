@@ -133,10 +133,6 @@ std::optional<TelemetryFrame> ConsoleTelemetryParser::parse(
                 f.tyre_temp_c[1] = rd_f32_le(dec.data() + 0x64);
                 f.tyre_temp_c[2] = rd_f32_le(dec.data() + 0x68);
                 f.tyre_temp_c[3] = rd_f32_le(dec.data() + 0x6C);
-                f.lap_number = static_cast<uint16_t>(std::max<int>(1, rd_i16_le(dec.data() + 0x74)));
-                f.best_lap_ms = static_cast<uint32_t>(std::max(0, rd_i32_le(dec.data() + 0x78)));
-                f.last_lap_ms = static_cast<uint32_t>(std::max(0, rd_i32_le(dec.data() + 0x7C)));
-                f.position = static_cast<uint8_t>(std::clamp<int>(rd_i16_le(dec.data() + 0x84), 1, 255));
 
                 const uint16_t rev_max = rd_u16_le(dec.data() + 0x8A);
                 f.max_rpm = (rev_max > 1500) ? static_cast<float>(rev_max) : 8500.0f;
@@ -178,11 +174,6 @@ std::optional<TelemetryFrame> ConsoleTelemetryParser::parse(
                 f.tyre_temp_c[2] = (rd_f32_le(data + off + 32) - 32.0f) * (5.0f / 9.0f);
                 f.tyre_temp_c[3] = (rd_f32_le(data + off + 36) - 32.0f) * (5.0f / 9.0f);
                 f.fuel_liters = std::clamp(rd_f32_le(data + off + 44), 0.0f, 1.0f) * 60.0f;
-                f.best_lap_ms = static_cast<uint32_t>(std::max(0.0f, rd_f32_le(data + off + 52) * 1000.0f));
-                f.last_lap_ms = static_cast<uint32_t>(std::max(0.0f, rd_f32_le(data + off + 56) * 1000.0f));
-                f.current_lap_ms = static_cast<uint32_t>(std::max(0.0f, rd_f32_le(data + off + 60) * 1000.0f));
-                f.lap_number = static_cast<uint16_t>(rd_u16_le(data + off + 68) + 1);
-                f.position = std::max<uint8_t>(1, data[off + 70]);
                 f.throttle = data[off + 71] / 255.0f;
                 f.brake = data[off + 72] / 255.0f;
                 f.clutch = data[off + 73] / 255.0f;
