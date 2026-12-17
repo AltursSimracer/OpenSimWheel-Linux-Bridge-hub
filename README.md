@@ -120,6 +120,11 @@ L'histoire derrière ce projet
 Salut ! Je suis un simracer d'environ 56 ans et j'adore les jeux sur PC et console, en particulier le simracing. J'avais un volant Thrustmaster SF1000 (que j'ai maintenant mis au repos), et sous Linux, son écran refusait tout simplement de fonctionner. Sous Windows, on a plein de choix qu'on n'a pas ici sous Linux. Comme je voulais vraiment voir mon écran s'allumer et fonctionner comme il se doit, j'ai commencé à chercher des posts pour le faire marcher. Toutes les pistes menaient à Wine et SimHub — que j'adore sous Windows, mais comme il n'est pas natif sur Linux, ça donne vite mal à la tête quand ça ne tourne pas rond. J'ai donc décidé d'écrire quelques lignes de code par moi-même pour faire fonctionner l'écran. J'ai fini par bloquer car c'était trop difficile, alors je me suis plongé dans le C++20 et les protocoles de télémétrie pour franchir cet obstacle. À partir de là, j'ai créé cette release que je veux partager avec vous, sans prise de tête ! Aujourd'hui, je roule avec une base PXN VD10 et un volant GT-ONE, et je suis content d'avoir aidé Oleg Makarenko (JacKeTUs) en lui fournissant les paramètres de cette base pour son support dans le noyau Linux (hid-universal-pidff / linux-steering-wheels). Maintenant que mon SF1000 est au repos, je laisse ce projet à la communauté : si vous avez des retours, j'en serai ravi.
 
 ---
+## Support the Project
+If this project saved you time and headaches on Linux, consider buying me a coffee to support future updates!
+
+[![Ko-fi](https://shields.io)](https://ko-fi.com)
+[![PayPal](https://shields.io)](https://paypal.me)
 
 ## Credits & Community Acknowledgements / Ringraziamenti
 
