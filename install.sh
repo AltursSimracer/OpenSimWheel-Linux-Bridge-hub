@@ -192,32 +192,44 @@ if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || comman
         echo "[AVVISO] Impossibile scrivere in /etc/udev/rules.d (filesystem read-only). Puoi avviare con sudo se necessario."
     fi
 
-# 5b. Servizio automatico Kernel Memory Guard (0 all'avvio -> 1 allo spegnimento)
+# 5b. Permesso automatico Kernel Memory Guard (0 solo mentre l'Hub e aperto -> 1 alla chiusura e allo spegnimento)
 echo ""
-read -r -p "Vuoi abilitare la lettura telemetria Steam/Proton automatica (ritorna protetta a 1 allo spegnimento)? [S/n]: " ans_ptrace
+read -r -p "Vuoi abilitare la lettura telemetria Steam/Proton automatica (0 ad Hub aperto, 1 alla chiusura)? [S/n]: " ans_ptrace
 ans_ptrace="${ans_ptrace:-S}"
 if [[ "${ans_ptrace}" =~ ^[SsYy]$ ]] && command -v sudo >/dev/null 2>&1; then
-    sudo tee /etc/systemd/system/opensimwheel-ptrace-guard.service >/dev/null << 'SVC'
+    SYSCTL_BIN="$(command -v sysctl || echo /usr/sbin/sysctl)"
+    TMP_SUDO="$(mktemp)"
+    cat << SUDOEOF > "${TMP_SUDO}"
+${USER} ALL=(root) NOPASSWD: ${SYSCTL_BIN} -w kernel.yama.ptrace_scope=0, ${SYSCTL_BIN} -w kernel.yama.ptrace_scope=1, /sbin/sysctl -w kernel.yama.ptrace_scope=0, /sbin/sysctl -w kernel.yama.ptrace_scope=1, /usr/sbin/sysctl -w kernel.yama.ptrace_scope=0, /usr/sbin/sysctl -w kernel.yama.ptrace_scope=1
+SUDOEOF
+    chmod 0440 "${TMP_SUDO}"
+    if sudo visudo -cf "${TMP_SUDO}" >/dev/null 2>&1; then
+        sudo install -m 0440 "${TMP_SUDO}" /etc/sudoers.d/opensimwheel-ptrace
+    fi
+    rm -f "${TMP_SUDO}"
+
+    sudo tee /etc/systemd/system/opensimwheel-ptrace-guard.service >/dev/null << SVC
 [Unit]
-Description=OpenSimWheel Kernel Memory Guard (ptrace_scope=0 attivo, ripristina 1 allo spegnimento)
+Description=OpenSimWheel Kernel Memory Guard (ripristina ptrace_scope=1 allo spegnimento)
 DefaultDependencies=no
-After=systemd-sysctl.service
 Before=shutdown.target reboot.target halt.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/sbin/sysctl -w kernel.yama.ptrace_scope=0
-ExecStop=/sbin/sysctl -w kernel.yama.ptrace_scope=1
+ExecStart=${SYSCTL_BIN} -w kernel.yama.ptrace_scope=1
+ExecStop=${SYSCTL_BIN} -w kernel.yama.ptrace_scope=1
 
 [Install]
 WantedBy=multi-user.target
 SVC
     sudo systemctl daemon-reload
     sudo systemctl enable --now opensimwheel-ptrace-guard.service
-    echo "[OK] Servizio automatico attivato: ptrace_scope=0 ora, torna a 1 allo spegnimento del PC."
+    echo "[OK] Attivato: ptrace_scope passa a 0 quando apri l'Hub e torna subito a 1 quando lo chiudi."
 else
+    sudo rm -f /etc/sudoers.d/opensimwheel-ptrace
     sudo systemctl disable --now opensimwheel-ptrace-guard.service 2>/dev/null || true
+    sudo sysctl -w kernel.yama.ptrace_scope=1 >/dev/null 2>&1 || true
     echo "[INFO] Lettura memoria lasciata in modalita standard (ptrace_scope=1)."
 fi
 
