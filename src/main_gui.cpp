@@ -364,7 +364,7 @@ int main(int argc, char** argv) {
         (void)std::system(
             "for pfx in /run/media/*/*/SteamLibrary/steamapps/compatdata/2399420/pfx \"$HOME/.local/share/Steam/steamapps/compatdata/2399420/pfx\"; do "
             "  if [ -d \"$pfx/drive_c/osw_shm\" ] && [ -f scripts/proton_shm/lmu_shm_sender.py ]; then "
-            "    cp -f scripts/proton_shm/lmu_shm_sender.py \"$pfx/drive_c/osw_shm/lmu_shm_sender.py\" 2>/dev/null || true; "
+            "    rm -f \"$pfx/drive_c/osw_shm/stop.flag\" 2>/dev/null || true; cp -f scripts/proton_shm/lmu_shm_sender.py \"$pfx/drive_c/osw_shm/lmu_shm_sender.py\" 2>/dev/null || true; "
             "  fi; "
             "done; "
             "for sc in scripts/setup_lmu_proton.sh scripts/setup_acc_proton.sh scripts/setup_ac_proton.sh scripts/setup_ace_proton.sh scripts/setup_rrre_proton.sh; do "
