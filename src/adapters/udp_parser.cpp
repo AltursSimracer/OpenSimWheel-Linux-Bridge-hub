@@ -33,16 +33,16 @@ float read_le_f32(std::span<const std::byte> b, std::size_t off) noexcept {
 
 std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::byte> buffer) {
     // Pacchetto 0x02 (ParticipantVehicleTelemetry) di Project Motor Racing (~964 byte).
-    // La parte iniziale contiene stringhe di lunghezza variabile (nome auto/pilota), mentre il blocco
-    // finale (ultimi 220 byte) ha layout binario fisso rispetto alla fine del pacchetto.
+    // Layout verificato sul pacchetto live:
+    // n-231: gear (int8), n-228: engine_rpm (float), n-188 & n-40: max_rpm (float)
     const std::size_t n = buffer.size();
     if (n < 300 || static_cast<uint8_t>(buffer[0]) != 0x02) {
         return std::nullopt;
     }
 
-    const std::size_t off_gear = n - 207;
-    const std::size_t off_rpm = n - 204;
-    const std::size_t off_max_rpm = n - 164;
+    const std::size_t off_gear = n - 231;
+    const std::size_t off_rpm = n - 228;
+    const std::size_t off_max_rpm = n - 40;
     const std::size_t off_speed = n - 144;
     const std::size_t off_thr = n - 132;
     const std::size_t off_brk = n - 128;
@@ -51,7 +51,7 @@ std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::by
     const float rpm = read_le_f32(buffer, off_rpm);
     float max_rpm = read_le_f32(buffer, off_max_rpm);
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
-        max_rpm = read_le_f32(buffer, n - 40);
+        max_rpm = read_le_f32(buffer, n - 188);
     }
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
         max_rpm = 8500.0f;

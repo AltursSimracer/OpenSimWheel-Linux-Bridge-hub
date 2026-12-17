@@ -131,7 +131,17 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
                 (void)pxn_wheel.open();
             }
         }
+        static auto last_pxn_idle_ka = std::chrono::steady_clock::now();
+        if (!frame.has_value() && cfg.enable_pxn_hid && pxn_wheel.is_connected()) {
+            const auto now_ka = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now_ka - last_pxn_idle_ka).count() >= 1500) {
+                last_pxn_idle_ka = now_ka;
+                telemetry::TelemetryFrame idle_f{};
+                (void)pxn_wheel.send(idle_f);
+            }
+        }
         if (frame.has_value()) {
+            last_pxn_idle_ka = std::chrono::steady_clock::now();
             if (cfg.enable_pxn_hid) (void)pxn_wheel.send(*frame);
             if (cfg.enable_multi_wheel_hid && !pxn_wheel.is_connected()) (void)multi_wheel.send(*frame);
             if (cfg.enable_f1_udp) (void)f1_udp_out.send(*frame);
