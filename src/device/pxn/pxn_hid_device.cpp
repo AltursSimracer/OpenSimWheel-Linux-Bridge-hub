@@ -234,7 +234,7 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
         std::chrono::duration_cast<std::chrono::milliseconds>(now - start_time_).count());
 
     static float held_rpm = 0.0f;
-    const float deadband = std::max(25.0f, frame.max_rpm * 0.004f);
+    const float deadband = 5.0f;
     if (std::abs(frame.rpm - held_rpm) >= deadband || frame.rpm <= 100.0f) {
         held_rpm = frame.rpm;
     }
@@ -271,7 +271,6 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
         close();
         return false;
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(1));
     drain_hid_nonblock(main_handle_);
 
     if (update_buttons) {
