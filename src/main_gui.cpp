@@ -385,6 +385,18 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
     int win_w = 960;
     int win_h = 840;
+    int saved_x = -1, saved_y = -1;
+    bool has_saved_geom = false;
+    {
+        const char* home = std::getenv("HOME");
+        if (home && *home) {
+            std::ifstream wf(std::filesystem::path(home) / ".config" / "opensimwheel" / "hub_win.cfg");
+            int sw = 0, sh = 0, sx = -1, sy = -1;
+            if (wf >> sw >> sh >> sx >> sy && sw >= 720 && sh >= 560) {
+                win_w = sw; win_h = sh; saved_x = sx; saved_y = sy; has_saved_geom = true;
+            }
+        }
+    }
     int mon_x = 0, mon_y = 0, mon_w = 0, mon_h = 0;
     if (GLFWmonitor* mon = glfwGetPrimaryMonitor()) {
         glfwGetMonitorWorkarea(mon, &mon_x, &mon_y, &mon_w, &mon_h);
@@ -404,7 +416,9 @@ int main(int argc, char** argv) {
     }
 
     glfwSetWindowSizeLimits(window, 720, 560, GLFW_DONT_CARE, GLFW_DONT_CARE);
-    if (mon_w > 0 && mon_h > 0) {
+    if (has_saved_geom && saved_x >= 0 && saved_y >= 0) {
+        glfwSetWindowPos(window, saved_x, saved_y);
+    } else if (mon_w > 0 && mon_h > 0) {
         glfwSetWindowPos(window, mon_x + (mon_w - win_w) / 2, mon_y + (mon_h - win_h) / 2);
     }
 
@@ -1167,6 +1181,19 @@ int main(int argc, char** argv) {
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
+    if (!hud_overlay_mode) {
+        int fw = 0, fh = 0, fx = 0, fy = 0;
+        glfwGetWindowSize(window, &fw, &fh);
+        glfwGetWindowPos(window, &fx, &fy);
+        const char* home = std::getenv("HOME");
+        if (home && *home && fw >= 720 && fh >= 560) {
+            std::error_code ec;
+            auto dir = std::filesystem::path(home) / ".config" / "opensimwheel";
+            std::filesystem::create_directories(dir, ec);
+            std::ofstream wf(dir / "hub_win.cfg");
+            wf << fw << " " << fh << " " << fx << " " << fy << "\n";
+        }
+    }
     glfwDestroyWindow(window);
     glfwTerminate();
     return 0;
