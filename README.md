@@ -122,9 +122,9 @@ Salut ! Je suis un simracer d'environ 56 ans et j'adore les jeux sur PC et conso
 ---
 ## Support the Project
 If this project saved you time and headaches on Linux, consider buying me a coffee to support future updates!
-
-[![Ko-fi](https://shields.io)](https://ko-fi.com)
+[![Ko-fi](https://shields.io)](https://ko-fi.com/alturs)
 [![PayPal](https://shields.io)](https://paypal.me)
+
 
 ## Credits & Community Acknowledgements / Ringraziamenti
 
