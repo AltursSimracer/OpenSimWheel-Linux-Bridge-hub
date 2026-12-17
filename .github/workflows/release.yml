@@ -68,12 +68,32 @@ jobs:
             --icon-file web/opensimwheel_hub_icon.png
 
           rm -f AppDir/AppRun
-          printf '#!/bin/bash\nHERE="$(dirname "$(readlink -f "${0}")")"\nexport LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"\nexport PATH="${HERE}/usr/bin:${PATH}"\ncd "${HERE}/usr/share/opensimwheel" || exit 1\nexec "${HERE}/usr/bin/osw_hub_gui" "$@"\n' > AppDir/AppRun
+          cat << 'APPRUN' > AppDir/AppRun
+#!/bin/bash
+HERE="$(dirname "$(readlink -f "${0}")")"
+export LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"
+export PATH="${HERE}/usr/bin:${PATH}"
+cd "${HERE}/usr/share/opensimwheel" || exit 1
+
+case "$1" in
+  --ffb)
+    shift
+    exec "${HERE}/usr/bin/osw_ffb_gui" "$@"
+    ;;
+  --bridge)
+    shift
+    exec "${HERE}/usr/bin/osw_bridge" "$@"
+    ;;
+  *)
+    exec "${HERE}/usr/bin/osw_hub_gui" "$@"
+    ;;
+esac
+APPRUN
           chmod +x AppDir/AppRun
 
           ./appimagetool-x86_64.AppImage AppDir "OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage"
 
-      - name: Aggiungi .run e .AppImage alla Release v1.9.0
+      - name: Aggiungi .run e .AppImage alla Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
