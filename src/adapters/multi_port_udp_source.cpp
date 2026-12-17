@@ -54,6 +54,8 @@ bool MultiPortUdpSource::connect() {
 #endif
         int reuse = 1;
         setsockopt(s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
+        int rcvbuf = 16384;
+        setsockopt(s, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&rcvbuf), sizeof(rcvbuf));
 
         sockaddr_in addr{};
         addr.sin_family = AF_INET;
@@ -86,7 +88,16 @@ void MultiPortUdpSource::disconnect() noexcept {
 
 std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
     std::array<uint8_t, 2048> buffer{};
+    // Controlla per prima la porta già attiva (es. 7576 PMR) per azzerare la latenza di scansione
+    std::vector<BoundSocket> ordered_sockets;
+    ordered_sockets.reserve(sockets_.size());
     for (const auto& bs : sockets_) {
+        if (bs.port == active_port_ && active_port_ != 0) ordered_sockets.push_back(bs);
+    }
+    for (const auto& bs : sockets_) {
+        if (bs.port != active_port_ || active_port_ == 0) ordered_sockets.push_back(bs);
+    }
+    for (const auto& bs : ordered_sockets) {
         if (bs.fd < 0) continue;
         std::optional<TelemetryFrame> latest_frame;
         int drained = 0;
@@ -107,7 +118,11 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
             const auto bytes_view = std::as_bytes(std::span(buffer.data(), sz));
             if (auto pc_frame = parse_udp_packet(bytes_view)) {
                 active_port_ = bs.port;
-                active_source_ = "PC Sim (UDP " + std::to_string(bs.port) + ")";
+                if (bs.port == 7576) {
+                    active_source_ = "Project Motor Racing (UDP 7576)";
+                } else {
+                    active_source_ = "PC Sim (UDP " + std::to_string(bs.port) + ")";
+                }
                 latest_frame = pc_frame;
                 continue;
             }
@@ -122,11 +137,13 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
             else if (bs.port == 5300) hint = ConsoleProtocolHint::ForzaXbox;
             else if (bs.port == 20778) hint = ConsoleProtocolHint::F1Console;
 
-            if (auto con_frame = console_parser_.parse(buffer.data(), sz, hint)) {
-                active_port_ = bs.port;
-                active_source_ = console_parser_.detected_simulator();
-                latest_frame = con_frame;
-                continue;
+            if (bs.port != 7576) {
+                if (auto con_frame = console_parser_.parse(buffer.data(), sz, hint)) {
+                    active_port_ = bs.port;
+                    active_source_ = console_parser_.detected_simulator();
+                    latest_frame = con_frame;
+                    continue;
+                }
             }
             ExtraSimHint xhint = ExtraSimHint::Auto;
             if (bs.port == 20777) xhint = ExtraSimHint::CodemastersRally;
@@ -134,11 +151,14 @@ std::optional<TelemetryFrame> MultiPortUdpSource::poll() {
             else if (bs.port == 5606) xhint = ExtraSimHint::SmsUdp;
             else if (bs.port == 9011) xhint = ExtraSimHint::ScsTruck;
 
-            if (auto ex_frame = extra_parser_.parse(buffer.data(), sz, xhint)) {
-                active_port_ = bs.port;
-                active_source_ = extra_parser_.detected_simulator();
-                latest_frame = ex_frame;
-                continue;
+            // Su porta 7576 (PMR) non usare i parser console/rally per evitare falsi positivi da 264 byte
+            if (bs.port != 7576 && active_port_ != 7576) {
+                if (auto ex_frame = extra_parser_.parse(buffer.data(), sz, xhint)) {
+                    active_port_ = bs.port;
+                    active_source_ = extra_parser_.detected_simulator();
+                    latest_frame = ex_frame;
+                    continue;
+                }
             }
         }
         if (latest_frame.has_value()) {

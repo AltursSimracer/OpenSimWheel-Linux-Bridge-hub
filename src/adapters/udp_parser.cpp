@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <atomic>
 #include "adapters/udp_parser.hpp"
 #include <cmath>
@@ -81,20 +82,33 @@ std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::by
     const std::size_t off_gear = n - 351;
     const std::size_t off_rpm = n - 348;
     const int forced_off = g_pmr_tail_offset_override.load(std::memory_order_relaxed);
-    const std::size_t primary_off = (forced_off == 40) ? (n - 40) : (n - 44);
-    const std::size_t secondary_off = (forced_off == 40) ? (n - 44) : (n - 40);
-
     const int8_t gear = static_cast<int8_t>(static_cast<uint8_t>(buffer[off_gear]));
     const float rpm = read_le_f32(buffer, off_rpm);
-    float max_rpm = read_le_f32(buffer, primary_off);
-    if (max_rpm < 4500.0f || max_rpm > 25000.0f) {
-        max_rpm = read_le_f32(buffer, secondary_off);
-    }
+
+    // PMR invia in coda i 4 riferimenti motore della specifica vettura:
+    // n-52 = idle_rpm, n-48 = led_start_rpm, n-44 = shift_rpm, n-40 = max_rpm
+    const float pmr_led_start = read_le_f32(buffer, n - 48);
+    const float pmr_shift_rpm = read_le_f32(buffer, n - 44);
+    const float pmr_max_rpm   = read_le_f32(buffer, n - 40);
+
+    float max_rpm = (forced_off == 44) ? pmr_shift_rpm : pmr_max_rpm;
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
         max_rpm = read_le_f32(buffer, n - 188);
     }
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
         max_rpm = 8500.0f;
+    }
+
+    // Calcolo diretto della percentuale LED reale della vettura [led_start_rpm .. shift_rpm]
+    uint8_t computed_led_pct = 0;
+    if (forced_off == 0 &&
+        pmr_led_start >= 1000.0f &&
+        pmr_shift_rpm > pmr_led_start + 200.0f &&
+        pmr_shift_rpm <= 25000.0f) {
+        if (rpm >= pmr_led_start) {
+            const float norm = std::clamp((rpm - pmr_led_start) / (pmr_shift_rpm - pmr_led_start), 0.0f, 1.0f);
+            computed_led_pct = static_cast<uint8_t>(std::lround(1.0f + norm * 99.0f));
+        }
     }
 
     if (!std::isfinite(rpm) || rpm < 0.0f || rpm > 25000.0f || gear < -1 || gear > 10) {
@@ -105,6 +119,7 @@ std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::by
     frame.gear = gear;
     frame.rpm = rpm;
     frame.max_rpm = max_rpm;
+    frame.led_pct = computed_led_pct;
     return frame;
 }
 

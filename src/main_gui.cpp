@@ -336,8 +336,9 @@ int main(int argc, char** argv) {
     glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-hub");
 #endif
 
-    constexpr int win_w = 880;
-    constexpr int win_h = 680;
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+    constexpr int win_w = 860;
+    constexpr int win_h = 760;
     GLFWwindow* window = glfwCreateWindow(win_w, win_h, console_mode ? "OpenSimWheel Console Hub (PS4/PS5 & Xbox)" : "OpenSimWheel Linux Bridge Hub", nullptr, nullptr);
     if (window == nullptr) {
         glfwTerminate();
@@ -830,7 +831,7 @@ int main(int argc, char** argv) {
                 glfwSwapBuffers(window);
                 continue;
             }
-            ImGui::Begin("##StatusDash", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
+            ImGui::Begin("##StatusDash", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
             draw_racing_banner(txt.status_active_title, sim_name, rpm_ratio, fonts.bold);
 
             ImGui::BeginChild("##MetricsCard", ImVec2(-1, 82.0f), true, ImGuiWindowFlags_NoScrollbar);
@@ -909,7 +910,7 @@ int main(int argc, char** argv) {
             const char* active_dash_file = (console_mode && selected_dash == 0) ? "livedash_console_gt3.html" : dash_files[static_cast<std::size_t>(selected_dash)];
             const std::string full_net_url = "http://" + best_ip + ":" + std::to_string(shared.settings.http_port) + "/" + active_dash_file;
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.075f, 0.125f, 0.185f, 1.00f));
-            ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, show_qr_panel ? 325.0f : 120.0f), true);
+            ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, show_qr_panel ? 270.0f : 112.0f), true, ImGuiWindowFlags_NoScrollbar);
 
             ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "LIVE DASH (iPad / Phone / 2nd Monitor)");
             ImGui::SameLine(ImGui::GetWindowWidth() - 230.0f);
@@ -990,7 +991,7 @@ int main(int argc, char** argv) {
 
             ImGui::Spacing();
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.12f, 0.18f, 1.00f));
-            ImGui::BeginChild("LedCalibrationBox", ImVec2(0, 138.0f), true);
+            ImGui::BeginChild("LedCalibrationBox", ImVec2(-1, 124.0f), true, ImGuiWindowFlags_NoScrollbar);
             {
                 int ui_start = 40;
                 int ui_shift = 94;
@@ -1039,13 +1040,14 @@ int main(int argc, char** argv) {
                 ImGui::Dummy(ImVec2(avail_w, 12.0f));
 
                 bool changed = false;
-                ImGui::PushItemWidth(avail_w * 0.44f);
-                if (ImGui::SliderInt("Inizio##ledstart", &ui_start, 20, 75, "%d%%")) {
+                const float half_w = std::max(120.0f, (avail_w - 24.0f) * 0.5f);
+                ImGui::PushItemWidth(half_w);
+                if (ImGui::SliderInt("##ledstart", &ui_start, 20, 75, "Inizio: %d%%")) {
                     changed = true;
                     ui_lock = true;
                 }
-                ImGui::SameLine();
-                if (ImGui::SliderInt("Shift##ledshift", &ui_shift, 80, 99, "%d%%")) {
+                ImGui::SameLine(0.0f, 16.0f);
+                if (ImGui::SliderInt("##ledshift", &ui_shift, 80, 99, "Shift: %d%%")) {
                     changed = true;
                     ui_lock = true;
                 }

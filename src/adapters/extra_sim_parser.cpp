@@ -36,7 +36,7 @@ std::optional<TelemetryFrame> ExtraSimParser::parse(
     }
 
     // 1. Dirt Rally 2.0 / EA Sports WRC (Codemasters Extra Data Mode 3 = 264 byte)
-    if (hint == ExtraSimHint::CodemastersRally || size == 264) {
+    if (hint == ExtraSimHint::CodemastersRally) {
         if (size >= 264) {
             const float speed_ms = rd_f32_le(data + 28);   // float[7] m/s
             const float throttle = rd_f32_le(data + 116);  // float[29] 0..1
@@ -49,7 +49,7 @@ std::optional<TelemetryFrame> ExtraSimParser::parse(
             const float rpm = (rpm_raw > 1200.0f) ? rpm_raw : (rpm_raw * 9.5492966f);
             const float max_rpm = (max_raw > 1200.0f) ? max_raw : ((max_raw > 100.0f) ? (max_raw * 9.5492966f) : 8500.0f);
 
-            if (speed_ms >= -5.0f && speed_ms <= 150.0f && rpm >= 0.0f && rpm <= 22000.0f) {
+            if (speed_ms >= -5.0f && speed_ms <= 150.0f && rpm > 100.0f && rpm <= 22000.0f && max_raw > 10.0f) {
                 TelemetryFrame f{};
                 f.speed_kmh = std::max(0.0f, speed_ms * 3.6f);
                 f.rpm = rpm;
