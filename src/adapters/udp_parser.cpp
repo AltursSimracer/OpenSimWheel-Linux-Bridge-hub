@@ -33,19 +33,25 @@ float read_le_f32(std::span<const std::byte> b, std::size_t off) noexcept {
 
 std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::byte> buffer) {
     // Pacchetto 0x02 (ParticipantVehicleTelemetry) di Project Motor Racing (~964 byte).
-    // Layout verificato sul pacchetto live:
-    // n-231: gear (int8), n-228: engine_rpm (float), n-188 & n-40: max_rpm (float)
+    // Layout verificato al byte su cattura live (minimo vs acceleratore):
+    // byte 1: participantId, n-351: gear (int8), n-348: engine_rpm (float), n-40: max_rpm (float)
     const std::size_t n = buffer.size();
-    if (n < 300 || static_cast<uint8_t>(buffer[0]) != 0x02) {
+    if (n < 400 || static_cast<uint8_t>(buffer[0]) != 0x02) {
         return std::nullopt;
     }
 
-    const std::size_t off_gear = n - 231;
-    const std::size_t off_rpm = n - 228;
+    // Blocca il participantId della vettura giocatore al primo pacchetto 0x02 valido
+    static int locked_pmr_pid = -1;
+    const int pid = static_cast<int>(static_cast<uint8_t>(buffer[1]));
+    if (locked_pmr_pid < 0) {
+        locked_pmr_pid = pid;
+    } else if (pid != locked_pmr_pid) {
+        return std::nullopt;
+    }
+
+    const std::size_t off_gear = n - 351;
+    const std::size_t off_rpm = n - 348;
     const std::size_t off_max_rpm = n - 40;
-    const std::size_t off_speed = n - 144;
-    const std::size_t off_thr = n - 132;
-    const std::size_t off_brk = n - 128;
 
     const int8_t gear = static_cast<int8_t>(static_cast<uint8_t>(buffer[off_gear]));
     const float rpm = read_le_f32(buffer, off_rpm);
@@ -61,17 +67,10 @@ std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::by
         return std::nullopt;
     }
 
-    const float throttle = read_le_f32(buffer, off_thr);
-    const float brake = read_le_f32(buffer, off_brk);
-    const float speed_ms = read_le_f32(buffer, off_speed);
-
     TelemetryFrame frame{};
     frame.gear = gear;
     frame.rpm = rpm;
     frame.max_rpm = max_rpm;
-    frame.throttle = (std::isfinite(throttle) && throttle >= 0.0f && throttle <= 1.05f) ? throttle : 0.0f;
-    frame.brake = (std::isfinite(brake) && brake >= 0.0f && brake <= 1.05f) ? brake : 0.0f;
-    frame.speed_kmh = (std::isfinite(speed_ms) && speed_ms >= 0.0f && speed_ms < 140.0f) ? (speed_ms * 3.6f) : 0.0f;
     return frame;
 }
 
