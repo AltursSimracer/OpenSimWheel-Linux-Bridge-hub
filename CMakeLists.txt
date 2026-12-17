@@ -1,0 +1,47 @@
+cmake_minimum_required(VERSION 3.20)
+project(OpenSimWheelBridge VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" ON)
+
+add_library(telemetry_core
+    src/adapters/udp_parser.cpp
+)
+target_include_directories(telemetry_core PUBLIC include)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(telemetry_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    if(ENABLE_SANITIZERS)
+        target_compile_options(telemetry_core PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(telemetry_core PRIVATE -fsanitize=address,undefined)
+    endif()
+endif()
+
+add_executable(osw_bridge src/main.cpp)
+target_link_libraries(osw_bridge PRIVATE telemetry_core)
+
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+
+add_executable(telemetry_tests
+    tests/test_udp_parser.cpp
+)
+target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND ENABLE_SANITIZERS)
+    target_compile_options(telemetry_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_link_options(telemetry_tests PRIVATE -fsanitize=address,undefined)
+endif()
+
+include(GoogleTest)
+gtest_discover_tests(telemetry_tests)
