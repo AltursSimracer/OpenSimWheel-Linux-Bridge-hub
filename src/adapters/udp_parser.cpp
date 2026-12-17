@@ -1,4 +1,5 @@
 #include "adapters/udp_parser.hpp"
+#include <cmath>
 #include <cstring>
 
 namespace telemetry::adapters {
@@ -17,10 +18,7 @@ struct RawSimPacket {
 #pragma pack(pop)
 
 constexpr uint16_t EXPECTED_MAGIC = 0x5349;
-} // namespace
 
-
-namespace {
 float read_le_f32(std::span<const std::byte> b, std::size_t off) noexcept {
     if (off + 4 > b.size()) return 0.0f;
     uint32_t u = static_cast<uint8_t>(b[off]) |
@@ -34,36 +32,46 @@ float read_le_f32(std::span<const std::byte> b, std::size_t off) noexcept {
 } // namespace
 
 std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::byte> buffer) {
-    // Pacchetto 0x02 (ParticipantVehicleTelemetry) di Project Motor Racing (~964 byte)
-    if (buffer.size() < 932 || static_cast<uint8_t>(buffer[0]) != 0x02) {
+    // Pacchetto 0x02 (ParticipantVehicleTelemetry) di Project Motor Racing (~964 byte).
+    // La parte iniziale contiene stringhe di lunghezza variabile (nome auto/pilota), mentre il blocco
+    // finale (ultimi 220 byte) ha layout binario fisso rispetto alla fine del pacchetto.
+    const std::size_t n = buffer.size();
+    if (n < 300 || static_cast<uint8_t>(buffer[0]) != 0x02) {
         return std::nullopt;
     }
 
-    const int8_t gear = static_cast<int8_t>(static_cast<uint8_t>(buffer[757]));
-    const float rpm = read_le_f32(buffer, 760);
-    float max_rpm = read_le_f32(buffer, 800);
+    const std::size_t off_gear = n - 207;
+    const std::size_t off_rpm = n - 204;
+    const std::size_t off_max_rpm = n - 164;
+    const std::size_t off_speed = n - 144;
+    const std::size_t off_thr = n - 132;
+    const std::size_t off_brk = n - 128;
+
+    const int8_t gear = static_cast<int8_t>(static_cast<uint8_t>(buffer[off_gear]));
+    const float rpm = read_le_f32(buffer, off_rpm);
+    float max_rpm = read_le_f32(buffer, off_max_rpm);
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
-        max_rpm = read_le_f32(buffer, 924);
+        max_rpm = read_le_f32(buffer, n - 40);
     }
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
         max_rpm = 8500.0f;
     }
 
-    if (rpm < 0.0f || rpm > 25000.0f || gear < -1 || gear > 10) {
+    if (!std::isfinite(rpm) || rpm < 0.0f || rpm > 25000.0f || gear < -1 || gear > 10) {
         return std::nullopt;
     }
 
-    const float throttle = read_le_f32(buffer, 832);
-    const float brake = read_le_f32(buffer, 836);
-    const float speed_ms = read_le_f32(buffer, 820);
+    const float throttle = read_le_f32(buffer, off_thr);
+    const float brake = read_le_f32(buffer, off_brk);
+    const float speed_ms = read_le_f32(buffer, off_speed);
 
     TelemetryFrame frame{};
     frame.gear = gear;
     frame.rpm = rpm;
     frame.max_rpm = max_rpm;
-    frame.throttle = (throttle >= 0.0f && throttle <= 1.05f) ? throttle : 0.0f;
-    frame.brake = (brake >= 0.0f && brake <= 1.05f) ? brake : 0.0f;
-    frame.speed_kmh = (speed_ms >= 0.0f && speed_ms < 140.0f) ? (speed_ms * 3.6f) : 0.0f;
+    frame.throttle = (std::isfinite(throttle) && throttle >= 0.0f && throttle <= 1.05f) ? throttle : 0.0f;
+    frame.brake = (std::isfinite(brake) && brake >= 0.0f && brake <= 1.05f) ? brake : 0.0f;
+    frame.speed_kmh = (std::isfinite(speed_ms) && speed_ms >= 0.0f && speed_ms < 140.0f) ? (speed_ms * 3.6f) : 0.0f;
     return frame;
 }
 
