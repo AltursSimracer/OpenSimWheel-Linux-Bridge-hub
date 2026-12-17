@@ -268,13 +268,18 @@ chmod +x "${INSTALL_DIR}/launch_dash_studio.sh"
 gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" 2>/dev/null || true
 
 # 3. Crea .desktop dedicati per Console Hub e Dash Studio nel menu Giochi
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "${SRC_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage" ]; then
+    cp -f "${SRC_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage" "${INSTALL_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage"
+    chmod +x "${INSTALL_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage"
+fi
 cat << DESKTOPCON > "${DESKTOP_DIR}/opensimwheel-console.desktop"
 [Desktop Entry]
 Type=Application
 Name=OpenSimWheel Console Hub
 StartupWMClass=opensimwheel-hub
 Comment=Telemetria PS4/PS5 (GT7), Xbox (Forza) e F1 Console
-Exec=${INSTALL_DIR}/launch_gui.sh --console
+Exec=${INSTALL_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage
 Icon=opensimwheel-console
 Terminal=false
 Categories=Game;

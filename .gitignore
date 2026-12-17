@@ -21,3 +21,4 @@ lib/
 .env
 *.local
 imgui.ini
+*.AppImage
