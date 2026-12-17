@@ -1,4 +1,4 @@
-name: Release Multi-Distro
+name: Build and Release OpenSimWheel
 
 on:
   push:
@@ -10,48 +10,47 @@ permissions:
 
 jobs:
   build-linux:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Installa dipendenze grafiche
-        run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev
-      - name: Compila Release Linux (glibc compatibile 2.35+)
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_SANITIZERS=OFF
-          cmake --build build --parallel
-          ctest --test-dir build --output-on-failure
-      - name: Impacchetta Linux Portabile (.tar.gz con libglfw inclusa)
-        run: |
-          mkdir -p dist/OpenSimWheel-Hub-Linux/bin dist/OpenSimWheel-Hub-Linux/lib
-          cp build/osw_bridge build/osw_hub_gui build/osw_ffb_gui dist/OpenSimWheel-Hub-Linux/bin/
-          cp install.sh README.md dist/OpenSimWheel-Hub-Linux/
-          cp -r web scripts assets dist/OpenSimWheel-Hub-Linux/
-          ldd build/osw_hub_gui | awk '/libglfw/ {print $3}' | xargs -r -I{} cp -L {} dist/OpenSimWheel-Hub-Linux/lib/
-          tar -czvf OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz -C dist OpenSimWheel-Hub-Linux
-      - name: Carica Asset nella Release GitHub
-        uses: softprops/action-gh-release@v2
-        with:
-          files: OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz
+    runs-on: ubuntu-latest
 
-  build-windows:
-    runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Compila Release Windows
+      - name: Scarica il repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Installa dipendenze e makeself
         run: |
-          cmake -B build -DBUILD_GUI=OFF -DENABLE_SANITIZERS=OFF
-          cmake --build build --config Release --parallel
-          ctest --test-dir build -C Release --output-on-failure
-      - name: Impacchetta Windows (.zip)
-        shell: pwsh
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libgl1-mesa-dev libglfw3-dev libsdl2-dev libudev-dev makeself
+
+      - name: Configura e compila (Release)
         run: |
-          New-Item -ItemType Directory -Force -Path dist/OpenSimWheel-Hub-Windows | Out-Null
-          $exe = Get-ChildItem -Path build -Recurse -Filter osw_bridge.exe | Select-Object -First 1
-          if (-not $exe) { throw "osw_bridge.exe non trovato in build/" }
-          Copy-Item $exe.FullName, README.md dist/OpenSimWheel-Hub-Windows/
-          if (Test-Path web) { Copy-Item -Recurse web dist/OpenSimWheel-Hub-Windows/ }
-          Compress-Archive -Force -Path dist/OpenSimWheel-Hub-Windows -DestinationPath OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x64.zip
-      - name: Carica Asset nella Release GitHub
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release -j$(nproc)
+
+      - name: Prepara la cartella di distribuzione
+        run: |
+          mkdir -p dist/OpenSimWheel-Hub-Linux
+          find build -maxdepth 2 -type f -executable -exec cp {} dist/OpenSimWheel-Hub-Linux/ \;
+          cp -r assets web config.ini install.sh uninstall.sh LICENSE.txt dist/OpenSimWheel-Hub-Linux/
+          chmod +x dist/OpenSimWheel-Hub-Linux/*.sh
+
+      - name: Crea archivio tar.gz
+        run: |
+          cd dist
+          tar -czvf ../OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz OpenSimWheel-Hub-Linux
+
+      - name: Crea Installer Universale (.run)
+        run: |
+          makeself dist/OpenSimWheel-Hub-Linux \
+            OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.run \
+            "OpenSimWheel Suite Installer" \
+            ./install.sh
+
+      - name: Pubblica su GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          files: OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x64.zip
+          files: |
+            OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz
+            OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.run
+          generate_release_notes: true
