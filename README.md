@@ -1,7 +1,7 @@
 # OpenSimWheel Suite v1.9.0 — PC, Console, FFB Control & Dash Studio (C++20)
 
-[![Ko-fi](https://shields.io)](https://ko-fi.com)
-[![PayPal](https://shields.io)](https://paypal.me)
+![C++20](https://img.shields.io/badge/C%2B%2B20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white) ![Linux / SteamOS](https://img.shields.io/badge/Linux%20%7C%20SteamOS-FCC624?style=for-the-badge&logo=linux&logoColor=black) [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE.txt) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://https://ko-fi.comalturs) [![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/Alturs329)
+
 
 Router telemetrico multipiattaforma ad alte prestazioni (**100Hz core / 40Hz Wi-Fi UDP**) scritto in **C++20** con **25 unit test automatici**, server web integrato e interfaccia grafica nativa **Dear ImGui** in **5 lingue (`IT / EN / DE / FR / ES`)**.
 
