@@ -1,3 +1,4 @@
+#include <csignal>
 #include "adapters/multi_port_udp_source.hpp"
 #include "core/ini_config.hpp"
 #include "core/kernel_guard.hpp"
@@ -243,6 +244,10 @@ FontSet setup_crisp_fonts() {
 } // namespace
 
 int main(int argc, char** argv) {
+#ifndef _WIN32
+    std::signal(SIGPIPE, SIG_IGN);
+    std::signal(SIGHUP, SIG_IGN);
+#endif
     bool console_mode = false;
     for (int i = 1; i < argc; ++i) {
         if (std::string_view(argv[i]) == "--console") {
