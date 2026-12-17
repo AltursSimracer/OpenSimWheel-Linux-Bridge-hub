@@ -122,6 +122,9 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
             }
         }
 
+        if (cfg.enable_pxn_hid && !pxn_wheel.is_connected()) {
+            (void)pxn_wheel.open();
+        }
         if (frame.has_value()) {
             if (cfg.enable_pxn_hid) (void)pxn_wheel.send(*frame);
             if (cfg.enable_multi_wheel_hid && !pxn_wheel.is_connected()) (void)multi_wheel.send(*frame);
