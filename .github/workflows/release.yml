@@ -1,4 +1,4 @@
-name: Build and Release OpenSimWheel
+name: Build Universal Linux Installers
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build-linux:
+  build-universal-installers:
     runs-on: ubuntu-latest
 
     steps:
@@ -18,10 +18,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Installa dipendenze e strumenti di packaging
+      - name: Installa dipendenze e strumenti AppImage
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake pkg-config libgl1-mesa-dev libglfw3-dev libsdl2-dev libudev-dev makeself wget file desktop-file-utils squashfs-tools
+          sudo apt-get install -y build-essential cmake pkg-config libgl1-mesa-dev libglfw3-dev libsdl2-dev libudev-dev makeself wget file patchelf desktop-file-utils squashfs-tools
 
       - name: Configura e compila (Release)
         run: |
@@ -34,11 +34,6 @@ jobs:
           find build -maxdepth 2 -type f -executable -exec cp {} dist/OpenSimWheel-Hub-Linux/ \;
           cp -r assets web config.ini install.sh uninstall.sh LICENSE.txt dist/OpenSimWheel-Hub-Linux/
           chmod +x dist/OpenSimWheel-Hub-Linux/*.sh
-
-      - name: Crea archivio tar.gz
-        run: |
-          cd dist
-          tar -czvf ../OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz OpenSimWheel-Hub-Linux
 
       - name: Crea Installer Universale (.run)
         run: |
@@ -53,9 +48,9 @@ jobs:
           NO_STRIP: true
           ARCH: x86_64
         run: |
-          BASE_GH="https://github.com"
-          wget -q -O linuxdeploy-x86_64.AppImage "${BASE_GH}/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
-          wget -q -O appimagetool-x86_64.AppImage "${BASE_GH}/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          GH_URL="https://github.com"
+          wget -q -O linuxdeploy-x86_64.AppImage "${GH_URL}/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
+          wget -q -O appimagetool-x86_64.AppImage "${GH_URL}/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x linuxdeploy-x86_64.AppImage appimagetool-x86_64.AppImage
 
           mkdir -p AppDir/usr/bin AppDir/usr/share/opensimwheel
@@ -63,33 +58,23 @@ jobs:
           cp -r assets web config.ini AppDir/usr/share/opensimwheel/
 
           printf '[Desktop Entry]\nType=Application\nName=OpenSimWheel Pit-Wall Hub\nExec=osw_hub_gui\nIcon=opensimwheel\nCategories=Game;Utility;\n' > AppDir/opensimwheel.desktop
-
-          ICON_PATH="AppDir/opensimwheel.png"
-          ICON_FILE=$(find assets -maxdepth 2 -type f \( -name "*.png" -o -name "*.svg" \) | head -n 1)
-          if [ -n "$ICON_FILE" ]; then
-            ICON_PATH="AppDir/opensimwheel.${ICON_FILE##*.}"
-            cp "$ICON_FILE" "$ICON_PATH"
-          else
-            printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > "$ICON_PATH"
-          fi
+          cp web/opensimwheel_hub_icon.png AppDir/opensimwheel.png
 
           EXEC_ARGS=""
           for bin in AppDir/usr/bin/*; do
             EXEC_ARGS="$EXEC_ARGS --executable $bin"
           done
 
-          ./linuxdeploy-x86_64.AppImage --appdir AppDir $EXEC_ARGS --desktop-file AppDir/opensimwheel.desktop --icon-file "$ICON_PATH"
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir $EXEC_ARGS --desktop-file AppDir/opensimwheel.desktop --icon-file AppDir/opensimwheel.png
 
           printf '#!/bin/bash\nHERE="$(dirname "$(readlink -f "${0}")")"\nexport LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"\nexport PATH="${HERE}/usr/bin:${PATH}"\ncd "${HERE}/usr/share/opensimwheel" || exit 1\nexec "${HERE}/usr/bin/osw_hub_gui" "$@"\n' > AppDir/AppRun
           chmod +x AppDir/AppRun
 
           ./appimagetool-x86_64.AppImage AppDir "OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage"
 
-      - name: Pubblica su GitHub Releases
+      - name: Aggiungi .run e .AppImage alla Release v1.9.0
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz
             OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.run
             OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage
-          generate_release_notes: true
