@@ -64,7 +64,7 @@ void F1UdpOutput::close() noexcept {
         closesocket(socket_fd_);
         WSACleanup();
 #else
-        close(socket_fd_);
+        ::close(socket_fd_);
 #endif
         socket_fd_ = -1;
     }
@@ -107,7 +107,7 @@ bool F1UdpOutput::send(const TelemetryFrame& frame) {
                reinterpret_cast<const sockaddr*>(&dest), sizeof(dest));
     }
 
-    return sent6 == static_cast<decltype(sent6)>(sizeof(pkt6));
+    return sent6 > 0 && static_cast<std::size_t>(sent6) == sizeof(pkt6);
 }
 
 } // namespace telemetry::device::network
