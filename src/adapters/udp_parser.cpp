@@ -64,11 +64,14 @@ std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::by
 
     const std::size_t off_gear = n - 351;
     const std::size_t off_rpm = n - 348;
-    const std::size_t off_max_rpm = n - 40;
+    const std::size_t off_max_rpm = n - 44;
 
     const int8_t gear = static_cast<int8_t>(static_cast<uint8_t>(buffer[off_gear]));
     const float rpm = read_le_f32(buffer, off_rpm);
     float max_rpm = read_le_f32(buffer, off_max_rpm);
+    if (max_rpm < 4500.0f || max_rpm > 25000.0f) {
+        max_rpm = read_le_f32(buffer, n - 40);
+    }
     if (max_rpm < 3000.0f || max_rpm > 25000.0f) {
         max_rpm = read_le_f32(buffer, n - 188);
     }
