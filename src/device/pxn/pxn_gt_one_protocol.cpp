@@ -82,45 +82,29 @@ PxnLedReports PxnGtOneProtocol::encode_telemetry(
                 }
             }
         } else if (shift_flash) {
-            out.rpm_bar[off] = 0x00; out.rpm_bar[off + 1] = 0x40; out.rpm_bar[off + 2] = 0xFF;
+            out.rpm_bar[off] = 0xFF; out.rpm_bar[off + 1] = 0x00; out.rpm_bar[off + 2] = 0x00;
         } else if (i < active_leds) {
             if (i < 5) {
-                // Primi 5 LED: BLU
-                out.rpm_bar[off] = 0x10; out.rpm_bar[off + 1] = 0x40; out.rpm_bar[off + 2] = 0xFF;
+                // Primi 5 LED: VERDE
+                out.rpm_bar[off] = 0x00; out.rpm_bar[off + 1] = 0xD0; out.rpm_bar[off + 2] = 0x20;
             } else if (i < 10) {
-                // 5 LED centrali: ROSSO
-                out.rpm_bar[off] = 0xE0; out.rpm_bar[off + 1] = 0x00; out.rpm_bar[off + 2] = 0x00;
+                // 5 LED centrali: GIALLO / AMBRA
+                out.rpm_bar[off] = 0xFF; out.rpm_bar[off + 1] = 0xA0; out.rpm_bar[off + 2] = 0x00;
             } else {
-                // Ultimi 5 LED: BLU
-                out.rpm_bar[off] = 0x10; out.rpm_bar[off + 1] = 0x40; out.rpm_bar[off + 2] = 0xFF;
+                // Ultimi 5 LED: ROSSO
+                out.rpm_bar[off] = 0xFF; out.rpm_bar[off + 1] = 0x00; out.rpm_bar[off + 2] = 0x00;
             }
         }
     }
 
-    // Colore dinamico per i 18 pulsanti frontali
+    // 18 pulsanti frontali: BIANCO FISSO pulito (cambia solo per Bandiera Gialla o Rossa reale)
     RgbColor btn{0xFF, 0xFF, 0xFF};
     if (frame.flag == FiaFlag::Yellow) {
-        btn = {static_cast<uint8_t>(blink_fast ? 0xFF : 0x20),
-               static_cast<uint8_t>(blink_fast ? 0xB0 : 0x15),
-               0x00};
-    } else if (frame.flag == FiaFlag::Blue) {
-        btn = {0x00,
-               static_cast<uint8_t>(blink_fast ? 0x50 : 0x05),
-               static_cast<uint8_t>(blink_fast ? 0xFF : 0x25)};
-    } else if (frame.flag == FiaFlag::Red || frame.flag == FiaFlag::Black) {
-        btn = {static_cast<uint8_t>(blink_fast ? 0xFF : 0x20), 0x00, 0x00};
-    } else if (frame.flag == FiaFlag::Green) {
-        btn = {0x00, 0xC0, 0x20};
-    } else if (frame.flag == FiaFlag::White) {
-        btn = {0xC0, 0xC0, 0xC0};
-    } else if (frame.drs_active || frame.ers_active) {
-        btn = {0x00, 0xE0, 0x30};
-    } else if (frame.drs_available) {
-        btn = {0x00, 0x90, 0x70};
-    } else if (frame.fuel_laps_remaining > 0.05f && frame.fuel_laps_remaining < 2.0f) {
         btn = {static_cast<uint8_t>(blink_slow ? 0xFF : 0x40),
-               static_cast<uint8_t>(blink_slow ? 0x55 : 0x10),
+               static_cast<uint8_t>(blink_slow ? 0xA0 : 0x20),
                0x00};
+    } else if (frame.flag == FiaFlag::Red || frame.flag == FiaFlag::Black) {
+        btn = {static_cast<uint8_t>(blink_slow ? 0xFF : 0x40), 0x00, 0x00};
     }
 
     out.button_color = btn;
