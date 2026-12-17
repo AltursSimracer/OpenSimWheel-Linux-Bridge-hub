@@ -54,7 +54,8 @@ jobs:
           ARCH: x86_64
           OUTPUT: OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage
         run: |
-          wget -q -O linuxdeploy-x86_64.AppImage https://github.com
+          wget -q -O linuxdeploy-x86_64.AppImage https://github.comlinuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+
           chmod +x linuxdeploy-x86_64.AppImage
 
           mkdir -p AppDir/usr/bin AppDir/usr/share/opensimwheel
