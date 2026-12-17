@@ -39,6 +39,7 @@ struct TelemetryFrame {
 
     // Carburante
     float fuel_liters{0.0f};
+    float lap_distance_m{0.0f};
     float fuel_laps_remaining{0.0f};
 
     // Gomme (FL, FR, RL, RR) e Freni
