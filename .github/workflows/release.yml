@@ -31,9 +31,10 @@ jobs:
       - name: Prepara la cartella di distribuzione
         run: |
           mkdir -p dist/OpenSimWheel-Hub-Linux
-          find build -maxdepth 2 -type f -executable -exec cp {} dist/OpenSimWheel-Hub-Linux/ \;
+          find build -maxdepth 2 -type f -name "osw_*" -executable -exec cp {} dist/OpenSimWheel-Hub-Linux/ \;
           cp -r assets web config.ini install.sh uninstall.sh LICENSE.txt dist/OpenSimWheel-Hub-Linux/
-          chmod +x dist/OpenSimWheel-Hub-Linux/*.sh
+          chmod -x dist/OpenSimWheel-Hub-Linux/*.txt dist/OpenSimWheel-Hub-Linux/*.ini 2>/dev/null || true
+          chmod +x dist/OpenSimWheel-Hub-Linux/*.sh dist/OpenSimWheel-Hub-Linux/osw_*
 
       - name: Crea Installer Universale (.run)
         run: |
@@ -54,17 +55,17 @@ jobs:
           chmod +x linuxdeploy-x86_64.AppImage appimagetool-x86_64.AppImage
 
           mkdir -p AppDir/usr/bin AppDir/usr/share/opensimwheel
-          find dist/OpenSimWheel-Hub-Linux -maxdepth 1 -type f -executable ! -name "*.sh" -exec cp {} AppDir/usr/bin/ \;
+          cp dist/OpenSimWheel-Hub-Linux/osw_* AppDir/usr/bin/
           cp -r assets web config.ini AppDir/usr/share/opensimwheel/
 
-          printf '[Desktop Entry]\nType=Application\nName=OpenSimWheel Pit-Wall Hub\nExec=osw_hub_gui\nIcon=opensimwheel\nCategories=Game;Utility;\n' > /tmp/opensimwheel.desktop
+          printf '[Desktop Entry]\nType=Application\nName=OpenSimWheel Pit-Wall Hub\nExec=osw_hub_gui\nIcon=opensimwheel_hub_icon\nCategories=Game;Utility;\n' > /tmp/opensimwheel.desktop
 
-          EXEC_ARGS=""
-          for bin in AppDir/usr/bin/*; do
-            EXEC_ARGS="$EXEC_ARGS --executable $bin"
-          done
-
-          ./linuxdeploy-x86_64.AppImage --appdir AppDir $EXEC_ARGS --desktop-file /tmp/opensimwheel.desktop --icon-file web/opensimwheel_hub_icon.png
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir \
+            --executable AppDir/usr/bin/osw_hub_gui \
+            --executable AppDir/usr/bin/osw_ffb_gui \
+            --executable AppDir/usr/bin/osw_bridge \
+            --desktop-file /tmp/opensimwheel.desktop \
+            --icon-file web/opensimwheel_hub_icon.png
 
           rm -f AppDir/AppRun
           printf '#!/bin/bash\nHERE="$(dirname "$(readlink -f "${0}")")"\nexport LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"\nexport PATH="${HERE}/usr/bin:${PATH}"\ncd "${HERE}/usr/share/opensimwheel" || exit 1\nexec "${HERE}/usr/bin/osw_hub_gui" "$@"\n' > AppDir/AppRun
