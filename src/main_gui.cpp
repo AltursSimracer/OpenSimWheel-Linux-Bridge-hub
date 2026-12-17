@@ -345,6 +345,19 @@ int main() {
 
     auto start_hub = [&]() {
         if (worker_running.load()) return;
+#ifndef _WIN32
+        // 1. Sblocca automaticamente lettura memoria Kernel in RAM se richiesta e configurata
+        if (!telemetry::core::KernelMemoryGuard::is_memory_read_unlocked() &&
+            ini.get_bool("UI", "auto_unlock_kernel", true)) {
+            (void)kernel_guard.enable_for_session();
+        }
+        // 2. Allinea in background i bridge /dev/shm nei prefissi Steam Proton rilevati
+        (void)std::system(
+            "for sc in scripts/setup_acc_proton.sh scripts/setup_ac_proton.sh scripts/setup_ace_proton.sh scripts/setup_rrre_proton.sh; do "
+            "  [ -f "$sc" ] && bash "$sc" </dev/null >/dev/null 2>&1 & "
+            "done"
+        );
+#endif
         {
             std::lock_guard<std::mutex> lk(shared.mtx);
             shared.settings.target_ip = buf_disp;
@@ -371,7 +384,14 @@ int main() {
         hub_active = false;
     };
 
+    bool auto_start_done = false;
+    const bool auto_start_opt = ini.get_bool("UI", "auto_start_hub", false);
+
     while (!glfwWindowShouldClose(window)) {
+        if (auto_start_opt && !auto_start_done && !show_kernel_modal) {
+            auto_start_done = true;
+            start_hub();
+        }
         glfwPollEvents();
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -700,6 +720,19 @@ int main() {
                 open_url_in_browser("http://127.0.0.1:" + std::to_string(shared.settings.http_port) + "/studio");
             }
             ImGui::PopStyleColor();
+            ImGui::Spacing();
+
+            bool auto_start_ui = ini.get_bool("UI", "auto_start_hub", false);
+            const char* auto_lbl =
+                (cur_lang == telemetry::ui::Language::EN) ? "Auto-start telemetry & Proton bridges on launch" :
+                (cur_lang == telemetry::ui::Language::DE) ? "Telemetrie & Proton-Bridges beim Start automatisch starten" :
+                (cur_lang == telemetry::ui::Language::FR) ? "Demarrer automatiquement la telemetrie au lancement" :
+                (cur_lang == telemetry::ui::Language::ES) ? "Iniciar telemetria automaticamente al abrir" :
+                                                           "Avvio automatico telemetria e bridge Proton all'apertura";
+            if (ImGui::Checkbox(auto_lbl, &auto_start_ui)) {
+                ini.set_bool("UI", "auto_start_hub", auto_start_ui);
+                (void)ini.save(config_path);
+            }
             ImGui::Spacing();
 
             if (ImGui::Button(txt.btn_start.data(), ImVec2(vp->WorkSize.x - 175.0f, 44.0f))) {
