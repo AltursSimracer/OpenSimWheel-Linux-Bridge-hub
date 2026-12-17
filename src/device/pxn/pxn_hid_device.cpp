@@ -272,7 +272,7 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
     return true;
 #else
     const ssize_t wr = ::write(main_handle_, reports.rpm_bar.data(), 64);
-    if (wr < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+    if (wr < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR && errno != EBUSY) {
         close();
         return false;
     }
