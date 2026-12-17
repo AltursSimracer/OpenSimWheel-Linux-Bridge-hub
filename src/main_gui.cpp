@@ -1,6 +1,7 @@
 #include "adapters/multi_port_udp_source.hpp"
 #include "core/ini_config.hpp"
 #include "core/kernel_guard.hpp"
+#include "core/lap_and_profile.hpp"
 #include "device/network/f1_udp_output.hpp"
 #include "device/pxn/pxn_hid_device.hpp"
 #include "device/wheels/multi_wheel_hid_device.hpp"
@@ -33,11 +34,14 @@ namespace {
 struct SharedUiState {
     std::mutex mtx;
     telemetry::TelemetryFrame frame{};
-    std::string active_sim{"Auto-Sniffer (9001..9009 / 7576)"};
+    std::string active_sim{"Auto-Sniffer (14 Simulatori PC & Console)"};
     bool pxn_connected{false};
     std::string multi_wheel_name{"-"};
     bool demo_active{false};
     bool web_enabled{true};
+    bool auto_profile_enabled{true};
+    std::string active_profile_label{"GT3 / Endurance (540 deg)"};
+    telemetry::core::LapTelemetryTracker lap_tracker{};
     telemetry::core::HubSettings settings{};
 };
 
@@ -124,8 +128,16 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
             if (cfg.enable_f1_udp) (void)f1_udp_out.send(*frame);
             if (http_server.is_running()) http_server.update_telemetry(*frame, sim_label);
 
+            const double mono_now = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_tp).count();
             std::lock_guard<std::mutex> lk(shared.mtx);
             shared.frame = *frame;
+            shared.lap_tracker.update(*frame, mono_now);
+            if (shared.auto_profile_enabled && sim_label != shared.active_sim && !demo) {
+                const auto prof = telemetry::core::AutoProfileManager::resolve_for_source(sim_label, frame->max_rpm);
+                shared.active_profile_label = prof.profile_name;
+                pxn_wheel.set_shift_point_pct(prof.shift_led_pct);
+                (void)telemetry::core::AutoProfileManager::apply_pxn_hardware_angle(prof.steering_angle_deg, 100);
+            }
             shared.active_sim = sim_label;
         }
 
@@ -298,6 +310,8 @@ int main() {
 
     bool hub_active = false;
     bool show_qr_panel = true;
+    bool hud_overlay_mode = false;
+    std::string lap_export_msg;
     std::atomic<bool> worker_running{false};
     std::thread worker_thread;
 
@@ -612,19 +626,78 @@ int main() {
         } else {
             telemetry::TelemetryFrame frame{};
             std::string sim_name;
+            std::string prof_label;
             bool pxn_ok = false;
             bool demo_on = false;
             bool web_on = true;
+            bool auto_prof = true;
+            double live_delta = 0.0;
+            double best_lap = 0.0;
+            int lap_count = 0;
             {
                 std::lock_guard<std::mutex> lk(shared.mtx);
                 frame = shared.frame;
                 sim_name = shared.active_sim;
+                prof_label = shared.active_profile_label;
                 pxn_ok = shared.pxn_connected;
                 demo_on = shared.demo_active;
                 web_on = shared.web_enabled;
+                auto_prof = shared.auto_profile_enabled;
+                live_delta = shared.lap_tracker.live_delta_sec();
+                best_lap = shared.lap_tracker.best_lap_time_sec();
+                lap_count = static_cast<int>(shared.lap_tracker.history().size());
             }
 
             const float rpm_ratio = (frame.max_rpm > 0.0f) ? (frame.rpm / frame.max_rpm) : 0.0f;
+
+            if (hud_overlay_mode) {
+                ImGui::Begin("##OverlayHudBar", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
+                ImDrawList* odl = ImGui::GetWindowDrawList();
+                const ImVec2 p0 = ImGui::GetCursorScreenPos();
+                const float w = ImGui::GetContentRegionAvail().x;
+                const int lit = static_cast<int>(std::round(std::clamp(rpm_ratio, 0.0f, 1.0f) * 15.0f));
+                const float sp = (w - 20.0f) / 15.0f;
+                for (int i = 0; i < 15; ++i) {
+                    ImU32 c = IM_COL32(35, 42, 54, 255);
+                    if (i < lit) c = (i < 5 || i >= 10) ? IM_COL32(35, 140, 255, 255) : IM_COL32(250, 45, 45, 255);
+                    odl->AddCircleFilled(ImVec2(p0.x + 14.0f + i * sp, p0.y + 10.0f), 8.0f, c);
+                }
+                ImGui::Dummy(ImVec2(w, 22.0f));
+
+                char gbuf[8]{};
+                if (frame.gear < 0) std::snprintf(gbuf, sizeof(gbuf), "R");
+                else if (frame.gear == 0) std::snprintf(gbuf, sizeof(gbuf), "N");
+                else std::snprintf(gbuf, sizeof(gbuf), "%d", frame.gear);
+
+                if (fonts.bold != nullptr) ImGui::PushFont(fonts.bold);
+                ImGui::TextColored(ImVec4(0.22f, 0.80f, 1.00f, 1.0f), "G: %s", gbuf);
+                ImGui::SameLine(110.0f);
+                ImGui::Text("%.0f km/h", static_cast<double>(frame.speed_kmh));
+                ImGui::SameLine(260.0f);
+                ImGui::TextColored(ImVec4(0.98f, 0.80f, 0.25f, 1.0f), "%.0f RPM", static_cast<double>(frame.rpm));
+                ImGui::SameLine(420.0f);
+                ImVec4 dcol = (live_delta <= 0.0) ? ImVec4(0.30f, 0.94f, 0.50f, 1.0f) : ImVec4(0.96f, 0.32f, 0.32f, 1.0f);
+                ImGui::TextColored(dcol, "DELTA: %+.2fs", live_delta);
+                if (fonts.bold != nullptr) ImGui::PopFont();
+
+                ImGui::SameLine(ImGui::GetWindowWidth() - 185.0f);
+                if (ImGui::Button("ESPANDI HUB", ImVec2(170.0f, 30.0f))) {
+                    hud_overlay_mode = false;
+                    glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_FALSE);
+                    glfwSetWindowSize(window, win_w, win_h);
+                }
+                ImGui::End();
+
+                ImGui::Render();
+                int dw = 0, dh = 0;
+                glfwGetFramebufferSize(window, &dw, &dh);
+                glViewport(0, 0, dw, dh);
+                glClearColor(0.04f, 0.06f, 0.09f, 0.92f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+                glfwSwapBuffers(window);
+                continue;
+            }
             ImGui::Begin("##StatusDash", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
             draw_racing_banner(txt.status_active_title, sim_name, rpm_ratio, fonts.bold);
 
@@ -666,6 +739,40 @@ int main() {
             ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ers_col);
             ImGui::ProgressBar(ers_frac, ImVec2(-1, 22.0f), ers_txt);
             ImGui::PopStyleColor();
+
+            ImGui::BeginChild("##LapAndHudBar", ImVec2(-1, 66.0f), true, ImGuiWindowFlags_NoScrollbar);
+            ImVec4 delta_col = (live_delta <= 0.0) ? ImVec4(0.30f, 0.92f, 0.50f, 1.0f) : ImVec4(0.95f, 0.35f, 0.35f, 1.0f);
+            ImGui::TextColored(delta_col, "Delta Live: %+.2fs", live_delta);
+            ImGui::SameLine();
+            ImGui::Text("|  Best: %.2fs (%d giri)  |  Profilo: %s", best_lap, lap_count, prof_label.c_str());
+
+            if (ImGui::SmallButton("ESPORTA GIRI CSV")) {
+                std::lock_guard<std::mutex> lk(shared.mtx);
+                if (shared.lap_tracker.export_csv("session_laps.csv")) {
+                    lap_export_msg = "[OK] Salvato session_laps.csv";
+                } else {
+                    lap_export_msg = "[ERR] Errore CSV";
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(auto_prof ? "Auto-Angolo Sterzo: ON" : "Auto-Angolo Sterzo: OFF")) {
+                std::lock_guard<std::mutex> lk(shared.mtx);
+                shared.auto_profile_enabled = !shared.auto_profile_enabled;
+            }
+            ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.48f, 0.78f, 1.0f));
+            if (ImGui::SmallButton("OVERLAY HUD (ALWAYS-ON-TOP)")) {
+                hud_overlay_mode = true;
+                glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_TRUE);
+                glfwSetWindowSize(window, 780, 74);
+                glfwSetWindowPos(window, 140, 12);
+            }
+            ImGui::PopStyleColor();
+            if (!lap_export_msg.empty()) {
+                ImGui::SameLine();
+                ImGui::TextColored(ImVec4(0.30f, 0.90f, 0.48f, 1.0f), "%s", lap_export_msg.c_str());
+            }
+            ImGui::EndChild();
 
             const std::string full_net_url = "http://" + best_ip + ":" + std::to_string(shared.settings.http_port) + "/" + dash_files[static_cast<std::size_t>(selected_dash)];
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.075f, 0.125f, 0.185f, 1.00f));

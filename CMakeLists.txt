@@ -21,6 +21,7 @@ add_library(telemetry_core
     src/core/composite_output.cpp
     src/core/ini_config.cpp
     src/core/kernel_guard.cpp
+    src/core/lap_and_profile.cpp
     src/device/pxn/pxn_gt_one_protocol.cpp
     src/device/pxn/pxn_hid_device.cpp
     src/device/wheels/multi_wheel_protocol.cpp
@@ -87,6 +88,7 @@ add_executable(telemetry_tests
     tests/test_localization_and_kernel.cpp
     tests/test_console_parser.cpp
     tests/test_extra_sim_parser.cpp
+    tests/test_lap_and_profile.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
