@@ -317,7 +317,7 @@ int main() {
         ImGui::Combo("Pagina Dashboard", &selected_route, dash_labels.data(), static_cast<int>(dash_labels.size()));
 
         const std::string full_url = "http://" + lan_ip + ":" +
-            std::to_string(shared.settings.http_port) + dash_routes[static_cast<std::size_t(selected_route)];
+            std::to_string(shared.settings.http_port) + dash_routes[static_cast<std::size_t>(selected_route)];
 
         ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), "URL: %s", full_url.c_str());
         ImGui::Spacing();
