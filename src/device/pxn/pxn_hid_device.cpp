@@ -211,7 +211,7 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
     const auto now = std::chrono::steady_clock::now();
 
     if (last_send_time_.time_since_epoch().count() != 0 &&
-        std::chrono::duration_cast<std::chrono::milliseconds>(now - last_send_time_).count() < 16) {
+        std::chrono::duration_cast<std::chrono::milliseconds>(now - last_send_time_).count() < 6) {
         return true;
     }
     last_send_time_ = now;
@@ -245,7 +245,7 @@ bool PxnHidDevice::send(const TelemetryFrame& frame) {
         filtered_frame, ++frame_counter_, elapsed_ms, shift_threshold_pct_);
 
     const bool update_buttons =
-        (reports.button_color != last_btn_color_) || (++btn_refresh_counter_ >= 120U);
+        (reports.button_color != last_btn_color_);
 
     if (update_buttons) {
         last_btn_color_ = reports.button_color;
