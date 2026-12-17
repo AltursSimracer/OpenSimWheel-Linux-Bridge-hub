@@ -191,7 +191,6 @@ if ls scripts/udev/*.rules >/dev/null 2>&1 && [ -w /etc/udev/rules.d ] || comman
     else
         echo "[AVVISO] Impossibile scrivere in /etc/udev/rules.d (filesystem read-only). Puoi avviare con sudo se necessario."
     fi
-fi
 
 echo ""
 cat << WRAPSTUDIO > "${INSTALL_DIR}/launch_dash_studio.sh"
