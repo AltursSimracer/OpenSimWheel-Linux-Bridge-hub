@@ -89,7 +89,7 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
         }
 
         std::optional<telemetry::TelemetryFrame> frame;
-        std::string sim_label = "Standby (9001..9009 / 7576)";
+        std::string sim_label = "Standby (UDP 9001..9009 / 7576)";
 
         if (demo) {
             const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_tp).count();
@@ -97,17 +97,18 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
             telemetry::TelemetryFrame d{};
             d.max_rpm = 8500.0f;
             d.rpm = static_cast<float>(2200.0 + wave * 6300.0);
-            d.speed_kmh = static_cast<float>(60.0 + wave * 235.0);
+            d.speed_kmh = static_cast<float>(65.0 + wave * 240.0);
             d.gear = static_cast<int8_t>(1 + static_cast<int>(wave * 5.0));
             d.throttle = static_cast<float>(wave);
+            d.brake = static_cast<float>(wave < 0.2 ? (0.2 - wave) * 4.0 : 0.0);
             d.drs_active = (wave > 0.85);
             d.fuel_liters = 42.5f;
             frame = d;
-            sim_label = "DEMO MODE";
+            sim_label = "DEMO MODE (Live Simulation)";
         } else {
             frame = sniffer.poll();
             if (frame.has_value()) {
-                sim_label = "UDP Port " + std::to_string(sniffer.active_port());
+                sim_label = "LIVE  |  UDP Port " + std::to_string(sniffer.active_port());
             }
         }
 
@@ -140,25 +141,71 @@ void telemetry_worker(std::atomic<bool>& running, SharedUiState& shared) {
     f1_udp_out.close();
 }
 
-void draw_racing_banner(std::string_view title, std::string_view subtitle) {
+void apply_motorsport_theme() {
+    ImGui::StyleColorsDark();
+    ImGuiStyle& s = ImGui::GetStyle();
+    s.WindowRounding = 10.0f;
+    s.ChildRounding = 10.0f;
+    s.FrameRounding = 7.0f;
+    s.PopupRounding = 8.0f;
+    s.GrabRounding = 6.0f;
+    s.WindowPadding = ImVec2(18.0f, 16.0f);
+    s.FramePadding = ImVec2(12.0f, 8.0f);
+    s.ItemSpacing = ImVec2(12.0f, 10.0f);
+    s.ChildBorderSize = 1.5f;
+    s.FrameBorderSize = 1.0f;
+
+    ImVec4* c = s.Colors;
+    c[ImGuiCol_WindowBg]         = ImVec4(0.05f, 0.07f, 0.10f, 1.00f);
+    c[ImGuiCol_ChildBg]          = ImVec4(0.09f, 0.12f, 0.17f, 1.00f);
+    c[ImGuiCol_PopupBg]          = ImVec4(0.08f, 0.11f, 0.16f, 0.99f);
+    c[ImGuiCol_Border]           = ImVec4(0.20f, 0.30f, 0.45f, 0.70f);
+    c[ImGuiCol_Text]             = ImVec4(0.95f, 0.97f, 1.00f, 1.00f);
+    c[ImGuiCol_TextDisabled]     = ImVec4(0.58f, 0.66f, 0.78f, 1.00f);
+    c[ImGuiCol_FrameBg]          = ImVec4(0.13f, 0.18f, 0.26f, 1.00f);
+    c[ImGuiCol_FrameBgHovered]   = ImVec4(0.18f, 0.25f, 0.36f, 1.00f);
+    c[ImGuiCol_FrameBgActive]    = ImVec4(0.22f, 0.32f, 0.46f, 1.00f);
+    c[ImGuiCol_Button]           = ImVec4(0.15f, 0.42f, 0.78f, 1.00f);
+    c[ImGuiCol_ButtonHovered]    = ImVec4(0.22f, 0.54f, 0.94f, 1.00f);
+    c[ImGuiCol_ButtonActive]     = ImVec4(0.12f, 0.34f, 0.65f, 1.00f);
+    c[ImGuiCol_Header]           = ImVec4(0.18f, 0.44f, 0.80f, 0.85f);
+    c[ImGuiCol_HeaderHovered]    = ImVec4(0.24f, 0.55f, 0.95f, 0.95f);
+    c[ImGuiCol_SliderGrab]       = ImVec4(0.22f, 0.74f, 0.97f, 1.00f);
+    c[ImGuiCol_SliderGrabActive] = ImVec4(0.40f, 0.85f, 1.00f, 1.00f);
+    c[ImGuiCol_CheckMark]        = ImVec4(0.22f, 0.88f, 0.55f, 1.00f);
+}
+
+void draw_racing_banner(std::string_view title, std::string_view subtitle, ImFont* big_font) {
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const ImVec2 p0 = ImGui::GetCursorScreenPos();
     const float w = ImGui::GetContentRegionAvail().x;
-    const float h = 54.0f;
+    const float h = 64.0f;
 
     draw->AddRectFilledMultiColor(
         p0, ImVec2(p0.x + w, p0.y + h),
-        IM_COL32(14, 34, 68, 255), IM_COL32(22, 65, 130, 255),
-        IM_COL32(16, 45, 95, 255), IM_COL32(10, 22, 45, 255));
-    draw->AddRectFilled(p0, ImVec2(p0.x + 6.0f, p0.y + h), IM_COL32(56, 189, 248, 255));
+        IM_COL32(15, 38, 76, 255), IM_COL32(28, 78, 152, 255),
+        IM_COL32(18, 52, 108, 255), IM_COL32(11, 25, 50, 255));
+    draw->AddRectFilled(p0, ImVec2(p0.x + 7.0f, p0.y + h), IM_COL32(56, 189, 248, 255));
+    draw->AddRect(p0, ImVec2(p0.x + w, p0.y + h), IM_COL32(56, 189, 248, 90), 6.0f);
 
-    draw->AddText(ImVec2(p0.x + 18.0f, p0.y + 9.0f), IM_COL32(245, 248, 255, 255), title.data());
-    draw->AddText(ImVec2(p0.x + 18.0f, p0.y + 30.0f), IM_COL32(125, 211, 252, 255), subtitle.data());
-    ImGui::Dummy(ImVec2(w, h + 6.0f));
+    if (big_font != nullptr) {
+        draw->AddText(big_font, 22.0f, ImVec2(p0.x + 20.0f, p0.y + 8.0f), IM_COL32(255, 255, 255, 255), title.data());
+    } else {
+        draw->AddText(ImVec2(p0.x + 20.0f, p0.y + 10.0f), IM_COL32(255, 255, 255, 255), title.data());
+    }
+    draw->AddText(ImVec2(p0.x + 20.0f, p0.y + 37.0f), IM_COL32(145, 220, 255, 255), subtitle.data());
+    ImGui::Dummy(ImVec2(w, h + 8.0f));
 }
 
-void setup_crisp_font() {
+struct FontSet {
+    ImFont* regular{nullptr};
+    ImFont* large{nullptr};
+    ImFont* telemetry_xl{nullptr};
+};
+
+FontSet setup_crisp_fonts() {
     ImGuiIO& io = ImGui::GetIO();
+    FontSet fs{};
     ImFontConfig cfg;
     cfg.OversampleH = 2;
     cfg.OversampleV = 2;
@@ -175,11 +222,15 @@ void setup_crisp_font() {
     for (const char* path : fonts) {
         std::error_code ec;
         if (std::filesystem::exists(path, ec)) {
-            if (io.Fonts->AddFontFromFileTTF(path, 16.5f, &cfg) != nullptr) {
-                return;
+            fs.regular = io.Fonts->AddFontFromFileTTF(path, 17.5f, &cfg);
+            fs.large = io.Fonts->AddFontFromFileTTF(path, 22.0f, &cfg);
+            fs.telemetry_xl = io.Fonts->AddFontFromFileTTF(path, 42.0f, &cfg);
+            if (fs.regular != nullptr) {
+                return fs;
             }
         }
     }
+    return fs;
 }
 
 } // namespace
@@ -192,7 +243,7 @@ int main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 
-    GLFWwindow* window = glfwCreateWindow(920, 620, "OpenSimWheel Linux Bridge Hub", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(1000, 680, "OpenSimWheel Linux Bridge Hub", nullptr, nullptr);
     if (window == nullptr) {
         glfwTerminate();
         return 1;
@@ -202,16 +253,8 @@ int main() {
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    setup_crisp_font();
-    ImGui::StyleColorsDark();
-
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowRounding = 6.0f;
-    style.FrameRounding = 4.0f;
-    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.06f, 0.08f, 0.11f, 1.00f);
-    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.11f, 0.15f, 0.22f, 1.00f);
-    style.Colors[ImGuiCol_Button] = ImVec4(0.14f, 0.36f, 0.68f, 1.00f);
-    style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.20f, 0.48f, 0.85f, 1.00f);
+    const FontSet fonts = setup_crisp_fonts();
+    apply_motorsport_theme();
 
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 130");
@@ -303,40 +346,45 @@ int main() {
 
         if (!hub_active_screen) {
             ImGui::Begin("##MainLauncher", nullptr, main_flags);
-            draw_racing_banner(txt.app_title, txt.app_subtitle);
+            draw_racing_banner(txt.app_title, txt.app_subtitle, fonts.large);
 
+            // Barra Lingua + Info /dev/shm
             ImGui::AlignTextToFramePadding();
-            ImGui::Text("%s:", txt.lbl_language.data());
+            ImGui::TextColored(ImVec4(0.75f, 0.85f, 0.98f, 1.0f), "%s:", txt.lbl_language.data());
             ImGui::SameLine();
-            ImGui::SetNextItemWidth(175.0f);
+            ImGui::SetNextItemWidth(190.0f);
             if (ImGui::Combo("##LangCombo", &lang_idx, lang_labels.data(), static_cast<int>(lang_labels.size()))) {
                 cur_lang = static_cast<telemetry::ui::Language>(lang_idx);
                 shared.settings.language = std::string(telemetry::ui::get_ui_strings(cur_lang).lang_code);
                 ini.apply_hub_settings(shared.settings);
                 (void)ini.save(config_path);
             }
-            ImGui::SameLine(vp->WorkSize.x - 245.0f);
-            if (ImGui::Button(txt.btn_shm_help.data(), ImVec2(230.0f, 26.0f))) {
+            ImGui::SameLine(vp->WorkSize.x - 275.0f);
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.34f, 0.56f, 1.0f));
+            if (ImGui::Button(txt.btn_shm_help.data(), ImVec2(255.0f, 34.0f))) {
                 show_shm_popup = true;
             }
+            ImGui::PopStyleColor();
 
             ImGui::Spacing();
-            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.14f, 0.22f, 1.00f));
-            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 46), true);
+
+            // Card 1: Rete e Parametri Volante
+            ImGui::BeginChild("##CardNetwork", ImVec2(-1, 290.0f), true);
             ImGui::TextWrapped("%s", txt.notice_box.data());
-            ImGui::EndChild();
-            ImGui::PopStyleColor();
+            ImGui::Spacing();
+            ImGui::Separator();
             ImGui::Spacing();
 
             if (ImGui::BeginTable("##FormGrid", 2, ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 270.0f);
+                ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 295.0f);
                 ImGui::TableSetupColumn("Input", ImGuiTableColumnFlags_WidthStretch);
 
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
-                ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "%s", txt.lbl_lan_ip.data());
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextColored(ImVec4(0.35f, 0.92f, 0.55f, 1.0f), "%s", txt.lbl_lan_ip.data());
                 ImGui::TableSetColumnIndex(1);
-                ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "http://%s:%d/", lan_ip.c_str(), shared.settings.http_port);
+                ImGui::TextColored(ImVec4(0.35f, 0.92f, 0.55f, 1.0f), "http://%s:%d/", lan_ip.c_str(), shared.settings.http_port);
 
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
@@ -365,49 +413,52 @@ int main() {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.25f, 1.0f), "%s", txt.lbl_shift_pct.data());
+                ImGui::TextColored(ImVec4(0.98f, 0.76f, 0.28f, 1.0f), "%s", txt.lbl_shift_pct.data());
                 ImGui::TableSetColumnIndex(1);
                 ImGui::SetNextItemWidth(-1);
                 ImGui::SliderInt("##shift", &shift_pct_val, 85, 99);
 
                 ImGui::EndTable();
             }
+            ImGui::EndChild();
 
             ImGui::Spacing();
-            ImGui::Separator();
-            ImGui::Spacing();
 
-            ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "%s", txt.kernel_section.data());
+            // Card 2: Protezione Kernel & /dev/shm
+            ImGui::BeginChild("##CardKernel", ImVec2(-1, 118.0f), true);
+            ImGui::TextColored(ImVec4(0.35f, 0.80f, 1.00f, 1.0f), "%s", txt.kernel_section.data());
+            ImGui::Spacing();
             const bool k_unlocked = telemetry::core::KernelMemoryGuard::is_memory_read_unlocked();
-            ImGui::TextColored(k_unlocked ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(0.95f, 0.75f, 0.25f, 1.0f),
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextColored(k_unlocked ? ImVec4(0.30f, 0.94f, 0.52f, 1.0f) : ImVec4(0.98f, 0.78f, 0.30f, 1.0f),
                                "%s", k_unlocked ? txt.kernel_status_unlocked.data() : txt.kernel_status_locked.data());
-            ImGui::SameLine(vp->WorkSize.x - 315.0f);
+            ImGui::SameLine(vp->WorkSize.x - 355.0f);
             if (!k_unlocked) {
-                if (ImGui::Button(txt.kernel_btn_unlock.data(), ImVec2(300.0f, 26.0f))) {
+                if (ImGui::Button(txt.kernel_btn_unlock.data(), ImVec2(320.0f, 34.0f))) {
                     (void)kernel_guard.enable_for_session();
                 }
             } else if (kernel_guard.unlocked_by_this_session()) {
-                if (ImGui::Button(txt.kernel_btn_restore.data(), ImVec2(300.0f, 26.0f))) {
+                if (ImGui::Button(txt.kernel_btn_restore.data(), ImVec2(320.0f, 34.0f))) {
                     kernel_guard.restore_on_exit();
                 }
             }
             ImGui::TextDisabled("%s", txt.kernel_hint.data());
+            ImGui::EndChild();
 
             ImGui::Spacing();
-            ImGui::Separator();
-            ImGui::Spacing();
 
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.10f, 0.58f, 0.28f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.14f, 0.72f, 0.36f, 1.0f));
-            if (ImGui::Button(txt.btn_start.data(), ImVec2(vp->WorkSize.x - 165.0f, 40.0f))) {
+            // Pulsanti grandi in basso
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.11f, 0.62f, 0.30f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.16f, 0.76f, 0.38f, 1.0f));
+            if (ImGui::Button(txt.btn_start.data(), ImVec2(vp->WorkSize.x - 190.0f, 46.0f))) {
                 start_hub();
             }
             ImGui::PopStyleColor(2);
 
             ImGui::SameLine();
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.16f, 0.16f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.72f, 0.22f, 0.22f, 1.0f));
-            if (ImGui::Button(txt.btn_exit.data(), ImVec2(140.0f, 40.0f))) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.62f, 0.18f, 0.18f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.78f, 0.24f, 0.24f, 1.0f));
+            if (ImGui::Button(txt.btn_exit.data(), ImVec2(150.0f, 46.0f))) {
                 glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
             ImGui::PopStyleColor(2);
@@ -427,44 +478,52 @@ int main() {
             }
 
             ImGui::Begin("##StatusDash", nullptr, main_flags);
-            draw_racing_banner(txt.status_active_title, sim_name);
+            draw_racing_banner(txt.status_active_title, sim_name, fonts.large);
 
-            ImGui::SetNextItemWidth(165.0f);
+            ImGui::SetNextItemWidth(185.0f);
             if (ImGui::Combo("##LangActive", &lang_idx, lang_labels.data(), static_cast<int>(lang_labels.size()))) {
                 cur_lang = static_cast<telemetry::ui::Language>(lang_idx);
             }
             ImGui::SameLine();
-            if (ImGui::Button(demo_on ? txt.btn_demo_off.data() : txt.btn_demo_on.data(), ImVec2(210.0f, 26.0f))) {
+            ImGui::PushStyleColor(ImGuiCol_Button, demo_on ? ImVec4(0.80f, 0.45f, 0.10f, 1.0f) : ImVec4(0.15f, 0.45f, 0.80f, 1.0f));
+            if (ImGui::Button(demo_on ? txt.btn_demo_off.data() : txt.btn_demo_on.data(), ImVec2(230.0f, 34.0f))) {
                 std::lock_guard<std::mutex> lk(shared.mtx);
                 shared.demo_active = !shared.demo_active;
             }
-            ImGui::SameLine(vp->WorkSize.x - 245.0f);
-            if (ImGui::Button(txt.btn_shm_help.data(), ImVec2(230.0f, 26.0f))) {
+            ImGui::PopStyleColor();
+            ImGui::SameLine(vp->WorkSize.x - 275.0f);
+            if (ImGui::Button(txt.btn_shm_help.data(), ImVec2(255.0f, 34.0f))) {
                 show_shm_popup = true;
             }
 
             ImGui::Spacing();
 
+            ImGui::BeginChild("##LedStripBox", ImVec2(-1, 56.0f), true);
             ImDrawList* draw = ImGui::GetWindowDrawList();
             const ImVec2 led_origin = ImGui::GetCursorScreenPos();
-            const float led_spacing = (vp->WorkSize.x - 40.0f) / 15.0f;
+            const float led_spacing = (ImGui::GetContentRegionAvail().x - 20.0f) / 15.0f;
             const double pct = (frame.max_rpm > 0.0f) ? std::clamp(frame.rpm / frame.max_rpm, 0.0f, 1.0f) : 0.0f;
             const int lit_leds = static_cast<int>(std::round(pct * 15.0));
 
             for (int i = 0; i < 15; ++i) {
-                const ImVec2 center(led_origin.x + 15.0f + i * led_spacing, led_origin.y + 14.0f);
-                ImU32 col = IM_COL32(40, 45, 55, 255);
+                const ImVec2 center(led_origin.x + 16.0f + i * led_spacing, led_origin.y + 18.0f);
+                ImU32 col = IM_COL32(38, 44, 56, 255);
                 if (i < lit_leds) {
-                    col = (i < 5 || i >= 10) ? IM_COL32(25, 110, 255, 255) : IM_COL32(240, 35, 35, 255);
+                    col = (i < 5 || i >= 10) ? IM_COL32(30, 125, 255, 255) : IM_COL32(248, 42, 42, 255);
+                    draw->AddCircleFilled(center, 15.0f, (col & 0x00FFFFFFU) | 0x45000000U);
                 }
-                draw->AddCircleFilled(center, 10.0f, col);
+                draw->AddCircleFilled(center, 11.0f, col);
             }
-            ImGui::Dummy(ImVec2(0.0f, 34.0f));
-            ImGui::Separator();
+            ImGui::EndChild();
 
-            ImGui::Columns(2, "ActiveCols", true);
-            ImGui::TextColored(pxn_ok ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(0.75f, 0.75f, 0.75f, 1.0f),
+            ImGui::Spacing();
+
+            const float col_w = (vp->WorkSize.x - 48.0f) * 0.52f;
+            ImGui::BeginChild("##LeftCard", ImVec2(col_w, -1), true);
+            ImGui::TextColored(pxn_ok ? ImVec4(0.30f, 0.94f, 0.52f, 1.0f) : ImVec4(0.75f, 0.80f, 0.88f, 1.0f),
                                "%s", pxn_ok ? txt.status_wheel_ok.data() : txt.status_wheel_wait.data());
+            ImGui::Spacing();
+            ImGui::Separator();
             ImGui::Spacing();
 
             char gear_buf[8]{};
@@ -472,42 +531,61 @@ int main() {
             else if (frame.gear == 0) std::snprintf(gear_buf, sizeof(gear_buf), "N");
             else std::snprintf(gear_buf, sizeof(gear_buf), "%d", frame.gear);
 
-            ImGui::Text("Gear: %s   |   Speed: %.0f km/h   |   RPM: %.0f / %.0f",
-                        gear_buf, static_cast<double>(frame.speed_kmh),
-                        static_cast<double>(frame.rpm), static_cast<double>(frame.max_rpm));
+            if (fonts.telemetry_xl != nullptr) ImGui::PushFont(fonts.telemetry_xl);
+            ImGui::TextColored(ImVec4(0.35f, 0.82f, 1.00f, 1.00f), "G: %s", gear_buf);
+            ImGui::SameLine(145.0f);
+            ImGui::Text("%.0f km/h", static_cast<double>(frame.speed_kmh));
+            if (fonts.telemetry_xl != nullptr) ImGui::PopFont();
+
+            ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.30f, 1.00f), "RPM: %.0f / %.0f",
+                               static_cast<double>(frame.rpm), static_cast<double>(frame.max_rpm));
+            ImGui::Spacing();
+
+            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.20f, 0.85f, 0.42f, 1.0f));
+            ImGui::ProgressBar(std::clamp(frame.throttle, 0.0f, 1.0f), ImVec2(-1, 16.0f), "THROTTLE");
+            ImGui::PopStyleColor();
+            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.92f, 0.24f, 0.24f, 1.0f));
+            ImGui::ProgressBar(std::clamp(frame.brake, 0.0f, 1.0f), ImVec2(-1, 16.0f), "BRAKE");
+            ImGui::PopStyleColor();
+
+            ImGui::Spacing();
             ImGui::Text("Fuel: %.1f L   |   TC: %d   |   ABS: %d   |   DRS: %s",
                         static_cast<double>(frame.fuel_liters), frame.tc, frame.abs,
-                        frame.drs_active ? "ON" : "OFF");
+                        frame.drs_active ? "ACTIVE" : "OFF");
 
             ImGui::Spacing();
             ImGui::Separator();
             ImGui::Spacing();
 
             const bool k_unlocked = telemetry::core::KernelMemoryGuard::is_memory_read_unlocked();
-            ImGui::TextColored(k_unlocked ? ImVec4(0.25f, 0.90f, 0.45f, 1.0f) : ImVec4(0.95f, 0.75f, 0.25f, 1.0f),
+            ImGui::TextColored(k_unlocked ? ImVec4(0.30f, 0.94f, 0.52f, 1.0f) : ImVec4(0.98f, 0.78f, 0.30f, 1.0f),
                                "%s", k_unlocked ? txt.kernel_status_unlocked.data() : txt.kernel_status_locked.data());
             if (!k_unlocked) {
-                if (ImGui::Button(txt.kernel_btn_unlock.data(), ImVec2(310.0f, 28.0f))) {
+                if (ImGui::Button(txt.kernel_btn_unlock.data(), ImVec2(-1, 32.0f))) {
                     (void)kernel_guard.enable_for_session();
                 }
             }
 
             ImGui::Spacing();
-            ImGui::Spacing();
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.68f, 0.16f, 0.16f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.85f, 0.22f, 0.22f, 1.0f));
-            if (ImGui::Button(txt.btn_stop_hub.data(), ImVec2(240.0f, 40.0f))) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.18f, 0.18f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.24f, 0.24f, 1.0f));
+            if (ImGui::Button(txt.btn_stop_hub.data(), ImVec2(-1, 44.0f))) {
                 stop_hub();
             }
             ImGui::PopStyleColor(2);
+            ImGui::EndChild();
+            ImGui::SameLine();
 
-            ImGui::NextColumn();
-            ImGui::Text("%s", txt.qr_title.data());
+            ImGui::BeginChild("##RightCard", ImVec2(-1, -1), true);
+            ImGui::TextColored(ImVec4(0.35f, 0.80f, 1.00f, 1.00f), "%s", txt.qr_title.data());
+            ImGui::Spacing();
+            ImGui::SetNextItemWidth(-1);
             ImGui::Combo("##DashRoute", &selected_route, dash_labels.data(), static_cast<int>(dash_labels.size()));
 
             const std::string full_url = "http://" + lan_ip + ":" +
                 std::to_string(shared.settings.http_port) + dash_routes[static_cast<std::size_t>(selected_route)];
-            ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), "%s", full_url.c_str());
+            ImGui::TextColored(ImVec4(0.35f, 0.92f, 0.55f, 1.0f), "%s", full_url.c_str());
+            ImGui::Spacing();
 
             if (full_url != cached_qr_url) {
                 cached_qr_url = full_url;
@@ -516,44 +594,48 @@ int main() {
 
             const int qsz = qr_matrix.size();
             if (qsz > 0) {
-                const float cell = 6.0f;
-                const float pad = 10.0f;
+                ImDrawList* rdraw = ImGui::GetWindowDrawList();
+                const float cell = 6.2f;
+                const float pad = 12.0f;
                 const ImVec2 qr_pos = ImGui::GetCursorScreenPos();
                 const float box_size = qsz * cell + pad * 2.0f;
-                draw->AddRectFilled(qr_pos, ImVec2(qr_pos.x + box_size, qr_pos.y + box_size), IM_COL32(255, 255, 255, 255), 6.0f);
+                rdraw->AddRectFilled(qr_pos, ImVec2(qr_pos.x + box_size, qr_pos.y + box_size), IM_COL32(255, 255, 255, 255), 8.0f);
                 for (int y = 0; y < qsz; ++y) {
                     for (int x = 0; x < qsz; ++x) {
                         if (qr_matrix.module_at(x, y)) {
-                            draw->AddRectFilled(
+                            rdraw->AddRectFilled(
                                 ImVec2(qr_pos.x + pad + x * cell, qr_pos.y + pad + y * cell),
                                 ImVec2(qr_pos.x + pad + (x + 1) * cell, qr_pos.y + pad + (y + 1) * cell),
-                                IM_COL32(15, 18, 22, 255));
+                                IM_COL32(12, 16, 22, 255));
                         }
                     }
                 }
-                ImGui::Dummy(ImVec2(box_size, box_size + 6.0f));
+                ImGui::Dummy(ImVec2(box_size, box_size + 8.0f));
             }
             ImGui::TextWrapped("%s", txt.qr_hint.data());
+            ImGui::EndChild();
 
-            ImGui::Columns(1);
             ImGui::End();
         }
 
         if (show_shm_popup) {
-            ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + 24.0f, vp->WorkPos.y + 40.0f), ImGuiCond_Always);
-            ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x - 48.0f, 310.0f), ImGuiCond_Always);
-            ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.09f, 0.14f, 0.98f));
-            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
+            ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + 36.0f, vp->WorkPos.y + 52.0f), ImGuiCond_Always);
+            ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x - 72.0f, 340.0f), ImGuiCond_Always);
+            ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.07f, 0.10f, 0.16f, 0.99f));
+            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.25f, 0.78f, 1.00f, 1.00f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.5f);
             ImGui::SetNextWindowFocus();
 
             ImGui::Begin("##ShmNoticeOverlay", nullptr,
                          ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
 
-            ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "%s", txt.shm_popup_title.data());
-            ImGui::SameLine(ImGui::GetWindowWidth() - 38.0f);
-            if (ImGui::Button("X", ImVec2(26.0f, 24.0f))) {
+            if (fonts.large != nullptr) ImGui::PushFont(fonts.large);
+            ImGui::TextColored(ImVec4(0.30f, 0.82f, 1.00f, 1.0f), "%s", txt.shm_popup_title.data());
+            if (fonts.large != nullptr) ImGui::PopFont();
+
+            ImGui::SameLine(ImGui::GetWindowWidth() - 44.0f);
+            if (ImGui::Button("X", ImVec2(30.0f, 28.0f))) {
                 show_shm_popup = false;
             }
             ImGui::Separator();
@@ -566,14 +648,16 @@ int main() {
             ImGui::Spacing();
 
             ImGui::Checkbox(txt.shm_popup_dont_show.data(), &shm_dont_show);
-            ImGui::SameLine(ImGui::GetWindowWidth() - 135.0f);
-            if (ImGui::Button("OK", ImVec2(120.0f, 30.0f))) {
+            ImGui::SameLine(ImGui::GetWindowWidth() - 145.0f);
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.58f, 0.30f, 1.0f));
+            if (ImGui::Button("OK", ImVec2(125.0f, 34.0f))) {
                 if (shm_dont_show) {
                     ini.set_bool("UI", "hide_shm_notice", true);
                     (void)ini.save(config_path);
                 }
                 show_shm_popup = false;
             }
+            ImGui::PopStyleColor();
 
             ImGui::End();
             ImGui::PopStyleVar();
