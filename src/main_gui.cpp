@@ -312,6 +312,8 @@ int main() {
     int idx_sim = 0;
 
     bool show_shm_modal = false;
+    bool show_kernel_modal = (!telemetry::core::KernelMemoryGuard::is_memory_read_unlocked() && !ini.get_bool("UI", "hide_kernel_notice", false));
+    bool kernel_dont_show = false;
     bool shm_sel_acc = true, shm_sel_ac = true, shm_sel_ace = true, shm_sel_rrre = true;
     std::string shm_cfg_log;
 
@@ -486,15 +488,72 @@ int main() {
 
             ImGui::Spacing();
 
+            const float half_w = (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
             const char* shm_btn_lbl =
-                (cur_lang == telemetry::ui::Language::EN) ? "Configure Simulators (/dev/shm Proton Bridge & Kernel)" :
-                (cur_lang == telemetry::ui::Language::DE) ? "Simulatoren konfigurieren (/dev/shm Proton & Kernel)" :
-                (cur_lang == telemetry::ui::Language::FR) ? "Configurer Simulateurs (/dev/shm Proton & Noyau)" :
-                (cur_lang == telemetry::ui::Language::ES) ? "Configurar Simuladores (/dev/shm Proton y Kernel)" :
-                                                           "Configura Simulatori (/dev/shm Proton Bridge & Kernel)";
-            if (ImGui::Button(shm_btn_lbl, ImVec2(-1, 34.0f))) {
+                (cur_lang == telemetry::ui::Language::EN) ? "Configure Simulators (/dev/shm Proton)" :
+                (cur_lang == telemetry::ui::Language::DE) ? "Simulatoren (/dev/shm Proton)" :
+                (cur_lang == telemetry::ui::Language::FR) ? "Simulateurs (/dev/shm Proton)" :
+                (cur_lang == telemetry::ui::Language::ES) ? "Simuladores (/dev/shm Proton)" :
+                                                           "Configura Simulatori (/dev/shm Proton)";
+            if (ImGui::Button(shm_btn_lbl, ImVec2(half_w, 36.0f))) {
                 shm_cfg_log.clear();
                 show_shm_modal = true;
+            }
+            ImGui::SameLine();
+            const bool k_ok_now = telemetry::core::KernelMemoryGuard::is_memory_read_unlocked();
+            ImGui::PushStyleColor(ImGuiCol_Button, k_ok_now ? ImVec4(0.08f, 0.52f, 0.34f, 1.0f) : ImVec4(0.75f, 0.45f, 0.08f, 1.0f));
+            if (ImGui::Button(txt.kernel_section.data(), ImVec2(half_w, 36.0f))) {
+                show_kernel_modal = true;
+            }
+            ImGui::PopStyleColor();
+
+            if (show_kernel_modal) {
+                ImGui::OpenPopup("Kernel Security##KernelSafetyModal");
+            }
+            ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+            ImGui::SetNextWindowSize(ImVec2(std::min(680.0f, vp->WorkSize.x * 0.92f), 435.0f), ImGuiCond_Appearing);
+            if (ImGui::BeginPopupModal("Kernel Security##KernelSafetyModal", &show_kernel_modal, ImGuiWindowFlags_NoSavedSettings)) {
+                ImGui::TextColored(ImVec4(0.28f, 0.82f, 1.00f, 1.0f), "%s", txt.kernel_popup_title.data());
+                ImGui::Separator();
+                ImGui::Spacing();
+
+                ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.14f, 0.20f, 0.96f));
+                ImGui::BeginChild("##KernelExplainBox", ImVec2(-1, 215.0f), true);
+                ImGui::TextWrapped("%s", txt.kernel_popup_body.data());
+                ImGui::EndChild();
+                ImGui::PopStyleColor();
+
+                ImGui::Spacing();
+                const bool k_unlocked = telemetry::core::KernelMemoryGuard::is_memory_read_unlocked();
+                ImGui::TextColored(k_unlocked ? ImVec4(0.30f, 0.94f, 0.52f, 1.0f) : ImVec4(0.98f, 0.78f, 0.28f, 1.0f),
+                                   "%s", k_unlocked ? txt.kernel_status_unlocked.data() : txt.kernel_status_locked.data());
+                ImGui::Spacing();
+
+                if (!k_unlocked) {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.58f, 0.30f, 1.0f));
+                    if (ImGui::Button(txt.kernel_btn_unlock.data(), ImVec2(-1, 36.0f))) {
+                        (void)kernel_guard.enable_for_session();
+                    }
+                    ImGui::PopStyleColor();
+                } else if (kernel_guard.unlocked_by_this_session()) {
+                    if (ImGui::Button(txt.kernel_btn_restore.data(), ImVec2(-1, 36.0f))) {
+                        kernel_guard.restore_on_exit();
+                    }
+                }
+
+                ImGui::Spacing();
+                ImGui::Separator();
+                ImGui::Checkbox(txt.shm_popup_dont_show.data(), &kernel_dont_show);
+                ImGui::SameLine(ImGui::GetWindowWidth() - 150.0f);
+                if (ImGui::Button("OK", ImVec2(130.0f, 32.0f))) {
+                    if (kernel_dont_show) {
+                        ini.set_bool("UI", "hide_kernel_notice", true);
+                        (void)ini.save(config_path);
+                    }
+                    show_kernel_modal = false;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
             }
             if (show_shm_modal && !ImGui::IsPopupOpen("Steam Proton Bridge (/dev/shm)##ShmProtonCfgModal")) {
                 ImGui::OpenPopup("Steam Proton Bridge (/dev/shm)##ShmProtonCfgModal");
