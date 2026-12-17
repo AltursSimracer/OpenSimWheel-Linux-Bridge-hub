@@ -126,3 +126,12 @@ Salut ! Je suis un simracer d'environ 56 ans et j'adore les jeux sur PC et conso
 Special thanks to **Tomasz Pakuła** and **Oleg Makarenko (`JacKeTUs`)**, maintainers of `hid-universal-pidff` and `linux-steering-wheels`, for bringing modern Direct Drive wheelbase and HID Force Feedback support to the mainline Linux kernel.
 
 Un ringraziamento speciale a **Tomasz Pakuła** e **Oleg Makarenko (`JacKeTUs`)**, manutentori di `hid-universal-pidff` e `linux-steering-wheels`, per aver portato il supporto nativo alle basi Direct Drive e al Force Feedback HID nel kernel Linux.
+
+---
+
+## Support the Project
+
+If this project saved you time and headaches on Linux, consider buying me a coffee to support future updates!
+
+[![Ko-fi](https://shields.io)](https://ko-fi.com)
+[![PayPal](https://shields.io)](https://paypal.me)
