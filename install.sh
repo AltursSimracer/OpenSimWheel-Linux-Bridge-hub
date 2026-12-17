@@ -202,8 +202,11 @@ cat << WRAPSTUDIO > "${INSTALL_DIR}/launch_dash_studio.sh"
 #!/usr/bin/env bash
 cd "${INSTALL_DIR}"
 if ! python3 -c "import socket; s=socket.socket(); s.settimeout(0.2); s.connect(('127.0.0.1', 8080)); s.close()" 2>/dev/null; then
-    setsid -f "${INSTALL_DIR}/osw_bridge" >/dev/null 2>&1
-    sleep 0.4
+    setsid -f python3 "${INSTALL_DIR}/scripts/dash_studio_standalone.py" >/dev/null 2>&1
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        python3 -c "import socket; s=socket.socket(); s.settimeout(0.1); s.connect(('127.0.0.1', 8080)); s.close()" 2>/dev/null && break
+        sleep 0.15
+    done
 fi
 xdg-open "http://127.0.0.1:8080/studio" >/dev/null 2>&1 || true
 WRAPSTUDIO
