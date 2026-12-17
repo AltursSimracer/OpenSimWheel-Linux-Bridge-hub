@@ -13,10 +13,13 @@ while True:
     try:
         if shm_phys is None:
             shm_phys = mmap.mmap(-1, 712, tagname="Local\\acevo_pmf_physics", access=mmap.ACCESS_READ)
-        if shm_gfx is None:
-            shm_gfx = mmap.mmap(-1, 4900, tagname="Local\\acevo_pmf_graphics", access=mmap.ACCESS_READ)
         if shm_stat is None:
             shm_stat = mmap.mmap(-1, 712, tagname="Local\\acevo_pmf_static", access=mmap.ACCESS_READ)
+        if shm_gfx is None:
+            try:
+                shm_gfx = mmap.mmap(-1, 1588, tagname="Local\\acevo_pmf_graphics", access=mmap.ACCESS_READ)
+            except Exception:
+                shm_gfx = None
 
         shm_phys.seek(0)
         p = shm_phys.read(600)
@@ -33,47 +36,58 @@ while True:
         tm_fl, tm_fr, tm_rl, tm_rr = struct.unpack_from("<ffff", p, 384)
         to_fl, to_fr, to_rl, to_rr = struct.unpack_from("<ffff", p, 400)
 
-        if not (-10.0 <= air_t <= 60.0): air_t = 22.0
-        if not (-10.0 <= road_t <= 80.0): road_t = 26.0
+        if not (-10.0 <= air_t <= 60.0):
+            air_t = 22.0
+        if not (-10.0 <= road_t <= 80.0):
+            road_t = 26.0
 
-        shm_gfx.seek(0)
-        g = shm_gfx.read(1400)
-        completed_laps, position, i_cur_time, i_last_time, i_best_time = struct.unpack_from("<iiiii", g, 132)
-        if not (0 <= completed_laps <= 999): completed_laps = 0
-        if not (1 <= position <= 99): position = 1
-        if not (0 <= i_cur_time <= 36000000): i_cur_time = 0
-        if not (0 <= i_last_time <= 36000000): i_last_time = 0
-        if not (0 <= i_best_time <= 36000000): i_best_time = 0
-        cur_sector, last_sector_ms = struct.unpack_from("<ii", g, 164)
-        norm_spline, = struct.unpack_from("<f", g, 248)
-        flag_id, = struct.unpack_from("<i", g, 1328)
-        _tc_step, = struct.unpack_from("<i", g, 1372)
-        _abs_step, = struct.unpack_from("<i", g, 1384)
-        _tc_f = _clean_f(tc_val)
-        _abs_f = _clean_f(abs_val)
-        if 0 < _tc_step <= 20:
-            tc_out = _tc_step
-        elif _tc_f <= 0.001:
-            tc_out = 0
-        elif _tc_f <= 0.25:
-            # Mappatura progressiva 1..9 per i livelli TC Ferrari/GT in AC (0.02 -> 1 .. 0.18 -> 9)
-            tc_out = max(1, int(round(_tc_f * 100)) - 7)
-        else:
-            tc_out = int(round(_tc_f))
-        if 0 < _abs_step <= 20:
-            abs_out = _abs_step
-        elif _abs_f <= 0.001:
-            abs_out = 0
-        elif _abs_f <= 1.0:
-            abs_out = int(round(_abs_f * 10)) if _abs_f >= 0.15 else 1
-        else:
-            abs_out = int(round(_abs_f))
+        completed_laps = position = i_cur_time = i_last_time = i_best_time = 0
+        cur_sector = last_sector_ms = flag_id = 0
+        norm_spline = 0.0
+        tc_out = int(round(_clean_f(tc_val)))
+        abs_out = int(round(_clean_f(abs_val)))
 
+        if shm_gfx is not None:
+            try:
+                shm_gfx.seek(0)
+                g = shm_gfx.read(1400)
+                completed_laps, position, i_cur_time, i_last_time, i_best_time = struct.unpack_from("<iiiii", g, 132)
+                if not (0 <= completed_laps <= 999):
+                    completed_laps = 0
+                if not (1 <= position <= 99):
+                    position = 1
+                if not (0 <= i_cur_time <= 36000000):
+                    i_cur_time = 0
+                if not (0 <= i_last_time <= 36000000):
+                    i_last_time = 0
+                if not (0 <= i_best_time <= 36000000):
+                    i_best_time = 0
+                cur_sector, last_sector_ms = struct.unpack_from("<ii", g, 164)
+                norm_spline, = struct.unpack_from("<f", g, 248)
+                flag_id, = struct.unpack_from("<i", g, 1328)
+                _tc_step, = struct.unpack_from("<i", g, 1372)
+                _abs_step, = struct.unpack_from("<i", g, 1384)
+                if 0 < _tc_step <= 20:
+                    tc_out = _tc_step
+                if 0 < _abs_step <= 20:
+                    abs_out = _abs_step
+            except Exception:
+                shm_gfx = None
 
         shm_stat.seek(0)
-        s = shm_stat.read(256)
-        max_rpm_f, = struct.unpack_from("<f", s, 204)
-        max_rpm = int(max_rpm_f) if 3000.0 <= max_rpm_f <= 22000.0 else 8500
+        s = shm_stat.read(712)
+        max_rpm = 8500
+        for off in range(380, 464, 4):
+            iv = struct.unpack_from("<i", s, off)[0]
+            if 5500 <= iv <= 20000:
+                max_rpm = iv
+                break
+        if max_rpm == 8500:
+            max_rpm_f, = struct.unpack_from("<f", s, 204)
+            if 6000.0 <= max_rpm_f <= 20000.0:
+                max_rpm = int(max_rpm_f)
+        if rpms > max_rpm:
+            max_rpm = int(rpms)
 
         msg = struct.pack(
             "<4siififfiiiiiiifffffffffffffffiifi14f",
@@ -99,5 +113,5 @@ while True:
         sock.sendto(msg, TARGET)
     except Exception:
         shm_phys = shm_gfx = shm_stat = None
-        time.sleep(0.5)
-    time.sleep(0.01)
+        time.sleep(0.2)
+    time.sleep(0.008)
