@@ -188,7 +188,7 @@ std::optional<TelemetryFrame> ProtonShmParser::parse(std::span<const std::byte> 
         frame.brake = std::clamp(raw.brake_pct / 100.0f, 0.0f, 1.0f);
         frame.clutch = std::clamp(raw.clutch_pct / 100.0f, 0.0f, 1.0f);
 
-        if (raw.yellow_state > 0 || raw.sector_flag > 0) {
+        if (raw.yellow_state == 1 || raw.sector_flag == 1) {
             frame.flag = FiaFlag::Yellow;
         }
 

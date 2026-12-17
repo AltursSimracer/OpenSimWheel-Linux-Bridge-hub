@@ -75,27 +75,46 @@ def auto_calibrate_offsets(raw, idx):
         pass
 
 _locked_idx = -1
+_human_confirmed = False
 
-def _is_valid_slot(raw, idx):
+def _slot_score(raw, idx):
     try:
         max_rpm, = struct.unpack_from("<d", raw, idx - 264)
         if not (4500.0 <= max_rpm <= 22000.0):
-            return False
+            return 0
         gear, = struct.unpack_from("<i", raw, idx - 444)
         rpm, water_t = struct.unpack_from("<dd", raw, idx - 440)
-        return (-1 <= gear <= 8 and 0.0 <= rpm <= max_rpm * 1.08 and 20.0 <= water_t <= 170.0)
+        if not (-1 <= gear <= 8 and 0.0 <= rpm <= max_rpm * 1.08 and 20.0 <= water_t <= 170.0):
+            return 0
+        u_thr, u_brk, _, _ = struct.unpack_from("<dddd", raw, idx - 408)
+        # Lo slot del giocatore ha gli input pedali grezzi (unfiltered) valorizzati
+        if (0.02 <= u_thr <= 1.01) or (0.02 <= u_brk <= 1.01):
+            return 2
+        return 1
     except Exception:
-        return False
+        return 0
 
 def find_player_idx(raw):
-    global _locked_idx
-    if _locked_idx > 0 and _is_valid_slot(raw, _locked_idx):
-        return _locked_idx
+    global _locked_idx, _human_confirmed
+    if _locked_idx > 0 and _slot_score(raw, _locked_idx) > 0:
+        if _human_confirmed:
+            return _locked_idx
+    best_idx = -1
     for idx in range(129000, 326000, 4):
-        if _is_valid_slot(raw, idx):
+        sc = _slot_score(raw, idx)
+        if sc == 2:
             _locked_idx = idx
+            _human_confirmed = True
             return idx
+        if sc == 1 and best_idx < 0:
+            best_idx = idx
+    if _locked_idx > 0 and _slot_score(raw, _locked_idx) > 0:
+        return _locked_idx
+    if best_idx > 0:
+        _locked_idx = best_idx
+        return best_idx
     _locked_idx = -1
+    _human_confirmed = False
     return -1
 
 while True:
