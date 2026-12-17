@@ -529,7 +529,7 @@ int main(int argc, char** argv) {
             ImGui::BeginChild("##LauncherScroll", ImVec2(0, -footer_h), false);
 
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.13f, 0.21f, 1.00f));
-            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 56.0f), true);
+            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 42.0f), true);
             ImGui::TextWrapped("%s", txt.notice_box.data());
             ImGui::EndChild();
             ImGui::PopStyleColor();
@@ -537,7 +537,7 @@ int main(int argc, char** argv) {
             ImGui::Spacing();
 
             // CARD 1: Rete e Configurazione
-            ImGui::BeginChild("##ConfigCard", ImVec2(-1, 355.0f), true);
+            ImGui::BeginChild("##ConfigCard", ImVec2(-1, 322.0f), true);
             draw_section_header("RETE, SIMULATORE & OUTPUT");
 
             const float label_col_w = std::clamp(ImGui::GetContentRegionAvail().x * 0.34f, 210.0f, 310.0f);
