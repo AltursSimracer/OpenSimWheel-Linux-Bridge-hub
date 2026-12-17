@@ -326,7 +326,7 @@ int main(int argc, char** argv) {
     int idx_sim = 0;
 
     bool show_shm_modal = false;
-    bool show_kernel_modal = (!console_mode && !telemetry::core::KernelMemoryGuard::is_memory_read_unlocked() && !ini.get_bool("UI", "hide_kernel_notice", false));
+    bool show_kernel_modal = false;
     bool kernel_dont_show = false;
     bool shm_sel_acc = true, shm_sel_ac = true, shm_sel_ace = true, shm_sel_rrre = true;
     std::string shm_cfg_log;
