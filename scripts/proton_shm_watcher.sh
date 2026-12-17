@@ -96,8 +96,9 @@ while pgrep -x "osw_hub_gui" >/dev/null 2>&1; do
     launch_sender "2399420" "Le Mans Ultimate.exe" "lmu_shm_sender.py"
     launch_sender "805550"  "AC2-Win64-Shipping.exe" "acc_shm_sender.py"
     launch_sender "3058630" "AssettoCorsaEVO.exe"    "ace_shm_sender.py"
+    launch_sender "244210"  "acs.exe"                "ac_shm_sender.py"
     sleep 2
 done
 
 # Alla chiusura dell'Hub arresta in modo pulito eventuali sender attivi
-pkill -f "lmu_shm_sender.py|acc_shm_sender.py|ace_shm_sender.py" 2>/dev/null || true
+pkill -f "lmu_shm_sender.py|acc_shm_sender.py|ace_shm_sender.py|ac_shm_sender.py" 2>/dev/null || true
