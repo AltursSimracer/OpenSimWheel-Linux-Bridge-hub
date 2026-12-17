@@ -18,10 +18,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Installa dipendenze e makeself
+      - name: Installa dipendenze e strumenti di packaging
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake pkg-config libgl1-mesa-dev libglfw3-dev libsdl2-dev libudev-dev makeself
+          sudo apt-get install -y build-essential cmake pkg-config libgl1-mesa-dev libglfw3-dev libsdl2-dev libudev-dev makeself wget file
 
       - name: Configura e compila (Release)
         run: |
@@ -47,10 +47,40 @@ jobs:
             "OpenSimWheel Suite Installer" \
             ./install.sh
 
+      - name: Crea AppImage portabile
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          ARCH: x86_64
+        run: |
+          wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage
+
+          mkdir -p AppDir/usr/bin AppDir/usr/share/opensimwheel
+          cp dist/OpenSimWheel-Hub-Linux/osw_* AppDir/usr/bin/ 2>/dev/null || find dist/OpenSimWheel-Hub-Linux -maxdepth 1 -type f -executable ! -name "*.sh" -exec cp {} AppDir/usr/bin/ \;
+          cp -r assets web config.ini AppDir/usr/share/opensimwheel/
+
+          printf '[Desktop Entry]\nType=Application\nName=OpenSimWheel Pit-Wall Hub\nExec=osw_hub_gui\nIcon=opensimwheel\nCategories=Game;Utility;\n' > AppDir/opensimwheel.desktop
+
+          ICON_FILE=$(find assets -maxdepth 2 -type f \( -name "*.png" -o -name "*.svg" \) | head -n 1)
+          if [ -n "$ICON_FILE" ]; then
+            cp "$ICON_FILE" "AppDir/opensimwheel.${ICON_FILE##*.}"
+          else
+            printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82' > AppDir/opensimwheel.png
+          fi
+
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir
+
+          printf '#!/bin/bash\nHERE="$(dirname "$(readlink -f "${0}")")"\nexport LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"\nexport PATH="${HERE}/usr/bin:${PATH}"\ncd "${HERE}/usr/share/opensimwheel" || exit 1\nexec "${HERE}/usr/bin/osw_hub_gui" "$@"\n' > AppDir/AppRun
+          chmod +x AppDir/AppRun
+
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --output appimage
+          mv OpenSimWheel*.AppImage OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage
+
       - name: Pubblica su GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           files: |
             OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.tar.gz
             OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.run
+            OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage
           generate_release_notes: true
