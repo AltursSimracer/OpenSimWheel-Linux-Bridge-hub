@@ -32,20 +32,26 @@ float read_le_f32(std::span<const std::byte> b, std::size_t off) noexcept {
 } // namespace
 
 std::optional<TelemetryFrame> parse_pmr_telemetry_packet(std::span<const std::byte> buffer) {
-    // Pacchetto 0x02 (ParticipantVehicleTelemetry) di Project Motor Racing (~964 byte).
-    // Layout verificato al byte su cattura live (minimo vs acceleratore):
+    // Pacchetto 0x01 (ParticipantRaceState): byte 1 = participantId, byte 7 = isPlayer (1 = giocatore)
+    static int player_pmr_pid = -1;
+    if (buffer.size() >= 10 && static_cast<uint8_t>(buffer[0]) == 0x01) {
+        const int pid = static_cast<int>(static_cast<uint8_t>(buffer[1]));
+        const uint8_t is_player = static_cast<uint8_t>(buffer[7]);
+        if (is_player == 1) {
+            player_pmr_pid = pid;
+        }
+        return std::nullopt;
+    }
+
+    // Pacchetto 0x02 (ParticipantVehicleTelemetry) di Project Motor Racing (~964 byte):
     // byte 1: participantId, n-351: gear (int8), n-348: engine_rpm (float), n-40: max_rpm (float)
     const std::size_t n = buffer.size();
     if (n < 400 || static_cast<uint8_t>(buffer[0]) != 0x02) {
         return std::nullopt;
     }
 
-    // Blocca il participantId della vettura giocatore al primo pacchetto 0x02 valido
-    static int locked_pmr_pid = -1;
     const int pid = static_cast<int>(static_cast<uint8_t>(buffer[1]));
-    if (locked_pmr_pid < 0) {
-        locked_pmr_pid = pid;
-    } else if (pid != locked_pmr_pid) {
+    if (player_pmr_pid >= 0 && pid != player_pmr_pid) {
         return std::nullopt;
     }
 
