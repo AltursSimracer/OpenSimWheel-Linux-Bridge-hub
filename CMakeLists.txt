@@ -18,6 +18,7 @@ add_library(telemetry_core
     src/core/bridge_engine.cpp
     src/core/composite_output.cpp
     src/core/ini_config.cpp
+    src/core/kernel_guard.cpp
     src/device/pxn/pxn_gt_one_protocol.cpp
     src/device/pxn/pxn_hid_device.cpp
     src/device/wheels/multi_wheel_protocol.cpp
@@ -26,6 +27,7 @@ add_library(telemetry_core
     src/device/network/f1_udp_output.cpp
     src/web/http_server.cpp
     src/ui/qr_generator.cpp
+    src/ui/localization.cpp
 )
 target_include_directories(telemetry_core PUBLIC include)
 target_link_libraries(telemetry_core PUBLIC Threads::Threads)
@@ -45,7 +47,6 @@ endif()
 add_executable(osw_bridge src/main.cpp)
 target_link_libraries(osw_bridge PRIVATE telemetry_core)
 
-# GUI Nativa Dear ImGui + GLFW + OpenGL3
 if(BUILD_GUI)
     find_package(OpenGL QUIET)
     find_package(glfw3 QUIET)
@@ -81,6 +82,7 @@ add_executable(telemetry_tests
     tests/test_ini_config.cpp
     tests/test_http_server.cpp
     tests/test_qr_generator.cpp
+    tests/test_localization_and_kernel.cpp
 )
 target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
 
