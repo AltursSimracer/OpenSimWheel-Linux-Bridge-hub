@@ -239,6 +239,13 @@ int main() {
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+#ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-hub");
+    glfwWindowHintString(GLFW_X11_INSTANCE_NAME, "opensimwheel-hub");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-hub");
+#endif
 
     constexpr int win_w = 880;
     constexpr int win_h = 680;

@@ -298,7 +298,14 @@ int main(int, char**) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(1020, 660, "OpenSimWheel FFB Control — Direct Drive Suite", nullptr, nullptr);
+    GLFWwindow* window = #ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-ffb");
+    glfwWindowHintString(GLFW_X11_INSTANCE_NAME, "opensimwheel-ffb");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-ffb");
+#endif
+    glfwCreateWindow(1020, 660, "OpenSimWheel FFB Control — Direct Drive Suite", nullptr, nullptr);
     if (!window) { glfwTerminate(); return 1; }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);

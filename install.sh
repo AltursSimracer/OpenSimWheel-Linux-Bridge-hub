@@ -72,6 +72,10 @@ fi
 
 # 2. Copia eseguibili, eventuali librerie bundled, dashboard web e script Proton
 mkdir -p "${INSTALL_DIR}" "${BIN_DIR}" "${DESKTOP_DIR}"
+# Rimuove ogni vecchio file .desktop nel menu e sulla Scrivania per evitare doppie icone
+rm -f "${DESKTOP_DIR}"/*opensimwheel*.desktop "${DESKTOP_DIR}"/*OpenSimWheel*.desktop "${DESKTOP_DIR}"/*osw_*.desktop "${DESKTOP_DIR}"/*FFB_Control*.desktop \
+      "${HOME}/Desktop"/*OpenSimWheel*.desktop "${HOME}/Desktop"/*opensimwheel*.desktop \
+      "${HOME}/Scrivania"/*OpenSimWheel*.desktop "${HOME}/Scrivania"/*opensimwheel*.desktop 2>/dev/null || true
 cp -f "${BIN_BRIDGE}" "${INSTALL_DIR}/osw_bridge"
 chmod +x "${INSTALL_DIR}/osw_bridge"
 
@@ -131,6 +135,7 @@ WRAPFFB
 [Desktop Entry]
 Type=Application
 Name=OpenSimWheel FFB Control Hub
+StartupWMClass=opensimwheel-ffb
 Comment=Calibrazione Direct Drive e Controllo Force Feedback Linux PIDFF
 Exec=${INSTALL_DIR}/launch_ffb.sh
 Icon=${INSTALL_DIR}/assets/osw_ffb_icon.svg
@@ -145,6 +150,7 @@ cat << DESKTOP > "${DESKTOP_DIR}/opensimwheel-hub.desktop"
 [Desktop Entry]
 Type=Application
 Name=OpenSimWheel Pit-Wall Hub
+StartupWMClass=opensimwheel-hub
 Comment=Router telemetrico C++20 per volanti USB HID e Dashboard Web
 Exec=${INSTALL_DIR}/launch_gui.sh
 Icon=${INSTALL_DIR}/web/opensimwheel_hub_icon.png
