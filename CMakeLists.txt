@@ -121,3 +121,13 @@ if(BUILD_GUI AND UNIX AND NOT APPLE)
         Threads::Threads
     )
 endif()
+
+# --- Unit Test: PMR RPM Profiles & Decoder ---
+enable_testing()
+add_executable(test_pmr_rpm_profiles tests/test_pmr_rpm_profiles.cpp)
+target_include_directories(test_pmr_rpm_profiles PRIVATE include)
+add_test(NAME PmrRpmProfilesTest COMMAND test_pmr_rpm_profiles)
+
+if(WIN32)
+    add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
