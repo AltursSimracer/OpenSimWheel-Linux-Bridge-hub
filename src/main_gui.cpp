@@ -394,7 +394,7 @@ int main(int argc, char** argv) {
     };
 
     bool auto_start_done = false;
-    const bool auto_start_opt = !console_mode && ini.get_bool("UI", "auto_start_hub", false);
+    const bool auto_start_opt = false;
 
     while (!glfwWindowShouldClose(window)) {
         if (auto_start_opt && !auto_start_done && !show_kernel_modal) {
