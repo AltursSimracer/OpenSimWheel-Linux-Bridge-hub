@@ -1,0 +1,8 @@
+====================================================================
+NOTA SULL'ANTIVIRUS / WINDOWS DEFENDER (FALSO POSITIVO)
+
+Poiché OpenSimWheel Hub è un'applicazione indipendente priva di firma digitale commerciale che legge la memoria condivisa dei simulatori, apre porte UDP locali e comunica con periferiche USB HID, alcuni antivirus o Windows SmartScreen potrebbero mostrare un avviso euristico generico (es. W64/MALD2.HXWS!tr).
+Si tratta di un noto FALSO POSITIVO: il programma è completamente sicuro e privo di codice malevolo.
+Se il tuo antivirus blocca o mette in quarantena il file:
+1. Su Windows SmartScreen, clicca su "Ulteriori informazioni" -> "Esegui comunque".
+2. Aggiungi la cartella di OpenSimWheel Hub alle eccezioni del tuo antivirus.
