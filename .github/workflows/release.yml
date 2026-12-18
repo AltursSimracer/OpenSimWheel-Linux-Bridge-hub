@@ -42,8 +42,8 @@ jobs:
           NO_STRIP: true
           ARCH: x86_64
         run: |
-          wget -q -O linuxdeploy https://github.com
-          wget -q -O appimagetool https://github.com
+          wget -q -O linuxdeploy "https://github.com"
+          wget -q -O appimagetool "https://github.com"
           chmod +x linuxdeploy appimagetool
 
           mkdir -p AppDir/usr/bin AppDir/usr/share/opensimwheel
