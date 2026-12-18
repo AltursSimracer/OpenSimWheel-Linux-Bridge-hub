@@ -131,27 +131,23 @@ APPRUNCON
 
   build-windows-release:
     runs-on: windows-latest
-
     steps:
-      - name: Scarica il repository
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Installa GLFW via vcpkg
-        run: |
-          vcpkg install glfw3:x64-windows-static
+      - name: Install GLFW via vcpkg
+        shell: pwsh
+        run: vcpkg install glfw3:x64-windows-static
 
-      - name: Configura e compila (MSVC Release)
+      - name: Configure and build (MSVC Release)
+        shell: pwsh
         run: |
-          cmake -B build-win -G "Visual Studio 17 2022" -A x64 `
-            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows-static `
-            -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" `
-            -DBUILD_GUI=ON
+          cmake -B build-win -G "Visual Studio 17 2022" -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" -DBUILD_GUI=ON
           cmake --build build-win --config Release -j
 
-      - name: Prepara pacchetto Windows ZIP
+      - name: Package Windows ZIP
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "dist/OpenSimWheel-Hub-Windows"
@@ -161,8 +157,7 @@ APPRUNCON
           Copy-Item "config.ini", "LICENSE.txt", "README.txt", "LEGGIMI.txt" "dist/OpenSimWheel-Hub-Windows/"
           Compress-Archive -Path "dist/OpenSimWheel-Hub-Windows/*" -DestinationPath "OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x86_64.zip"
 
-      - name: Aggiungi ZIP Windows alla Release
+      - name: Upload Windows ZIP to Release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x86_64.zip
+          files: OpenSimWheel-Hub-${{ github.ref_name }}-Windows-x86_64.zip
