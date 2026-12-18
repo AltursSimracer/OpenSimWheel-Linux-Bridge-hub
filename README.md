@@ -1,10 +1,10 @@
-# OpenSimWheel Suite v1.9.0 — PC, Console, FFB Control & Dash Studio (C++20)
+# OpenSimWheel Suite v1.9.1 — PC, Console, FFB Control & Dash Studio (C++20)
 
-[![Release](https://img.shields.io/github/v/release/AltursSimracer/OpenSimWheel-Linux-Bridge-hub?style=for-the-badge&color=2ea44f)](https://github.comAltursSimracer/OpenSimWheel-Linux-Bridge-hub/releases) [![Downloads](https://img.shields.io/github/downloads/AltursSimracer/OpenSimWheel-Linux-Bridge-hub/total?style=for-the-badge&color=orange)](https://github.comAltursSimracer/OpenSimWheel-Linux-Bridge-hub/releases) ![C++20](https://img.shields.io/badge/C%2B%2B20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white) ![Linux / SteamOS](https://img.shields.io/badge/Linux%20%7C%20SteamOS-FCC624?style=for-the-badge&logo=linux&logoColor=black) [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE.txt) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://https://ko-fi.comalturs) [![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/Alturs329)
+[![Release](https://img.shields.io/github/v/release/AltursSimracer/OpenSimWheel-Linux-Bridge-hub?style=for-the-badge&color=2ea44f)](https://github.comAltursSimracer/OpenSimWheel-Linux-Bridge-hub/releases) [![Downloads](https://img.shields.io/github/downloads/AltursSimracer/OpenSimWheel-Linux-Bridge-hub/total?style=for-the-badge&color=orange)](https://github.comAltursSimracer/OpenSimWheel-Linux-Bridge-hub/releases) ![C++20](https://img.shields.io/badge/C%2B%2B20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white) ![Linux / SteamOS](https://img.shields.io/badge/Linux%20%7C%20SteamOS-FCC624?style=for-the-badge&logo=linux&logoColor=black) [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE.txt) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com) [![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/Alturs329)
 
 
 
-Router telemetrico multipiattaforma ad alte prestazioni (**100Hz core / 40Hz Wi-Fi UDP**) scritto in **C++20** con **25 unit test automatici**, server web integrato e interfaccia grafica nativa **Dear ImGui** in **5 lingue (`IT / EN / DE / FR / ES`)**.
+Router telemetrico multipiattaforma ad alte prestazioni (**100Hz core / 40Hz Wi-Fi UDP**) scritto in **C++20** con **33 unit test automatici**, server web integrato e interfaccia grafica nativa **Dear ImGui** in **5 lingue (`IT / EN / DE / FR / ES`)**.
 
 ## Quick Install on Any Linux / Installazione Rapida (IT / EN / DE / FR / ES)
 
@@ -77,9 +77,9 @@ Compatibile con / Compatible with **Ubuntu, Debian, Fedora, Arch, openSUSE, Stea
 
 ---
 
-## Moduli Integrati nella OpenSimWheel Suite v1.9.0
+## Moduli Integrati nella OpenSimWheel Suite v1.9.1
 - **Pit-Wall Telemetry Hub (`osw_hub_gui`):** Auto-Sniffer 100Hz per 7 simulatori PC (ACC, AC, LMU, rF2, ACE, RRRE, PMR) + ponte `/dev/shm` Proton + sblocco temporaneo Kernel (`ptrace_scope`) in RAM.
-- **Console Telemetry Bridge Integrato:** Decifratura nativa **Salsa20** per **Gran Turismo 7 (PS4/PS5 UDP 33739)**, **Forza Motorsport / Horizon (Xbox UDP 5300)** e **F1 23/24/25 Console (UDP 20778)**.
+- **Console Telemetry Hub Dedicato (`osw_console_gui` / `OpenSimWheel-Console-Hub-v1.9.1-Linux-x86_64.AppImage`):** Interfaccia dedicata e decifratura nativa **Salsa20** per Decifratura nativa **Salsa20** per **Gran Turismo 7 (PS4/PS5 UDP 33739)**, **Forza Motorsport / Horizon (Xbox UDP 5300)** e **F1 23/24/25 Console (UDP 20778)**.
 - **FFB Control HUB (`osw_ffb_gui`):** Regolazione in tempo reale di Gain, Damper, Friction, Inertia, Spring, Angolo di sterzo e Calibrazione Centro hardware Direct Drive su Linux PIDFF.
 - **Dash Studio (`/studio`) & Web LiveDash (`porta 8080`):** Editor visuale drag-and-drop con 42 widget, QR Code nativo C++20 e supporto volanti USB HID (PXN VD10/GT ONE, Logitech, Fanatec, Moza, Simagic).
 
