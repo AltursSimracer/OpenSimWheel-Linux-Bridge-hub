@@ -124,3 +124,33 @@ L'histoire derrière ce projet
 Salut ! Je suis un simracer d'environ 56 ans et j'adore les jeux sur PC et console, en particulier le simracing. J'avais un volant Thrustmaster SF1000 (que j'ai maintenant mis au repos), et sous Linux, son écran refusait tout simplement de fonctionner. Sous Windows, on a plein de choix qu'on n'a pas ici sous Linux. Comme je voulais vraiment voir mon écran s'allumer et fonctionner comme il se doit, j'ai commencé à chercher des posts pour le faire marcher. Toutes les pistes menaient à Wine et SimHub — que j'adore sous Windows, mais comme il n'est pas natif sur Linux, ça donne vite mal à la tête quand ça ne tourne pas rond. J'ai donc décidé d'écrire quelques lignes de code par moi-même pour faire fonctionner l'écran. J'ai fini par bloquer car c'était trop difficile, alors je me suis plongé dans le C++20 et les protocoles de télémétrie pour franchir cet obstacle. À partir de là, j'ai créé cette release que je veux partager avec vous, sans prise de tête ! Aujourd'hui, je roule avec une base PXN VD10 et un volant GT-ONE, et je suis content d'avoir aidé Oleg Makarenko (JacKeTUs) en lui fournissant les paramètres de cette base pour son support dans le noyau Linux (hid-universal-pidff / linux-steering-wheels). Maintenant que mon SF1000 est au repos, je laisse ce projet à la communauté : si vous avez des retours, j'en serai ravi.
 
 ---
+
+## ⚠️ Avviso Antivirus / Windows Defender (Falso Positivo)
+
+Poiché **OpenSimWheel Hub** è un'applicazione C++20 indipendente priva di firma digitale commerciale che legge la memoria condivisa dei simulatori, apre porte UDP locali e comunica con periferiche USB HID, alcuni antivirus (come Fortinet su VirusTotal) o Windows SmartScreen possono mostrare un avviso euristico generico (es. `W64/MALD2.HXWS!tr`).
+
+**Si tratta di un noto falso positivo:** il codice sorgente è completamente aperto e verificabile in questo repository ed è privo di codice malevolo.
+
+### Come risolvere il blocco su Windows:
+1. **Windows SmartScreen ("PC protetto da Windows"):** Clicca su **"Ulteriori informazioni"** e poi sul pulsante **"Esegui comunque"**.
+2. **Sicurezza di Windows (Windows Defender):**
+   * Apri **Sicurezza di Windows** -> **Protezione da virus e minacce**.
+   * Vai su **Gestisci impostazioni** (sotto *Impostazioni di protezione da virus e minacce*).
+   * Scorri fino a **Esclusioni** -> **Aggiungi o rimuovi esclusioni** -> **Aggiungi un'esclusione** -> **Cartella** e seleziona la cartella di *OpenSimWheel Hub*.
+3. **Antivirus di terze parti (Avast, AVG, Bitdefender, Kaspersky, ecc.):** Apri la **Quarantena** dell'antivirus, ripristina il file eseguibile e aggiungilo alla lista delle eccezioni/whitelist.
+
+---
+
+### ⚠️ Antivirus / Windows Defender Notice (False Positive)
+
+Because **OpenSimWheel Hub** is an independent, unsigned C++20 application that reads simulator shared memory, opens local UDP ports, and communicates with USB HID devices, some antivirus engines (such as Fortinet on VirusTotal) or Windows SmartScreen may trigger a generic heuristic warning (e.g., `W64/MALD2.HXWS!tr`).
+
+**This is a known false positive:** the full source code is open and verifiable in this repository and contains no malicious code.
+
+### How to bypass/resolve the warning on Windows:
+1. **Windows SmartScreen ("Windows protected your PC"):** Click **"More info"** and then click **"Run anyway"**.
+2. **Windows Security (Windows Defender):**
+   * Open **Windows Security** -> **Virus & threat protection**.
+   * Click **Manage settings** (under *Virus & threat protection settings*).
+   * Scroll down to **Exclusions** -> **Add or remove exclusions** -> **Add an exclusion** -> **Folder**, and select the *OpenSimWheel Hub* folder.
+3. **Third-party Antivirus (Avast, AVG, Bitdefender, Kaspersky, etc.):** Open your antivirus **Quarantine**, restore the executable, and add it to your exceptions/whitelist.
