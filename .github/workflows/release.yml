@@ -85,7 +85,7 @@ jobs:
       - name: Compile Windows MSVC
         shell: pwsh
         run: |
-          cmake -B build-win -G "Visual Studio 17 2022" -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" -DBUILD_GUI=ON
+          cmake -B build-win -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" -DBUILD_GUI=ON
           cmake --build build-win --config Release -j
 
       - name: Package Windows ZIP
