@@ -1,3 +1,12 @@
+#ifdef _WIN32
+#ifndef popen
+#define popen _popen
+#endif
+#ifndef pclose
+#define pclose _pclose
+#endif
+#endif
+
 #include "led_calibration_api.hpp"
 #include <csignal>
 #include "adapters/multi_port_udp_source.hpp"
