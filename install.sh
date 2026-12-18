@@ -151,11 +151,11 @@ ICON_PNG_DIR="${HOME}/.local/share/icons/hicolor/256x256/apps"
 ICON_SVG_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
 mkdir -p "${ICON_PNG_DIR}" "${ICON_SVG_DIR}"
 
-cp -f "${INSTALL_DIR}/web/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-hub.png"
+cp -f "${INSTALL_DIR}/assets/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-hub.png"
 if [ -f "${INSTALL_DIR}/assets/osw_ffb_icon.svg" ]; then
     cp -f "${INSTALL_DIR}/assets/osw_ffb_icon.svg" "${ICON_SVG_DIR}/opensimwheel-ffb.svg"
     else
-    cp -f "${INSTALL_DIR}/web/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-ffb.png"
+    cp -f "${INSTALL_DIR}/assets/opensimwheel_hub_icon.png" "${ICON_PNG_DIR}/opensimwheel-ffb.png"
     fi
 gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" 2>/dev/null || true
 
@@ -176,7 +176,7 @@ cat << DESKTOP > "${DESKTOP_DIR}/opensimwheel-hub.desktop"
 [Desktop Entry]
 Type=Application
 Name=OpenSimWheel Pit-Wall Hub
-StartupWMClass=opensimwheel-hub
+StartupWMClass=osw_hub_gui
 Comment=Router telemetrico C++20 per volanti USB HID e Dashboard Web
 Exec=${INSTALL_DIR}/launch_gui.sh
 Icon=opensimwheel-hub
@@ -263,23 +263,30 @@ WRAPSTUDIO
 chmod +x "${INSTALL_DIR}/launch_dash_studio.sh"
 
 # 2. Copia icone PNG anche per Console Hub e Dash Studio in Hicolor
-[ -f "${INSTALL_DIR}/web/opensimwheel_console_icon.png" ] && cp -f "${INSTALL_DIR}/web/opensimwheel_console_icon.png" "${ICON_PNG_DIR}/opensimwheel-console.png"
-[ -f "${INSTALL_DIR}/web/dash_studio_icon.png" ] && cp -f "${INSTALL_DIR}/web/dash_studio_icon.png" "${ICON_PNG_DIR}/opensimwheel-dash-studio.png"
+[ -f "${INSTALL_DIR}/assets/opensimwheel_console_icon.png" ] && cp -f "${INSTALL_DIR}/assets/opensimwheel_console_icon.png" "${ICON_PNG_DIR}/opensimwheel-console.png"
+[ -f "${INSTALL_DIR}/assets/dash_studio_icon.png" ] && cp -f "${INSTALL_DIR}/assets/dash_studio_icon.png" "${ICON_PNG_DIR}/opensimwheel-dash-studio.png"
 gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" 2>/dev/null || true
 
 # 3. Crea .desktop dedicati per Console Hub e Dash Studio nel menu Giochi
-SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -f "${SRC_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage" ]; then
-    cp -f "${SRC_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage" "${INSTALL_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage"
-    chmod +x "${INSTALL_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage"
+rm -f "${INSTALL_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage"
+ln -sf "${INSTALL_DIR}/osw_hub_gui" "${INSTALL_DIR}/osw_console_gui"
+cat << WRAPCON > "${INSTALL_DIR}/launch_console.sh"
+#!/usr/bin/env bash
+cd "${INSTALL_DIR}"
+if [ -d "${INSTALL_DIR}/lib" ]; then
+    export LD_LIBRARY_PATH="${INSTALL_DIR}/lib:\${LD_LIBRARY_PATH:-}"
 fi
+exec "${INSTALL_DIR}/osw_console_gui" --console "\$@"
+WRAPCON
+chmod +x "${INSTALL_DIR}/launch_console.sh"
+ln -sf "${INSTALL_DIR}/launch_console.sh" "${BIN_DIR}/osw_console_gui"
 cat << DESKTOPCON > "${DESKTOP_DIR}/opensimwheel-console.desktop"
 [Desktop Entry]
 Type=Application
 Name=OpenSimWheel Console Hub
-StartupWMClass=opensimwheel-hub
+StartupWMClass=osw_console_gui
 Comment=Telemetria PS4/PS5 (GT7), Xbox (Forza) e F1 Console
-Exec=${INSTALL_DIR}/OpenSimWheel-Console-Hub-BETA-Linux-x86_64.AppImage
+Exec=${INSTALL_DIR}/launch_console.sh
 Icon=opensimwheel-console
 Terminal=false
 Categories=Game;

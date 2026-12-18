@@ -366,7 +366,7 @@ int main(int argc, char** argv) {
     std::signal(SIGPIPE, SIG_IGN);
     std::signal(SIGHUP, SIG_IGN);
 #endif
-    bool console_mode = false;
+    bool console_mode = (argc > 0 && std::string_view(argv[0]).find("console") != std::string_view::npos);
     for (int i = 1; i < argc; ++i) {
         if (std::string_view(argv[i]) == "--console") console_mode = true;
     }
@@ -556,21 +556,18 @@ int main(int argc, char** argv) {
         ImGui::SetNextWindowSize(vp->WorkSize);
         if (!hub_active) {
             ImGui::Begin("##MainLauncher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar);
-            draw_racing_banner(txt.app_title, txt.app_subtitle, 0.0f, fonts.bold);
-
-            const float footer_h = 54.0f;
-            ImGui::BeginChild("##LauncherScroll", ImVec2(0, -footer_h), false);
-
-            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.13f, 0.21f, 1.00f));
-            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 42.0f), true);
-            ImGui::TextWrapped("%s", txt.notice_box.data());
-            ImGui::EndChild();
-            ImGui::PopStyleColor();
-
+            if (console_mode) {
+                draw_racing_banner("OpenSimWheel Console Hub", "TELEMETRIA CONSOLE PS4/PS5 (GT7), XBOX (FORZA) & F1 UDP", 0.0f, fonts.bold);
+                ImGui::TextWrapped("Collega PS4/PS5 o Xbox sulla stessa rete Wi-Fi/LAN. Per Gran Turismo 7 inserisci l'IP della PlayStation nel campo IP Console/Display.");
+            } else {
+                draw_racing_banner(txt.app_title, txt.app_subtitle, 0.0f, fonts.bold);
+                ImGui::TextWrapped("%s", txt.notice_box.data());
+            }
+            ImGui::Spacing();
+            ImGui::Separator();
             ImGui::Spacing();
 
-            // CARD 1: Rete e Configurazione
-            ImGui::BeginChild("##ConfigCard", ImVec2(-1, 322.0f), true);
+            // SEZIONE 1: Rete e Configurazione (senza riquadri BeginChild)
             draw_section_header("RETE, SIMULATORE & OUTPUT");
 
             const float label_col_w = std::clamp(ImGui::GetContentRegionAvail().x * 0.34f, 210.0f, 310.0f);
@@ -677,12 +674,40 @@ int main(int argc, char** argv) {
 
                 ImGui::EndTable();
             }
-            ImGui::EndChild();
 
             ImGui::Spacing();
+            ImGui::Spacing();
 
-            // CARD 2: Moduli e Strumenti Proton
-            ImGui::BeginChild("##ToolsCard", ImVec2(-1, 158.0f), true);
+            if (console_mode) {
+                draw_section_header("SELEZIONE RAPIDA CONSOLE & DASH STUDIO", ImVec4(0.55f, 0.65f, 1.0f, 1.0f));
+                const float cbtn_w = (ImGui::GetContentRegionAvail().x - 30.0f) * 0.25f;
+                const char* c_names[4] = {"Auto-Sniffer", "PS4/PS5 GT7", "Xbox Forza", "F1 Console"};
+                for (int ci = 0; ci < 4; ++ci) {
+                    if (ci > 0) ImGui::SameLine();
+                    const bool active_c = (idx_sim == ci);
+                    ImGui::PushStyleColor(ImGuiCol_Button, active_c ? ImVec4(0.24f, 0.48f, 0.88f, 1.0f) : ImVec4(0.12f, 0.17f, 0.25f, 1.0f));
+                    if (ImGui::Button(c_names[ci], ImVec2(cbtn_w, 32.0f))) idx_sim = ci;
+                    ImGui::PopStyleColor();
+                }
+                ImGui::Spacing();
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.08f, 0.46f, 0.54f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.12f, 0.58f, 0.68f, 1.0f));
+                if (ImGui::Button("Dash Studio Console (Editor Widget Live)", ImVec2(-1, 34.0f))) {
+                    if (!worker_running.load()) start_hub();
+                    open_url_in_browser("http://127.0.0.1:" + std::to_string(shared.settings.http_port) + "/studio");
+                }
+                ImGui::PopStyleColor(2);
+                ImGui::Spacing();
+                bool auto_start_ui = ini.get_bool("UI", "auto_start_hub", false);
+                if (ImGui::Checkbox("Avvio automatico telemetria Console all'apertura", &auto_start_ui)) {
+                    ini.set_bool("UI", "auto_start_hub", auto_start_ui);
+                    (void)ini.save(config_path);
+                }
+                const float footer_h = 54.0f;
+                const float avail_y = ImGui::GetContentRegionAvail().y;
+                if (avail_y > footer_h) ImGui::Dummy(ImVec2(0.0f, avail_y - footer_h));
+            } else {
+            // SEZIONE 2: Moduli e Strumenti Proton (senza riquadri BeginChild)
             draw_section_header("STRUMENTI & MODULI SUITE", ImVec4(0.35f, 0.85f, 0.65f, 1.0f));
 
             const char* shm_btn_lbl =
@@ -715,6 +740,7 @@ int main(int argc, char** argv) {
             }
             ImGui::PopStyleColor(2);
 
+            ImGui::Spacing();
             bool auto_start_ui = ini.get_bool("UI", "auto_start_hub", false);
             const char* auto_lbl =
                 (cur_lang == telemetry::ui::Language::EN) ? "Auto-start telemetry & Proton bridges on launch" :
@@ -726,8 +752,14 @@ int main(int argc, char** argv) {
                 ini.set_bool("UI", "auto_start_hub", auto_start_ui);
                 (void)ini.save(config_path);
             }
-            ImGui::EndChild();
-            ImGui::EndChild(); // Fine ##LauncherScroll
+
+            // Ancora il footer al fondo senza bisogno di BeginChild
+            const float footer_h = 54.0f;
+            const float avail_y = ImGui::GetContentRegionAvail().y;
+            if (avail_y > footer_h) {
+                ImGui::Dummy(ImVec2(0.0f, avail_y - footer_h));
+            }
+            } // fine else !console_mode
 
             if (show_shm_modal && !ImGui::IsPopupOpen("Steam Proton Bridge (/dev/shm)##ShmProtonCfgModal")) {
                 ImGui::OpenPopup("Steam Proton Bridge (/dev/shm)##ShmProtonCfgModal");
@@ -925,10 +957,7 @@ int main(int argc, char** argv) {
             ImGui::Begin("##StatusDash", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar);
             draw_racing_banner(txt.status_active_title, sim_name, rpm_ratio, fonts.bold);
 
-            const float dash_footer_h = 54.0f;
-            ImGui::BeginChild("##DashScrollArea", ImVec2(0, -dash_footer_h), false);
 
-            ImGui::BeginChild("##MetricsCard", ImVec2(-1, 92.0f), true, ImGuiWindowFlags_NoScrollbar);
             if (ImGui::BeginTable("##LiveMetrics", 3, ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_BordersInnerV)) {
                 auto centered_cell = [&](const char* lbl, const char* val, ImVec4 col) {
                     ImGui::TableNextColumn();
@@ -957,8 +986,7 @@ int main(int argc, char** argv) {
                 centered_cell("SPEED", spd_buf, ImVec4(0.30f, 0.88f, 0.48f, 1.0f));
                 ImGui::EndTable();
             }
-            ImGui::EndChild();
-
+            ImGui::Spacing();
             const float ers_frac = std::clamp(frame.ers_pct / 100.0f, 0.0f, 1.0f);
             const ImVec4 ers_col = frame.ers_active ? ImVec4(0.95f, 0.45f, 0.08f, 1.0f) : ImVec4(0.22f, 0.74f, 0.97f, 1.0f);
             char ers_txt[64]{};
@@ -967,7 +995,9 @@ int main(int argc, char** argv) {
             ImGui::ProgressBar(ers_frac, ImVec2(-1, 22.0f), ers_txt);
             ImGui::PopStyleColor();
 
-            ImGui::BeginChild("##LapAndHudBar", ImVec2(-1, 78.0f), true, ImGuiWindowFlags_NoScrollbar);
+            ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::Spacing();
             ImVec4 delta_col = (live_delta <= 0.0) ? ImVec4(0.30f, 0.92f, 0.50f, 1.0f) : ImVec4(0.95f, 0.35f, 0.35f, 1.0f);
             ImGui::TextColored(delta_col, "Delta Live: %+.2fs", live_delta);
             ImGui::SameLine();
@@ -996,11 +1026,12 @@ int main(int argc, char** argv) {
                 ImGui::SameLine();
                 ImGui::TextColored(ImVec4(0.30f, 0.90f, 0.48f, 1.0f), "%s", lap_export_msg.c_str());
             }
-            ImGui::EndChild();
+            ImGui::Spacing();
+            ImGui::Separator();
             ImGui::Spacing();
             const char* active_dash_file = (console_mode && selected_dash == 0) ? "livedash_console_gt3.html" : dash_files[static_cast<std::size_t>(selected_dash)];
             const std::string full_net_url = "http://" + best_ip + ":" + std::to_string(shared.settings.http_port) + "/" + active_dash_file;
-            ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, show_qr_panel ? 275.0f : 122.0f), true, ImGuiWindowFlags_NoScrollbar);
+
 
             ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "LIVE DASH (iPad / Phone / 2nd Monitor)");
             const float demo_btn_w = 185.0f;
@@ -1077,9 +1108,9 @@ int main(int argc, char** argv) {
                     ImGui::EndGroup();
                 }
             }
-            ImGui::EndChild();
             ImGui::Spacing();
-            ImGui::BeginChild("LedCalibrationBox", ImVec2(-1, 148.0f), true, ImGuiWindowFlags_NoScrollbar);
+            ImGui::Separator();
+            ImGui::Spacing();
             {
                 int ui_start = 40, ui_shift = 94, ui_pmr_off = 0;
                 bool ui_lock = false;
@@ -1159,9 +1190,9 @@ int main(int argc, char** argv) {
                     save_led_calibration_file(ui_start, ui_shift, ui_pmr_off, ui_lock);
                 }
             }
-            ImGui::EndChild();
-
-            ImGui::EndChild(); // Fine ##DashScrollArea
+            const float dash_footer_h = 54.0f;
+            const float avail_y2 = ImGui::GetContentRegionAvail().y;
+            if (avail_y2 > dash_footer_h) ImGui::Dummy(ImVec2(0.0f, avail_y2 - dash_footer_h));
 
             ImGui::Separator();
             const float exit_w = (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;

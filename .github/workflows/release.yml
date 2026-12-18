@@ -65,7 +65,7 @@ jobs:
             --executable AppDir/usr/bin/osw_ffb_gui \
             --executable AppDir/usr/bin/osw_bridge \
             --desktop-file /tmp/opensimwheel.desktop \
-            --icon-file web/opensimwheel_hub_icon.png
+            --icon-file assets/opensimwheel_hub_icon.png
 
           rm -f AppDir/AppRun
           cat << 'APPRUN' > AppDir/AppRun
@@ -84,6 +84,10 @@ case "$1" in
     shift
     exec "${HERE}/usr/bin/osw_bridge" "$@"
     ;;
+  --console)
+    shift
+    exec "${HERE}/usr/bin/osw_hub_gui" --console "$@"
+    ;;
   *)
     exec "${HERE}/usr/bin/osw_hub_gui" "$@"
     ;;
@@ -93,9 +97,34 @@ APPRUN
 
           ./appimagetool-x86_64.AppImage AppDir "OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage"
 
+          # Crea AppImage dedicata OpenSimWheel Console Hub aggiornata alla release corrente
+          rm -rf AppDirConsole
+          cp -a AppDir AppDirConsole
+          rm -f AppDirConsole/opensimwheel.desktop AppDirConsole/opensimwheel_hub_icon.png AppDirConsole/.DirIcon
+          printf '[Desktop Entry]
+Type=Application
+Name=OpenSimWheel Console Hub
+Exec=osw_hub_gui --console
+Icon=opensimwheel_console_icon
+Categories=Game;Utility;
+' > AppDirConsole/opensimwheel-console.desktop
+          cp -f assets/opensimwheel_console_icon.png AppDirConsole/opensimwheel_console_icon.png
+          ln -sf opensimwheel_console_icon.png AppDirConsole/.DirIcon
+          cat << 'APPRUNCON' > AppDirConsole/AppRun
+#!/bin/bash
+HERE="$(dirname "$(readlink -f "${0}")")"
+export LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"
+export PATH="${HERE}/usr/bin:${PATH}"
+cd "${HERE}/usr/share/opensimwheel" || exit 1
+exec "${HERE}/usr/bin/osw_hub_gui" --console "$@"
+APPRUNCON
+          chmod +x AppDirConsole/AppRun
+          ./appimagetool-x86_64.AppImage AppDirConsole "OpenSimWheel-Console-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage"
+
       - name: Aggiungi .run e .AppImage alla Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.run
             OpenSimWheel-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage
+            OpenSimWheel-Console-Hub-${{ github.ref_name }}-Linux-x86_64.AppImage
