@@ -79,7 +79,7 @@ Compatibile con / Compatible with **Ubuntu, Debian, Fedora, Arch, openSUSE, Stea
 
 ## Moduli Integrati nella OpenSimWheel Suite v1.9.1
 - **Pit-Wall Telemetry Hub (`osw_hub_gui`):** Auto-Sniffer 100Hz per 7 simulatori PC (ACC, AC, LMU, rF2, ACE, RRRE, PMR) + ponte `/dev/shm` Proton + sblocco temporaneo Kernel (`ptrace_scope`) in RAM.
-- **Console Telemetry Hub Dedicato (`osw_console_gui` / `OpenSimWheel-Console-Hub-v1.9.1-Linux-x86_64.AppImage`):** Interfaccia dedicata e decifratura nativa **Salsa20** per Decifratura nativa **Salsa20** per **Gran Turismo 7 (PS4/PS5 UDP 33739)**, **Forza Motorsport / Horizon (Xbox UDP 5300)** e **F1 23/24/25 Console (UDP 20778)**.
+- **Console Telemetry Hub Dedicato (`osw_console_gui` / `OpenSimWheel-Console-Hub-v1.9.1-Linux-x86_64.AppImage`):** Interfaccia dedicata e decifratura nativa **Salsa20** per **Gran Turismo 7 (PS4/PS5 UDP 33739)**, **Forza Motorsport / Horizon (Xbox UDP 5300)** e **F1 23/24/25 Console (UDP 20778)**.
 - **FFB Control HUB (`osw_ffb_gui`):** Regolazione in tempo reale di Gain, Damper, Friction, Inertia, Spring, Angolo di sterzo e Calibrazione Centro hardware Direct Drive su Linux PIDFF.
 - **Dash Studio (`/studio`) & Web LiveDash (`porta 8080`):** Editor visuale drag-and-drop con 42 widget, QR Code nativo C++20 e supporto volanti USB HID (PXN VD10/GT ONE, Logitech, Fanatec, Moza, Simagic).
 
