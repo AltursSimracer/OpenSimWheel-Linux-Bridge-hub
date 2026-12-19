@@ -1,4 +1,0 @@
-eeba2cb89b8e0baf73693e9381734a99e468890655ad1679c16a1c3c2091bb08  opensimwheel-hub-2.0.0-Linux.rpm
-817498d63e2f493359c8714b01e4c12debfdff175d4c12dfb7d4be400ea71fea  opensimwheel-hub-2.0.0-Linux.deb
-a13a888260f91d3d812b2082d8991f31474782e7df96ee1b0fc465a02368c255  OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz
-56abfa531d6942588b97040b8d97ae985d88e7832fa157a4cfc426dec157894e  OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi

@@ -1,3 +1,4 @@
+<!-- Copyright (C) 2026 Alex (OpenSimWheel) | SPDX-License-Identifier: GPL-3.0-or-later -->
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -53,8 +54,8 @@
   .hyb-lbl{font-size:10px;font-weight:800;color:#aaa;margin-bottom:2px}
   .drs-badge{width:100%;height:100%;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;background:#222;color:#666}
   .drs-badge.avail{background:var(--yellow);color:#000}.drs-badge.open{background:var(--green);color:#000}
-  .ers-val{font-size:22px;font-weight:900;color:var(--cyan);line-height:1}.ers-bar-bg{width:90%;height:6px;background:#222;border-radius:3px;margin-top:4px;overflow:hidden}.ers-bar-fill{width:84%;height:100%;background:var(--cyan)}
-  .kers-val{font-size:22px;font-weight:900;color:var(--magenta);line-height:1}
+  .ers-val{font-size:22px;font-weight:900;color:var(--cyan);line-height:1}.ers-bar-bg{width:90%;height:6px;background:#222;border-radius:3px;margin-top:4px;overflow:hidden}.ers-bar-fill{width:0%;height:100%;background:var(--cyan);transition:width .08s}
+  .kers-val{font-size:15px;font-weight:900;color:var(--magenta);line-height:1}
   .fuel-box{grid-column:3/4;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;align-items:center;padding-top:10px}
   .fuel-val{font-size:34px;font-weight:800;line-height:1}.fuel-lbl{font-size:10px;color:#999;font-weight:700;margin-top:4px}
 </style>
@@ -73,13 +74,13 @@
     </div>
     <div class="box tires-box"><div class="box-title">TIRES</div>
       <div class="tire-row">
-        <div class="tire-cell"><div id="fl-p" class="tire-press">27.6</div><div class="tire-details"><span id="fl-t">82°</span><div id="fl-bar" class="tire-bar"></div><span id="fl-b">623°</span></div></div>
-        <div class="tire-cell"><div id="fr-p" class="tire-press">27.8</div><div class="tire-details"><span id="fr-b">648°</span><div id="fr-bar" class="tire-bar"></div><span id="fr-t">91°</span></div></div>
+        <div class="tire-cell"><div id="fl-p" class="tire-press">0.0</div><div class="tire-details"><span id="fl-t">--°</span><div id="fl-bar" class="tire-bar"></div><span id="fl-b">--°</span></div></div>
+        <div class="tire-cell"><div id="fr-p" class="tire-press">0.0</div><div class="tire-details"><span id="fr-b">--°</span><div id="fr-bar" class="tire-bar"></div><span id="fr-t">--°</span></div></div>
       </div>
-      <div id="compound" class="compound-badge">DRY 2</div>
+      <div id="compound" class="compound-badge">DRY</div>
       <div class="tire-row">
-        <div class="tire-cell"><div id="rl-p" class="tire-press">27.7</div><div class="tire-details"><span id="rl-t">85°</span><div id="rl-bar" class="tire-bar"></div><span id="rl-b">634°</span></div></div>
-        <div class="tire-cell"><div id="rr-p" class="tire-press">27.9</div><div class="tire-details"><span id="rr-b">701°</span><div id="rr-bar" class="tire-bar"></div><span id="rr-t">92°</span></div></div>
+        <div class="tire-cell"><div id="rl-p" class="tire-press">0.0</div><div class="tire-details"><span id="rl-t">--°</span><div id="rl-bar" class="tire-bar"></div><span id="rl-b">--°</span></div></div>
+        <div class="tire-cell"><div id="rr-p" class="tire-press">0.0</div><div class="tire-details"><span id="rr-b">--°</span><div id="rr-bar" class="tire-bar"></div><span id="rr-t">--°</span></div></div>
       </div>
     </div>
   </div>
@@ -108,20 +109,20 @@
     </div>
   </div>
   <div class="bottom-left">
-    <div class="elec-box e-tc"><span>TC</span><div id="tc">2</div></div>
-    <div class="elec-box e-abs"><span>ABS</span><div id="abs">3</div></div>
-    <div class="elec-box e-bb"><span>BB</span><div id="bb">62.2</div></div>
+    <div class="elec-box e-tc"><span>TC</span><div id="tc">0</div></div>
+    <div class="elec-box e-abs"><span>ABS</span><div id="abs">0</div></div>
+    <div class="elec-box e-bb"><span>BB</span><div id="bb">56.5</div></div>
     <div class="elec-box e-map"><span>MAP</span><div id="map">1</div></div>
   </div>
   <div class="box hybrid-box"><div class="box-title">DRS / ERS / KERS</div>
-    <div class="hyb-item"><div id="drs-state" class="drs-badge open">DRS</div></div>
-    <div class="hyb-item"><div class="hyb-lbl">ERS</div><div id="ers-pct" class="ers-val">84%</div><div class="ers-bar-bg"><div id="ers-fill" class="ers-bar-fill"></div></div></div>
-    <div class="hyb-item"><div class="hyb-lbl">KERS</div><div id="kers-val" class="kers-val">3</div></div>
+    <div class="hyb-item"><div id="drs-state" class="drs-badge">DRS</div></div>
+    <div class="hyb-item"><div class="hyb-lbl">ERS</div><div id="ers-pct" class="ers-val">--</div><div class="ers-bar-bg"><div id="ers-fill" class="ers-bar-fill"></div></div></div>
+    <div class="hyb-item"><div class="hyb-lbl">KERS</div><div id="kers-val" class="kers-val">OFF</div></div>
   </div>
   <div class="box fuel-box"><div class="box-title">FUEL &amp; PIT</div>
-    <div><div id="fuel-l" class="fuel-val">46.0</div><div class="fuel-lbl">LITRES</div></div>
-    <div><div id="fuel-laps" class="fuel-val">18.4</div><div class="fuel-lbl">LAPS REM</div></div>
-    <div><div id="fuel-per-lap" class="fuel-val">2.50</div><div class="fuel-lbl">L / LAP</div></div>
+    <div><div id="fuel-l" class="fuel-val">0.0</div><div class="fuel-lbl">LITRES</div></div>
+    <div><div id="fuel-laps" class="fuel-val">0.0</div><div class="fuel-lbl">LAPS REM</div></div>
+    <div><div id="fuel-per-lap" class="fuel-val">0.00</div><div class="fuel-lbl">L / LAP</div></div>
     <div style="grid-column:1/4;display:flex;justify-content:space-around;border-top:1px solid #222;padding-top:4px;margin-top:2px;font-size:11px;font-weight:800;">
       <span onclick="cycleStintLapsHyb()" style="cursor:pointer;">PIT FUEL (<b id="hybStintLbl">10</b>L): <b id="hybPitFuel" style="color:#4ade80;">--</b></span>
       <span onclick="togglePitTyresHyb()" style="cursor:pointer;">PIT TYRES: <b id="hybPitTyres" style="color:#4ade80;">OK</b></span>
@@ -140,8 +141,12 @@
   const DELTA_MODES=[{key:"vs_session_best",label:"VS SESSION BEST",index:"1/3"},{key:"vs_last_lap",label:"VS LAST LAP",index:"2/3"},{key:"vs_external_ref",label:"VS EXTERNAL REF",index:"3/3"}];
   const REASON_LABELS={"LAP_1_RECORDING_REF":"GIRO 1 (REG. REF)","PIT_LANE_ACTIVE":"PIT LANE","CURRENT_LAP_INVALID":"GIRO INVALIDATO","PREV_LAP_INVALID":"PREC. INVALIDO","PREV_LAP_WAS_PIT":"USCITA BOX","NO_EXTERNAL_REF_LOADED":"NESSUN REF CARICATO","WAITING_FOR_VALID_LAP":"ATTESA GIRO VALIDO","DISTANCE_OUT_OF_RANGE":"FUORI TRACCIATO"};
   let currentModeIdx=0,lastPayload=null;
-  function cycleDeltaMode(){currentModeIdx=(currentModeIdx+1)%DELTA_MODES.length;if(lastPayload)renderDelta(lastPayload)}
-  window.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="d")cycleDeltaMode()});
+  window._stintLapsHyb=10;
+  window._forceTyresHyb=false;
+
+  function cycleDeltaMode(){currentModeIdx=(currentModeIdx+1)%DELTA_MODES.length;if(lastPayload)renderDelta(lastPayload);}
+  window.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="d")cycleDeltaMode();});
+
   function formatLapTime(sec){
     if(!sec||sec<=0)return"--:--.---";
     const mins=Math.floor(sec/60);
@@ -151,6 +156,38 @@
   function tyreColor(t){
     if(t<55)return"var(--cyan)";if(t<=98)return"var(--green)";if(t<=110)return"var(--yellow)";return"var(--red)";
   }
+  function brakeColor(b){
+    if(b>=800)return"var(--red)";if(b>=650)return"var(--yellow)";return"#ccc";
+  }
+  function renderPitStrategy(d){
+    if(!d)return;
+    const avgH=Number(d.fuel_per_lap||d.avg_fuel_lap||0);
+    const needH=Math.max(0,(avgH*(window._stintLapsHyb+1))-Number(d.fuel||0));
+    const pfH=document.getElementById("hybPitFuel");
+    if(pfH){
+      pfH.textContent=avgH>0.05?(needH>0.1?`+${needH.toFixed(1)} L`:"OK"):"--";
+      pfH.style.color=needH>0.1?"#fbbf24":"#4ade80";
+    }
+    const wH=(Array.isArray(d.tyre_wear)?d.tyre_wear:[]).filter(v=>typeof v==="number"&&v>0);
+    const minWH=wH.length?Math.min(...wH):100;
+    const needTH=window._forceTyresHyb||(minWH<35);
+    const ptH=document.getElementById("hybPitTyres");
+    if(ptH){
+      ptH.textContent=needTH?`CHANGE (${Math.round(minWH)}%)`:`OK (${Math.round(minWH)}%)`;
+      ptH.style.color=minWH<25?"#ff3b30":(needTH?"#fbbf24":"#4ade80");
+    }
+  }
+  window.cycleStintLapsHyb=function(){
+    const o=[5,10,15,20,25,30];
+    window._stintLapsHyb=o[(o.indexOf(window._stintLapsHyb)+1)%o.length];
+    const l=document.getElementById("hybStintLbl");
+    if(l)l.textContent=window._stintLapsHyb;
+    if(lastPayload)renderPitStrategy(lastPayload);
+  };
+  window.togglePitTyresHyb=function(){
+    window._forceTyresHyb=!window._forceTyresHyb;
+    if(lastPayload)renderPitStrategy(lastPayload);
+  };
   function renderDelta(data){
     if(!data||!data.deltas)return;
     const m=DELTA_MODES[currentModeIdx],d=data.deltas[m.key];
@@ -159,14 +196,21 @@
     lbl.textContent=m.label;
     if(!d||!d.available){
       const r=d?d.reason:"WAITING_FOR_VALID_LAP",warn=(r==="CURRENT_LAP_INVALID"||r==="PIT_LANE_ACTIVE");
-      box.className="delta-box "+(warn?"warning":"neutral");valEl.className="delta-val text-mode";valEl.textContent=REASON_LABELS[r]||r;ref.textContent=m.index;return;
+      box.className="delta-box "+(warn?"warning":"neutral");
+      valEl.className="delta-val text-mode";
+      valEl.textContent=REASON_LABELS[r]||r;
+      ref.textContent=m.index;
+      return;
     }
-    const v=d.value;valEl.className="delta-val";valEl.textContent=(v>0?"+":"")+v.toFixed(3);
+    const v=d.value;
+    valEl.className="delta-val";
+    valEl.textContent=(v>0?"+":"")+v.toFixed(3);
     ref.textContent=d.ref_lap?`L${d.ref_lap} | ${m.index}`:`EXT | ${m.index}`;
     box.className=v<0?"delta-box fast":(v>0?"delta-box slow":"delta-box neutral");
   }
   function updateDashboard(d){
-    lastPayload=d;renderDelta(d);
+    lastPayload=d;
+    renderDelta(d);
     const spL=document.getElementById("spotterL"),spR=document.getElementById("spotterR");
     if(spL)spL.className="spotter-bar spotter-left"+(d.spotter_left===2?" spotter-crit":(d.spotter_left===1?" spotter-warn":""));
     if(spR)spR.className="spotter-bar spotter-right"+(d.spotter_right===2?" spotter-crit":(d.spotter_right===1?" spotter-warn":""));
@@ -190,42 +234,62 @@
     const lapVal=d.lap!==undefined?d.lap:d.lap_current;
     if(lapVal!==undefined)document.getElementById("lap").textContent=String(lapVal).padStart(2,"0");
     if(d.pos!==undefined)document.getElementById("pos").textContent=String(d.pos).padStart(2,"0");
-    window._stintLapsHyb = window._stintLapsHyb || 10;
-    window._forceTyresHyb = window._forceTyresHyb || false;
-    window.cycleStintLapsHyb = window.cycleStintLapsHyb || function(){const o = new Array(5, 10, 15, 20, 25, 30);window._stintLapsHyb=o[(o.indexOf(window._stintLapsHyb)+1)%o.length];const l=document.getElementById("hybStintLbl");if(l)l.textContent=window._stintLapsHyb;};
-    window.togglePitTyresHyb = window.togglePitTyresHyb || function(){window._forceTyresHyb=!window._forceTyresHyb;};
     if(d.fuel!==undefined)document.getElementById("fuel-l").textContent=Number(d.fuel).toFixed(1);
     if(d.fuel_laps!==undefined)document.getElementById("fuel-laps").textContent=Number(d.fuel_laps).toFixed(1);
-    if(d.fuel_per_lap!==undefined)document.getElementById("fuel-per-lap").textContent=Number(d.fuel_per_lap).toFixed(2);
-    const avgH=Number(d.fuel_per_lap||0), needH=Math.max(0,(avgH*(window._stintLapsHyb+1))-Number(d.fuel||0));
-    const pfH=document.getElementById("hybPitFuel");
-    if(pfH){pfH.textContent=avgH>0.05?(needH>0.1?`+${needH.toFixed(1)} L`:"OK"):"--";pfH.style.color=needH>0.1?"#fbbf24":"#4ade80";}
-    const wH=(Array.isArray(d.tyre_wear)?d.tyre_wear:[]).filter(v=>typeof v==="number"&&v>0);
-    const minWH=wH.length?Math.min(...wH):100, needTH=window._forceTyresHyb||(minWH<35);
-    const ptH=document.getElementById("hybPitTyres");
-    if(ptH){ptH.textContent=needTH?`CHANGE (${Math.round(minWH)}%)`:`OK (${Math.round(minWH)}%)`;ptH.style.color=minWH<25?"#ff3b30":(needTH?"#fbbf24":"#4ade80");}
+    const fpl=Number(d.fuel_per_lap||d.avg_fuel_lap||0);
+    document.getElementById("fuel-per-lap").textContent=fpl.toFixed(2);
+    renderPitStrategy(d);
+
     if(d.tc!==undefined)document.getElementById("tc").textContent=d.tc;
     if(d.abs!==undefined)document.getElementById("abs").textContent=d.abs;
     if(d.brake_bias!==undefined)document.getElementById("bb").textContent=Number(d.brake_bias).toFixed(1);
     if(d.ers_mode!==undefined)document.getElementById("map").textContent=d.ers_mode;
+
     const drsEl=document.getElementById("drs-state");
     if(drsEl){
       const clsStr=String(d.car_class||"").toUpperCase();
       const noDrs=(d.sim==="ACC")||clsStr.includes("GT3")||((d.drs_avail||0)<=0&&!(d.drs>0));
       if(noDrs){drsEl.textContent="GT3 MAP "+(d.ers_mode??1);drsEl.className="drs-badge";}
       else if(d.drs){drsEl.textContent="DRS ON";drsEl.className="drs-badge open";}
+      else if(d.drs_avail){drsEl.textContent="DRS AVAIL";drsEl.className="drs-badge avail";}
       else{drsEl.textContent="DRS OFF";drsEl.className="drs-badge";}
     }
-    if(d.battery_pct!==undefined){
-      const bp=Math.round(d.battery_pct);
-      document.getElementById("ers-pct").textContent=bp+"%";
-      document.getElementById("ers-fill").style.width=Math.min(100,Math.max(0,bp))+"%";
+    const ersPctEl=document.getElementById("ers-pct");
+    const ersFillEl=document.getElementById("ers-fill");
+    const kersEl=document.getElementById("kers-val");
+    if(d.battery_pct!==undefined && Number(d.battery_pct)>=0){
+      const bp=Math.min(100,Math.max(0,Math.round(Number(d.battery_pct))));
+      if(ersPctEl)ersPctEl.textContent=bp+"%";
+      if(ersFillEl)ersFillEl.style.width=bp+"%";
+      if(kersEl){
+        if(d.ers_active>0){kersEl.textContent="DEPLOY";kersEl.style.color="var(--green)";}
+        else if(d.ers_charging>0){kersEl.textContent="REGEN";kersEl.style.color="var(--cyan)";}
+        else{kersEl.textContent="READY";kersEl.style.color="var(--magenta)";}
+      }
+    }else{
+      if(ersPctEl)ersPctEl.textContent="--";
+      if(ersFillEl)ersFillEl.style.width="0%";
+      if(kersEl){kersEl.textContent="N/A";kersEl.style.color="#666";}
     }
     if(d.air_temp!==undefined)document.getElementById("t-air").textContent=Math.round(d.air_temp)+"°";
     if(d.track_temp!==undefined)document.getElementById("t-track").textContent=Math.round(d.track_temp)+"°";
     ["fl","fr","rl","rr"].forEach((w,i)=>{
       const t=d["tyre_"+w];
-      if(t!==undefined){document.getElementById(w+"-t").textContent=Math.round(t)+"°";document.getElementById(w+"-bar").style.background=tyreColor(t);}
+      if(t!==undefined){
+        document.getElementById(w+"-t").textContent=Math.round(t)+"°";
+        document.getElementById(w+"-bar").style.background=tyreColor(t);
+      }
+      const b=d["brake_"+w];
+      const bEl=document.getElementById(w+"-b");
+      if(bEl){
+        if(b!==undefined && Number(b)>5){
+          bEl.textContent=Math.round(Number(b))+"°";
+          bEl.style.color=brakeColor(Number(b));
+        }else{
+          bEl.textContent="--°";
+          bEl.style.color="#888";
+        }
+      }
       if(d.tyre_press&&d.tyre_press[i]!==undefined)document.getElementById(w+"-p").textContent=Number(d.tyre_press[i]).toFixed(1);
     });
     const now=new Date();
@@ -233,11 +297,15 @@
   }
   async function update(){
     const pill=document.getElementById("net-pill");
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),800);
+    let nextDelay=400;
     try{
-      const r=await fetch("/api/telemetry",{cache:"no-store"});
+      const r=await fetch("/api/telemetry",{cache:"no-store",signal:ctrl.signal});
       if(r.ok){
         const j=await r.json();
         updateDashboard(j);
+        nextDelay=j.connected?25:150;
         if(pill){
           pill.textContent=j.connected?"LIVE":"BRIDGE OK (ATTESA GIOCO)";
           pill.style.background=j.connected?"#0d3318":"#332b0d";
@@ -253,18 +321,9 @@
         pill.style.borderColor="#ff5555";
       }
     }finally{
-      setTimeout(update,25);
+      clearTimeout(timer);
+      setTimeout(update,nextDelay);
     }
   }
   update();
 </script>
-
-<!-- OSW Support Widget (Ko-fi & PayPal) -->
-<div id="osw-support-bar" style="position:fixed;bottom:8px;right:10px;z-index:9999;display:flex;gap:6px;opacity:0.75;transition:opacity .2s;font-family:sans-serif;font-size:11px;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.75'">
-  <a href="https://ko-fi.com/alturs
-/alturs" target="_blank" rel="noopener" style="background:#FF5E5B;color:#fff;text-decoration:none;padding:4px 8px;border-radius:4px;font-weight:bold;box-shadow:0 1px 4px rgba(0,0,0,.4);">&#9749; Ko-fi</a>
-  <a href="https://paypal.me/Alturs329
-/Alturs329" target="_blank" rel="noopener" style="background:#00457C;color:#fff;text-decoration:none;padding:4px 8px;border-radius:4px;font-weight:bold;box-shadow:0 1px 4px rgba(0,0,0,.4);">PayPal</a>
-</div>
-</body>
-</html>
