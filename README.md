@@ -38,3 +38,34 @@ Tradotto interamente in **5 lingue** (`lang/*.ini`) selezionabili dalla barra su
 
 * **GitHub:** https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub
 
+## Multilingual UI (5 Languages)
+Fully translated into **5 languages** (`lang/*.ini`), selectable via the top bar with automatic saving:
+
+* Italiano (`it`)
+* English (`en`)
+* Deutsch (`de`)
+* Español (`es`)
+* Français (`fr`)
+
+## Introduction to v2.0.0
+**OpenSimWheel HUB 2** brings universal telemetry and Direct Drive hardware control to **Linux, SteamOS, and Windows**. Built in **native C++20**, it features a high-performance interface powered by **Dear ImGui + OpenGL** and includes an integrated WebSocket server.
+
+## The 6 Tools in the Suite
+1. **OpenSimWheel HUB 2 (`osw-hub`):** A central hub featuring a 100Hz auto-sniffer (for PC and console UDP), support for Proton/Windows satellites, a router for USB HID LEDs/displays, a Web Live Dash (accessible via port `8080`), and GitHub update notifications.
+2. **Dash Studio (`osw-dash-studio`):** An editor and viewer for telemetry dashboards, designed for use on monitors and tablets.
+3. **Wheel & Pedal Tuner (`osw-wheel-tuner`):** Tools for Direct Drive Force Feedback calibration, auto-centering, soft-lock configuration, and pedal response curves.
+4. **Overlay HUD (`osw-overlay-hud`):** Low-latency, on-track telemetry overlays.
+5. **Timing Tower (`osw-timing-tower`):** A live timing tower displaying sector times and race standings.
+6. **Udev Manager (`osw-udev-manager`):** A utility for managing USB/HID permissions (`/dev/hidraw*`) on Linux systems. ## Quick Installation
+* **Fedora / Nobara / openSUSE (`.rpm`):** `sudo dnf install ./opensimwheel-hub-2.0.0-Linux.rpm` (to remove: `sudo dnf remove opensimwheel-hub`)
+* **Ubuntu / Debian / Mint (`.deb`):** `sudo apt install ./opensimwheel-hub-2.0.0-Linux.deb` (to remove: `sudo apt remove opensimwheel-hub`)
+* **Arch / SteamOS / All other distros (`.tar.gz`):** extract and run `./install.sh` (to remove: `./uninstall.sh`)
+* **Windows 10/11 64-bit (`.msi`):** launch `OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi`
+
+## Support the Project
+* **Ko-fi:** https://ko-fi.com/alturs
+
+* **PayPal:** https://paypal.me/Alturs329
+
+* **GitHub:** https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub
+
