@@ -1,6 +1,17 @@
 # OpenSimWheel HUB 2 (v2.0.0)
 
 <p align="center">
+  <a href="https://github.com"><img src="https://shields.io" alt="Release" /></a>
+  <a href="https://github.com"><img src="https://shields.io" alt="Downloads" /></a>
+  <img src="https://shields.io" alt="C++20" />
+  <img src="https://shields.io" alt="Linux / SteamOS / Windows" />
+  <img src="https://shields.io" alt="License: GPL-3.0" />
+  <a href="https://ko-fi.com"><img src="https://shields.io" alt="Ko-fi" /></a>
+  <a href="https://paypal.me"><img src="https://shields.io" alt="PayPal" /></a>
+</p>
+
+
+<p align="center">
   <img src="web/icons/opensimwheel_hub_banner.png" alt="OpenSimWheel HUB 2 Banner" width="760" />
 </p>
 
