@@ -39,6 +39,16 @@ Tradotto interamente in **5 lingue** (`lang/*.ini`) selezionabili dalla barra su
 
 * **GitHub:** https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub
 
+  <img width="1361" height="854" alt="Schermata_20261219_213306" src="https://github.com/user-attachments/assets/c7f64fbc-d234-455f-a603-3839347dd94a" />
+<img width="1543" height="950" alt="Schermata_20261219_212713" src="https://github.com/user-attachments/assets/6e9679bb-fa8c-4d12-9240-c35736475e5e" />
+<img width="1229" height="559" alt="Schermata_20261219_212545" src="https://github.com/user-attachments/assets/fcf9dac5-1222-4b1c-b2a6-862004ec31f5" />
+<img width="1287" height="752" alt="Schermata_20261219_211409" src="https://github.com/user-attachments/assets/9ee006f5-a091-400d-a073-7453839675a5" />
+<img width="1145" height="826" alt="Schermata_20261219_210252" src="https://github.com/user-attachments/assets/757315aa-89b2-45ac-b4e7-eb827a7ab128" />
+<img width="1262" height="856" alt="Schermata_20261219_210232" src="https://github.com/user-attachments/assets/e9cb78ed-d66d-4336-9d58-08095ed36b62" />
+<img width="1146" height="1034" alt="Schermata_20261219_210209" src="https://github.com/user-attachments/assets/1966aa4e-c5ac-447e-a103-eded28859320" />
+<img width="1259" height="792" alt="Schermata_20261219_210149" src="https://github.com/user-attachments/assets/fe77d939-a413-48f0-b60d-439a42faab71" />
+<img width="1219" height="951" alt="Schermata_20261219_210123" src="https://github.com/user-attachments/assets/29e1e7e1-3b47-4d41-bb14-c4c83ea03d0d" />
+
 ## Multilingual UI (5 Languages)
 Fully translated into **5 languages** (`lang/*.ini`), selectable via the top bar with automatic saving:
 
@@ -70,14 +80,6 @@ Fully translated into **5 languages** (`lang/*.ini`), selectable via the top bar
 
 * **GitHub:** https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub
 
-  <img width="1361" height="854" alt="Schermata_20261219_213306" src="https://github.com/user-attachments/assets/c7f64fbc-d234-455f-a603-3839347dd94a" />
-<img width="1543" height="950" alt="Schermata_20261219_212713" src="https://github.com/user-attachments/assets/6e9679bb-fa8c-4d12-9240-c35736475e5e" />
-<img width="1229" height="559" alt="Schermata_20261219_212545" src="https://github.com/user-attachments/assets/fcf9dac5-1222-4b1c-b2a6-862004ec31f5" />
-<img width="1287" height="752" alt="Schermata_20261219_211409" src="https://github.com/user-attachments/assets/9ee006f5-a091-400d-a073-7453839675a5" />
-<img width="1145" height="826" alt="Schermata_20261219_210252" src="https://github.com/user-attachments/assets/757315aa-89b2-45ac-b4e7-eb827a7ab128" />
-<img width="1262" height="856" alt="Schermata_20261219_210232" src="https://github.com/user-attachments/assets/e9cb78ed-d66d-4336-9d58-08095ed36b62" />
-<img width="1146" height="1034" alt="Schermata_20261219_210209" src="https://github.com/user-attachments/assets/1966aa4e-c5ac-447e-a103-eded28859320" />
-<img width="1259" height="792" alt="Schermata_20261219_210149" src="https://github.com/user-attachments/assets/fe77d939-a413-48f0-b60d-439a42faab71" />
-<img width="1219" height="951" alt="Schermata_20261219_210123" src="https://github.com/user-attachments/assets/29e1e7e1-3b47-4d41-bb14-c4c83ea03d0d" />
+
 
 
