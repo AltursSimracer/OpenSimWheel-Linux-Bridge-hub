@@ -221,6 +221,12 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+    #ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-timing-tower");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-timing-tower");
+#endif
     GLFWwindow* win = glfwCreateWindow(1260, 820, "OpenSimWheel - Live Timing Tower & Lap Analyzer", nullptr, nullptr);
     if (!win) { glfwTerminate(); return 1; }
     osw::theme::center_window(win, 1260, 820);

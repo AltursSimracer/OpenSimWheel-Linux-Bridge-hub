@@ -1,0 +1,10 @@
+build/
+logs/
+sessions/
+imgui.ini
+*.bak
+release/*.rpm
+release/*.deb
+release/*.tar.gz
+release/*.msi
+release/*.zip

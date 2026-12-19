@@ -187,6 +187,12 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+    #ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-udev-manager");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-udev-manager");
+#endif
     GLFWwindow* win = glfwCreateWindow(1140, 780, "OpenSimWheel - udev & hidraw Permission Manager", nullptr, nullptr);
     if (!win) { glfwTerminate(); return 1; }
     osw::theme::center_window(win, 1140, 780);
@@ -239,7 +245,9 @@ int main(int argc, char** argv) {
         ImGui::Spacing();
 
         // LISTA DISPOSITIVI USB RILEVATI
-        ImGui::BeginChild("##UsbListCard", ImVec2(0, 285), true);
+        const float ud_avail_h = ImGui::GetContentRegionAvail().y;
+        const float usb_card_h = std::max(285.0f, ud_avail_h * 0.50f);
+        ImGui::BeginChild("##UsbListCard", ImVec2(0, usb_card_h), true);
         ImGui::TextColored(ImVec4(0.25f, 0.85f, 1.0f, 1.0f), "%s",
             i18n.tr_cstr("ud_devices_sec", "DISPOSITIVI USB RILEVATI (Spunta quelli da sbloccare)"));
         ImGui::Separator();
@@ -266,7 +274,7 @@ int main(int argc, char** argv) {
 
         // ANTEPRIMA FILE REGOLE UDEV
         const std::string rules_text = build_udev_rules_text(devices);
-        ImGui::BeginChild("##RulesPreviewCard", ImVec2(0, 255), true);
+        ImGui::BeginChild("##RulesPreviewCard", ImVec2(0, 0.0f), true);
         ImGui::TextColored(ImVec4(0.98f, 0.80f, 0.15f, 1.0f), "%s",
             i18n.tr_cstr("ud_preview_sec", "ANTEPRIMA /etc/udev/rules.d/99-opensimwheel.rules"));
         ImGui::Separator();

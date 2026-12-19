@@ -170,12 +170,12 @@ endif()
 if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/app.rc.in")
     enable_language(RC)
     set(WIN_APP_META
-        "opensimwheel_hub|OpenSimWheel HUB 2 - Main Control Center|hub.ico"
-        "osw_dash_studio|OpenSimWheel Dash Studio - Telemetry Dashboard Editor|dash_studio.ico"
-        "osw_wheel_tuner|OpenSimWheel Wheel Tuner - FFB & Pedal Calibration|app.ico"
-        "osw_overlay_hud|OpenSimWheel Overlay HUD - In-Game Telemetry Overlay|app.ico"
-        "osw_timing_tower|OpenSimWheel Timing Tower - Live Standings|app.ico"
-        "osw_udev_manager|OpenSimWheel Device Manager - Hardware Utility|app.ico"
+        "opensimwheel_hub|OpenSimWheel HUB 2 - Main Control Center|opensimwheel-hub.ico"
+        "osw_dash_studio|OpenSimWheel Dash Studio - Telemetry Dashboard Editor|opensimwheel-dash-studio.ico"
+        "osw_wheel_tuner|OpenSimWheel Wheel Tuner - FFB & Pedal Calibration|opensimwheel-wheel-tuner.ico"
+        "osw_overlay_hud|OpenSimWheel Overlay HUD - In-Game Telemetry Overlay|opensimwheel-overlay-hud.ico"
+        "osw_timing_tower|OpenSimWheel Timing Tower - Live Standings|opensimwheel-timing-tower.ico"
+        "osw_udev_manager|OpenSimWheel Device Manager - Hardware Utility|opensimwheel-udev-manager.ico"
     )
     foreach(ITEM ${WIN_APP_META})
         string(REPLACE "|" ";" PARTS "${ITEM}")
@@ -192,20 +192,8 @@ if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/app.rc.in")
     endforeach()
 endif()
 
-# 6. Copia automatica di web/, lang/ e configurazioni nella cartella build/
-if(TARGET opensimwheel_hub)
-    add_custom_command(TARGET opensimwheel_hub POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/config.ini" "$<TARGET_FILE_DIR:opensimwheel_hub>/config.ini"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/osw_bridge.ini" "$<TARGET_FILE_DIR:opensimwheel_hub>/osw_bridge.ini"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/web" "$<TARGET_FILE_DIR:opensimwheel_hub>/web"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/lang" "$<TARGET_FILE_DIR:opensimwheel_hub>/lang"
-        COMMENT "Sincronizzazione asset web/, lang/ e .ini in build/"
-    )
-endif()
 # ==============================================================================
-
-# ==============================================================================
-# INSTALLAZIONE & PACKAGING RPM (CPack)
+# INSTALLAZIONE & PACKAGING RPM/DEB (CPack)
 # ==============================================================================
 set(OSW_INSTALL_PREFIX "/opt/opensimwheel-hub")
 
@@ -247,28 +235,28 @@ install(DIRECTORY
     DESTINATION "${OSW_INSTALL_PREFIX}"
 )
 
-# Installa le icone nella directory standard di sistema
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/web/icons/opensimwheel_hub_icon.png"
-    DESTINATION "/usr/share/icons/hicolor/256x256/apps"
-    RENAME "opensimwheel-hub.png"
+# Installa le 6 icone dedicate nella directory standard di sistema
+foreach(ICON_ID
+    opensimwheel-hub
+    opensimwheel-dash-studio
+    opensimwheel-wheel-tuner
+    opensimwheel-overlay-hud
+    opensimwheel-timing-tower
+    opensimwheel-udev-manager
 )
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/web/icons/dash_studio_icon.png"
-    DESTINATION "/usr/share/icons/hicolor/256x256/apps"
-    RENAME "opensimwheel-dash-studio.png"
-)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/web/icons/opensimwheel_icon.png"
-    DESTINATION "/usr/share/icons/hicolor/256x256/apps"
-    RENAME "opensimwheel.png"
-)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/${ICON_ID}.png"
+        DESTINATION "/usr/share/icons/hicolor/256x256/apps"
+    )
+endforeach()
 
-# Crea launcher rapidi in /usr/local/bin e file .desktop dedicati per ogni programma
+# Crea launcher rapidi in /usr/local/bin e file .desktop dedicati (StartupWMClass = ID = Icon)
 set(OSW_APPS
-    "opensimwheel-hub|osw-hub|avvia_hub.sh|opensimwheel_hub|OpenSimWheel HUB 2|Suite centrale per volanti FFB e telemetria|opensimwheel-hub"
-    "opensimwheel-dash-studio|osw-dash-studio|avvia_dash_studio.sh|osw_dash_studio|OpenSimWheel Dash Studio|Editor e visualizzatore dashboard telemetria|opensimwheel-dash-studio"
-    "opensimwheel-wheel-tuner|osw-wheel-tuner|avvia_wheel_tuner.sh|osw_wheel_tuner|OpenSimWheel Wheel Tuner|Configurazione Force Feedback e profili volante|opensimwheel"
-    "opensimwheel-overlay-hud|osw-overlay-hud|avvia_overlay_hud.sh|osw_overlay_hud|OpenSimWheel Overlay HUD|Overlay telemetria in sovrimpressione|opensimwheel"
-    "opensimwheel-timing-tower|osw-timing-tower|avvia_timing_tower.sh|osw_timing_tower|OpenSimWheel Timing Tower|Torre tempi e classifiche live|opensimwheel"
-    "opensimwheel-udev-manager|osw-udev-manager|avvia_udev_manager.sh|osw_udev_manager|OpenSimWheel Udev Manager|Gestore permessi USB e periferiche sim-racing|opensimwheel"
+    "opensimwheel-hub|osw-hub|avvia_hub.sh|OpenSimWheel HUB 2|Suite centrale per volanti FFB e telemetria"
+    "opensimwheel-dash-studio|osw-dash-studio|avvia_dash_studio.sh|OpenSimWheel Dash Studio|Editor e visualizzatore dashboard telemetria"
+    "opensimwheel-wheel-tuner|osw-wheel-tuner|avvia_wheel_tuner.sh|OpenSimWheel Wheel Tuner|Configurazione Force Feedback e profili volante"
+    "opensimwheel-overlay-hud|osw-overlay-hud|avvia_overlay_hud.sh|OpenSimWheel Overlay HUD|Overlay telemetria in sovrimpressione"
+    "opensimwheel-timing-tower|osw-timing-tower|avvia_timing_tower.sh|OpenSimWheel Timing Tower|Torre tempi e classifiche live"
+    "opensimwheel-udev-manager|osw-udev-manager|avvia_udev_manager.sh|OpenSimWheel Udev Manager|Gestore permessi USB e periferiche sim-racing"
 )
 
 foreach(APP_ENTRY ${OSW_APPS})
@@ -276,10 +264,8 @@ foreach(APP_ENTRY ${OSW_APPS})
     list(GET FIELDS 0 ID)
     list(GET FIELDS 1 CMD_NAME)
     list(GET FIELDS 2 SCRIPT_NAME)
-    list(GET FIELDS 3 WM_CLASS)
-    list(GET FIELDS 4 APP_TITLE)
-    list(GET FIELDS 5 APP_COMMENT)
-    list(GET FIELDS 6 ICON_NAME)
+    list(GET FIELDS 3 APP_TITLE)
+    list(GET FIELDS 4 APP_COMMENT)
 
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wrappers/${CMD_NAME}"
         "#!/usr/bin/env bash\ncd \"${OSW_INSTALL_PREFIX}\" && exec \"${OSW_INSTALL_PREFIX}/${SCRIPT_NAME}\" \"$@\"\n"
@@ -289,7 +275,7 @@ foreach(APP_ENTRY ${OSW_APPS})
     )
 
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/desktop/${ID}.desktop"
-        "[Desktop Entry]\nName=${APP_TITLE}\nComment=${APP_COMMENT}\nExec=${OSW_INSTALL_PREFIX}/${SCRIPT_NAME}\nPath=${OSW_INSTALL_PREFIX}\nIcon=${ICON_NAME}\nStartupWMClass=${WM_CLASS}\nTerminal=false\nType=Application\nCategories=Game;Utility;\n"
+        "[Desktop Entry]\nName=${APP_TITLE}\nComment=${APP_COMMENT}\nExec=${OSW_INSTALL_PREFIX}/${SCRIPT_NAME}\nPath=${OSW_INSTALL_PREFIX}\nIcon=${ID}\nStartupWMClass=${ID}\nTerminal=false\nType=Application\nCategories=Game;Utility;\n"
     )
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/desktop/${ID}.desktop"
         DESTINATION "/usr/share/applications"
@@ -301,7 +287,7 @@ set(CPACK_PACKAGING_INSTALL_PREFIX "/")
 set(CPACK_PACKAGE_NAME "opensimwheel-hub")
 set(CPACK_PACKAGE_VERSION "2.0.0")
 set(CPACK_PACKAGE_RELEASE "1")
-set(CPACK_PACKAGE_CONTACT "Alex <alex@opensimwheel.local>")
+set(CPACK_PACKAGE_CONTACT "Alturs <alturs@opensimwheel.local>")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "OpenSimWheel HUB 2 - Suite per volanti FFB e telemetria")
 set(CPACK_RPM_PACKAGE_LICENSE "GPLv3")
 set(CPACK_RPM_PACKAGE_GROUP "Applications/System")
@@ -318,11 +304,7 @@ set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
     "/usr/share/icons/hicolor/256x256/apps"
 )
 
-
-# ==============================================================================
-# CONFIGURAZIONE AGGIUNTIVA PER DEBIAN/UBUNTU (.deb) E ARCHIVIO PORTABILE (.tar.gz)
-# ==============================================================================
-set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Alex <alex@opensimwheel.local>")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Alturs <alturs@opensimwheel.local>")
 set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)

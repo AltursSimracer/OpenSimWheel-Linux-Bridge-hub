@@ -98,6 +98,12 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+    #ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-wheel-tuner");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-wheel-tuner");
+#endif
     GLFWwindow* win = glfwCreateWindow(1140, 840, "OpenSimWheel - Wheel & Pedal Tuner", nullptr, nullptr);
     if (!win) {
         glfwTerminate();
@@ -201,7 +207,9 @@ int main(int argc, char** argv) {
         ImGui::Spacing();
 
         // SEZIONE 1: VOLANTE & FORCE FEEDBACK
-        ImGui::BeginChild("##WheelCard", ImVec2(0, 375), true);
+        const float wt_avail_h = ImGui::GetContentRegionAvail().y;
+        const float wheel_card_h = std::max(375.0f, wt_avail_h * 0.50f);
+        ImGui::BeginChild("##WheelCard", ImVec2(0, wheel_card_h), true);
         ImGui::TextColored(ImVec4(0.25f, 0.85f, 1.0f, 1.0f), "%s",
             i18n.tr_cstr("wt_wheel_sec", "BASE VOLANTE & FORCE FEEDBACK"));
         ImGui::Separator();
@@ -269,7 +277,7 @@ int main(int argc, char** argv) {
         ImGui::Spacing();
 
         // SEZIONE 2: PEDALIERA & CURVE GAMMA
-        ImGui::BeginChild("##PedalsCard", ImVec2(0, 355), true);
+        ImGui::BeginChild("##PedalsCard", ImVec2(0, 0.0f), true);
         ImGui::TextColored(ImVec4(0.25f, 0.95f, 0.55f, 1.0f), "%s (%s)",
             i18n.tr_cstr("wt_pedals_sec", "CALIBRAZIONE PEDALIERA & CURVE"),
             tuner.pedals_name().c_str());

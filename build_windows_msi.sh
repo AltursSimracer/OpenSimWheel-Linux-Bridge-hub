@@ -39,9 +39,7 @@ for dll in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll glfw3.dll; do
 done
 
 cp -v "${PROJECT_DIR}/config.ini" "${PROJECT_DIR}/osw_bridge.ini" "${STAGE_DIR}/"
-cp -v "${PROJECT_DIR}/resources/win/hub.ico" "${STAGE_DIR}/"
-cp -v "${PROJECT_DIR}/resources/win/dash_studio.ico" "${STAGE_DIR}/"
-cp -v "${PROJECT_DIR}/resources/win/app.ico" "${STAGE_DIR}/"
+cp -v "${PROJECT_DIR}/resources/win"/*.ico "${STAGE_DIR}/"
 
 for dir in dashboards overlays resources web lang arduino wheel_profiles; do
     if [[ -d "${PROJECT_DIR}/${dir}" ]]; then

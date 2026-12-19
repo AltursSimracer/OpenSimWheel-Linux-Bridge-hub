@@ -220,6 +220,12 @@ int main(int argc, char** argv) {
         }
     }
 
+    #ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-overlay-hud");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-overlay-hud");
+#endif
     GLFWwindow* win = glfwCreateWindow(scr_w, scr_h, "OpenSimWheel Overlay HUD", nullptr, nullptr);
     if (!win) { glfwTerminate(); return 1; }
     glfwSetWindowPos(win, 0, 0);

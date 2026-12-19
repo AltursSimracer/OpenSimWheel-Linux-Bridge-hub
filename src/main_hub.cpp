@@ -246,6 +246,12 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+    #ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-hub");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-hub");
+#endif
     GLFWwindow* win = glfwCreateWindow(1220, 910, "OpenSimWheel HUB 2 - Pit-Wall Telemetry Router", nullptr, nullptr);
     if (!win) { glfwTerminate(); return 1; }
     osw::theme::center_window(win, 1220, 910);
@@ -418,7 +424,10 @@ int main(int argc, char** argv) {
 
         ImGui::Spacing();
 
-        ImGui::BeginChild("##HubConfigCard", ImVec2(0, 275), true);
+        const float hub_avail_h = ImGui::GetContentRegionAvail().y;
+        const float cfg_card_h = std::max(275.0f, hub_avail_h * 0.45f);
+        const float tools_card_h = std::max(108.0f, hub_avail_h * 0.18f);
+        ImGui::BeginChild("##HubConfigCard", ImVec2(0, cfg_card_h), true);
         const bool locked = engine.is_running();
         if (locked) ImGui::BeginDisabled();
 
@@ -484,7 +493,7 @@ int main(int argc, char** argv) {
 
         ImGui::Spacing();
 
-        ImGui::BeginChild("##HubToolsCard", ImVec2(0, 108), true);
+        ImGui::BeginChild("##HubToolsCard", ImVec2(0, tools_card_h), true);
         ImGui::TextColored(ImVec4(0.25f, 0.85f, 1.0f, 1.0f), "%s",
             i18n.tr_cstr("hub_tools_sec", "TOOLS STANDALONE INDIPENDENTI"));
         ImGui::Separator();

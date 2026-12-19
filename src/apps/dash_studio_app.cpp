@@ -245,6 +245,12 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+    #ifdef GLFW_X11_CLASS_NAME
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-dash-studio");
+#endif
+#ifdef GLFW_WAYLAND_APP_ID
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-dash-studio");
+#endif
     GLFWwindow* win = glfwCreateWindow(1260, 760, "OpenSimWheel - Dash Studio (Standalone)", nullptr, nullptr);
     if (!win) { glfwTerminate(); return 1; }
     osw::theme::center_window(win, 1260, 760);
