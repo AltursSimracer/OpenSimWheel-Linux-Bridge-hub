@@ -1,0 +1,30 @@
+================================================================================
+  OPENSIMWHEEL HUB 2 - VERSIONE 2.0.0
+  Suite Multilingua C++20 per Telemetria, Dash Studio & Force Feedback
+================================================================================
+
+INTERFACCIA MULTILINGUA (5 LINGUE):
+Italiano (it), English (en), Deutsch (de), Espanol (es), Francais (fr).
+
+I 6 TOOLS INTEGRATI NELLA SUITE:
+1. OpenSimWheel HUB 2 (osw-hub)        -> Centro telemetria, bridge & router LED
+2. Dash Studio (osw-dash-studio)       -> Editor e visualizzatore dashboard
+3. Wheel & Pedal Tuner (osw-wheel-tuner) -> Calibrazione FFB Direct Drive & pedali
+4. Overlay HUD (osw-overlay-hud)       -> Telemetria in sovrimpressione in pista
+5. Timing Tower (osw-timing-tower)     -> Torre tempi e classifiche live
+6. Udev Manager (osw-udev-manager)     -> Configurazione permessi USB/HID Linux
+
+INSTALLAZIONE RAPIDA:
+- Fedora / openSUSE (.rpm):  sudo dnf install ./opensimwheel-hub-2.0.0-Linux.rpm
+- Ubuntu / Debian (.deb):    sudo apt install ./opensimwheel-hub-2.0.0-Linux.deb
+- Arch / SteamOS (.tar.gz):  estrai e lancia ./install.sh
+- Windows 10/11 (.msi):      avvia OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi
+
+SUPPORTA IL PROGETTO:
+Ko-fi:  https://ko-fi.com/alturs
+
+PayPal: https://paypal.me/Alturs329
+
+GitHub: https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub
+
+================================================================================

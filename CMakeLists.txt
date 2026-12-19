@@ -1,141 +1,322 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenSimWheelBridge VERSION 1.9.1 LANGUAGES CXX)
+project(OpenSimWheel_HUB_2
+    VERSION 2.0.0
+    DESCRIPTION "OpenSimWheel HUB 2 - Pure C++20 Telemetry Core & Bridges"
+    LANGUAGES CXX
+)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-option(ENABLE_SANITIZERS "Abilita ASan e UBSan su GCC/Clang" OFF)
-option(BUILD_GUI "Compila l'interfaccia grafica Dear ImGui se GLFW e OpenGL sono disponibili" ON)
+# 1. Flag di compilazione C++20 rigorosi
+add_library(osw_compiler_flags INTERFACE)
+target_compile_features(osw_compiler_flags INTERFACE cxx_std_20)
+
+if(MSVC)
+    target_compile_options(osw_compiler_flags INTERFACE /W4 /permissive-)
+else()
+    target_compile_options(osw_compiler_flags INTERFACE
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wshadow
+        -Wnon-virtual-dtor
+        -Wold-style-cast
+        -Wcast-align
+        -Wunused
+        -Woverloaded-virtual
+        -Wconversion
+        -Wsign-conversion
+        -Wno-unused-function
+        -Wno-unused-parameter
+        -Wno-conversion
+        -Wno-sign-conversion
+    )
+    option(OSW_ENABLE_TSAN "Abilita ThreadSanitizer al posto di ASan/UBSan in Debug" OFF)
+    if(OSW_ENABLE_TSAN)
+        target_compile_options(osw_compiler_flags INTERFACE
+            $<$<CONFIG:Debug>:-fsanitize=thread -fno-omit-frame-pointer>
+        )
+        target_link_options(osw_compiler_flags INTERFACE
+            $<$<CONFIG:Debug>:-fsanitize=thread>
+        )
+    else()
+        target_compile_options(osw_compiler_flags INTERFACE
+            $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-omit-frame-pointer>
+        )
+        target_link_options(osw_compiler_flags INTERFACE
+            $<$<CONFIG:Debug>:-fsanitize=address,undefined>
+        )
+    endif()
+endif()
 
 find_package(Threads REQUIRED)
 
-add_library(telemetry_core
-    src/adapters/udp_parser.cpp
-    src/adapters/udp_source.cpp
-    src/adapters/proton_shm_parser.cpp
-    src/adapters/multi_port_udp_source.cpp
-    src/adapters/console_parser.cpp
-    src/adapters/extra_sim_parser.cpp
-    src/core/bridge_engine.cpp
-    src/core/composite_output.cpp
+# 2. Libreria Core & Bridges (100% indipendente dalla GUI)
+add_library(osw_core STATIC
     src/core/ini_config.cpp
-    src/core/kernel_guard.cpp
-    src/core/lap_and_profile.cpp
-    src/device/pxn/pxn_gt_one_protocol.cpp
-    src/device/pxn/pxn_hid_device.cpp
-    src/device/wheels/multi_wheel_protocol.cpp
-    src/device/wheels/multi_wheel_hid_device.cpp
-    src/device/network/f1_udp_protocol.cpp
-    src/device/network/f1_udp_output.cpp
-    src/web/http_server.cpp
-    src/ui/qr_generator.cpp
-    src/ui/localization.cpp
+    src/core/lap_analyzer.cpp
+    src/core/net_scanner.cpp
+    src/core/output_router.cpp
+    src/core/udp_socket.cpp
+    src/core/wheel_tuner.cpp
+    src/core/hub_engine.cpp
+    src/core/i18n.cpp
+    src/core/dash_layout.cpp
+    src/core/kernel_shm_guard.cpp
+    src/core/proton_satellites.cpp
+    src/core/session_timing.cpp
+    src/core/web_server.cpp
+    src/bridges/ac_ace_bridge.cpp
+    src/bridges/acc_bridge.cpp
+    src/bridges/lmu_bridge.cpp
+    src/bridges/pmr_bridge.cpp
+    src/bridges/rf2_bridge.cpp
+    src/bridges/rrre_bridge.cpp
+    src/bridges/console_bridge.cpp
 )
-target_include_directories(telemetry_core PUBLIC include)
-target_link_libraries(telemetry_core PUBLIC Threads::Threads)
 
-if(WIN32)
-    target_link_libraries(telemetry_core PUBLIC ws2_32 hid setupapi)
-endif()
-
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(telemetry_core PRIVATE -Wall -Wextra -Wpedantic)
-    if(ENABLE_SANITIZERS)
-        target_compile_options(telemetry_core PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-        target_link_options(telemetry_core PRIVATE -fsanitize=address,undefined)
-    endif()
-endif()
-
-if(WIN32)
-    add_executable(osw_bridge src/main.cpp resources/osw_bridge.rc)
-else()
-    add_executable(osw_bridge src/main.cpp)
-endif()
-target_link_libraries(osw_bridge PRIVATE telemetry_core)
-
-if(BUILD_GUI)
-    find_package(OpenGL QUIET)
-    find_package(glfw3 QUIET)
-    if(OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/imgui.cpp")
-        file(GLOB IMGUI_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/*.cpp")
-        if(WIN32)
-            add_executable(osw_hub_gui src/main_gui.cpp ${IMGUI_SOURCES} resources/osw_hub_gui.rc)
-        else()
-            add_executable(osw_hub_gui src/main_gui.cpp ${IMGUI_SOURCES})
-        endif()
-        target_include_directories(osw_hub_gui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
-        target_link_libraries(osw_hub_gui PRIVATE telemetry_core glfw OpenGL::GL)
-    endif()
-endif()
-
-include(FetchContent)
-set(GTEST_HOST "https://github.com")
-set(GTEST_PATH "google/googletest/archive/refs/tags/v1.15.2.zip")
-FetchContent_Declare(
-  googletest
-  URL "${GTEST_HOST}/${GTEST_PATH}"
-  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+target_include_directories(osw_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(googletest)
 
-enable_testing()
-
-add_executable(telemetry_tests
-    tests/test_udp_parser.cpp
-    tests/test_udp_source.cpp
-    tests/test_bridge_engine.cpp
-    tests/test_pxn_protocol.cpp
-    tests/test_multi_wheel.cpp
-    tests/test_f1_udp_and_router.cpp
-    tests/test_proton_shm.cpp
-    tests/test_ini_config.cpp
-    tests/test_http_server.cpp
-    tests/test_qr_generator.cpp
-    tests/test_localization_and_kernel.cpp
-    tests/test_console_parser.cpp
-    tests/test_extra_sim_parser.cpp
-    tests/test_lap_and_profile.cpp
-)
-target_link_libraries(telemetry_tests PRIVATE telemetry_core GTest::gtest_main)
-
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND ENABLE_SANITIZERS)
-    target_compile_options(telemetry_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-    target_link_options(telemetry_tests PRIVATE -fsanitize=address,undefined)
-    target_compile_options(osw_bridge PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-    target_link_options(osw_bridge PRIVATE -fsanitize=address,undefined)
-    if(TARGET osw_hub_gui)
-        target_compile_options(osw_hub_gui PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-        target_link_options(osw_hub_gui PRIVATE -fsanitize=address,undefined)
-    endif()
-endif()
-
-include(GoogleTest)
-gtest_discover_tests(telemetry_tests)
-
-if(BUILD_GUI AND UNIX AND NOT APPLE AND OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/imgui.cpp")
-    add_executable(osw_ffb_gui
-        src/ffb_control/main_ffb.cpp
-        ${IMGUI_SOURCES}
-    )
-    target_include_directories(osw_ffb_gui PRIVATE
-        src/ffb_control
-        third_party/imgui
-    )
-    target_link_libraries(osw_ffb_gui PRIVATE
-        OpenGL::GL
-        glfw
+target_link_libraries(osw_core
+    PUBLIC
         Threads::Threads
+    PRIVATE
+        osw_compiler_flags
+)
+
+if(WIN32)
+    target_link_libraries(osw_core PUBLIC ws2_32 hid setupapi)
+    target_compile_definitions(osw_core PUBLIC
+        WIN32_LEAN_AND_MEAN
+        NOMINMAX
+        _WIN32_WINNT=0x0A00
     )
 endif()
 
-# --- Unit Test: PMR RPM Profiles & Decoder ---
+# 3. Unit Tests del Core
 enable_testing()
-add_executable(test_pmr_rpm_profiles tests/test_pmr_rpm_profiles.cpp)
-target_include_directories(test_pmr_rpm_profiles PRIVATE include)
-add_test(NAME PmrRpmProfilesTest COMMAND test_pmr_rpm_profiles)
+add_executable(test_osw tests/test_osw.cpp)
+target_link_libraries(test_osw PRIVATE osw_core osw_compiler_flags)
+add_test(NAME OswUnitTests COMMAND test_osw)
 
-if(WIN32)
-    add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+# 4. Satelliti Windows/Proton nativi in C++20 (via MinGW se presente)
+find_program(MINGW_CXX x86_64-w64-mingw32-g++)
+find_program(MINGW_WINDRES x86_64-w64-mingw32-windres)
+if(MINGW_CXX)
+    set(SAT_OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/satellites")
+    file(MAKE_DIRECTORY "${SAT_OUT_DIR}")
+
+    foreach(SAT_NAME acc_shm_sender lmu_shm_sender ac_shm_sender rrre_shm_sender)
+        set(SAT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/satellites/${SAT_NAME}.cpp")
+        set(SAT_EXE "${SAT_OUT_DIR}/${SAT_NAME}.exe")
+        set(SAT_RC "${SAT_OUT_DIR}/${SAT_NAME}.rc")
+        set(SAT_RES "${SAT_OUT_DIR}/${SAT_NAME}.res")
+        configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resources/satellite.rc.in" "${SAT_RC}" @ONLY)
+
+        if(MINGW_WINDRES)
+            add_custom_command(
+                OUTPUT "${SAT_EXE}"
+                COMMAND "${MINGW_WINDRES}" "${SAT_RC}" -O coff -o "${SAT_RES}"
+                COMMAND "${MINGW_CXX}"
+                    -std=c++20 -O2 -Wall -Wextra -static -mwindows
+                    -I "${CMAKE_CURRENT_SOURCE_DIR}/include"
+                    "${SAT_SRC}" "${SAT_RES}"
+                    -o "${SAT_EXE}"
+                    -lws2_32
+                DEPENDS "${SAT_SRC}" "${SAT_RC}" "${CMAKE_CURRENT_SOURCE_DIR}/include/osw/satellite_packets.hpp"
+                COMMENT "Cross-compilazione satellite C++20 con metadati Windows: ${SAT_NAME}.exe"
+                VERBATIM
+            )
+        else()
+            add_custom_command(
+                OUTPUT "${SAT_EXE}"
+                COMMAND "${MINGW_CXX}"
+                    -std=c++20 -O2 -Wall -Wextra -static -mwindows
+                    -I "${CMAKE_CURRENT_SOURCE_DIR}/include"
+                    "${SAT_SRC}"
+                    -o "${SAT_EXE}"
+                    -lws2_32
+                DEPENDS "${SAT_SRC}" "${CMAKE_CURRENT_SOURCE_DIR}/include/osw/satellite_packets.hpp"
+                COMMENT "Cross-compilazione satellite C++20: ${SAT_NAME}.exe"
+                VERBATIM
+            )
+        endif()
+        list(APPEND OSW_SATELLITE_EXES "${SAT_EXE}")
+    endforeach()
+
+    add_custom_target(osw_satellites ALL DEPENDS ${OSW_SATELLITE_EXES})
+else()
+    message(WARNING "x86_64-w64-mingw32-g++ non trovato: i satelliti .exe verranno saltati.")
 endif()
+
+# 5. Libreria GUI Dear ImGui + GLFW + OpenGL (usata solo dai Tools e dall'Hub UI, non dal Core)
+find_package(OpenGL QUIET)
+find_package(glfw3 QUIET)
+if(OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/imgui.cpp")
+    file(GLOB OSW_IMGUI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/*.cpp")
+    add_library(imgui_lib STATIC ${OSW_IMGUI_SOURCES})
+    target_include_directories(imgui_lib SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
+    target_link_libraries(imgui_lib PUBLIC glfw OpenGL::GL)
+
+    # Tool #1 Indipendente: Wheel & Pedal Tuner (Auto-centratura FFB, Soft-Lock, Curve Pedaliera)
+    add_executable(osw_wheel_tuner src/apps/wheel_tuner_app.cpp)
+    add_executable(osw_dash_studio src/apps/dash_studio_app.cpp)
+    add_executable(osw_overlay_hud src/apps/overlay_hud_app.cpp)
+    add_executable(opensimwheel_hub src/main_hub.cpp)
+    add_executable(osw_udev_manager src/apps/udev_manager_app.cpp)
+    add_executable(osw_timing_tower src/apps/timing_tower_app.cpp)
+    target_link_libraries(osw_timing_tower PRIVATE osw_core imgui_lib osw_compiler_flags)
+    target_link_libraries(osw_udev_manager PRIVATE osw_core imgui_lib osw_compiler_flags)
+    target_link_libraries(opensimwheel_hub PRIVATE osw_core imgui_lib osw_compiler_flags)
+    target_link_libraries(osw_overlay_hud PRIVATE osw_core imgui_lib osw_compiler_flags)
+    target_link_libraries(osw_dash_studio PRIVATE osw_core imgui_lib osw_compiler_flags)
+    target_link_libraries(osw_wheel_tuner PRIVATE osw_core imgui_lib osw_compiler_flags)
+endif()
+
+
+# Risorse PE e icone native per gli eseguibili Windows (riduce i falsi positivi)
+if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/app.rc.in")
+    enable_language(RC)
+    set(WIN_APP_META
+        "opensimwheel_hub|OpenSimWheel HUB 2 - Main Control Center|opensimwheel-hub.ico"
+        "osw_dash_studio|OpenSimWheel Dash Studio - Telemetry Dashboard Editor|opensimwheel-dash-studio.ico"
+        "osw_wheel_tuner|OpenSimWheel Wheel Tuner - FFB & Pedal Calibration|opensimwheel-wheel-tuner.ico"
+        "osw_overlay_hud|OpenSimWheel Overlay HUD - In-Game Telemetry Overlay|opensimwheel-overlay-hud.ico"
+        "osw_timing_tower|OpenSimWheel Timing Tower - Live Standings|opensimwheel-timing-tower.ico"
+        "osw_udev_manager|OpenSimWheel Device Manager - Hardware Utility|opensimwheel-udev-manager.ico"
+    )
+    foreach(ITEM ${WIN_APP_META})
+        string(REPLACE "|" ";" PARTS "${ITEM}")
+        list(GET PARTS 0 APP_TARGET)
+        list(GET PARTS 1 APP_DESC)
+        list(GET PARTS 2 ICO_FILE)
+        set(APP_ICO_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/${ICO_FILE}")
+        set(RC_OUT "${CMAKE_CURRENT_BINARY_DIR}/win_rc/${APP_TARGET}.rc")
+        configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resources/win/app.rc.in" "${RC_OUT}" @ONLY)
+        if(TARGET ${APP_TARGET})
+            target_sources(${APP_TARGET} PRIVATE "${RC_OUT}")
+            set_target_properties(${APP_TARGET} PROPERTIES WIN32_EXECUTABLE TRUE)
+        endif()
+    endforeach()
+endif()
+
+# ==============================================================================
+# INSTALLAZIONE & PACKAGING RPM/DEB (CPack)
+# ==============================================================================
+set(OSW_INSTALL_PREFIX "/opt/opensimwheel-hub")
+
+install(TARGETS
+    opensimwheel_hub
+    osw_wheel_tuner
+    osw_dash_studio
+    osw_overlay_hud
+    osw_udev_manager
+    osw_timing_tower
+    RUNTIME DESTINATION "${OSW_INSTALL_PREFIX}/bin"
+)
+
+install(PROGRAMS
+    avvia_hub.sh
+    avvia_dash_studio.sh
+    avvia_overlay_hud.sh
+    avvia_timing_tower.sh
+    avvia_udev_manager.sh
+    avvia_wheel_tuner.sh
+    DESTINATION "${OSW_INSTALL_PREFIX}"
+)
+
+install(FILES
+    config.ini
+    osw_bridge.ini
+    DESTINATION "${OSW_INSTALL_PREFIX}"
+)
+
+install(DIRECTORY
+    dashboards
+    overlays
+    resources
+    web
+    lang
+    arduino
+    scripts
+    wheel_profiles
+    DESTINATION "${OSW_INSTALL_PREFIX}"
+)
+
+# Installa le 6 icone dedicate nella directory standard di sistema
+foreach(ICON_ID
+    opensimwheel-hub
+    opensimwheel-dash-studio
+    opensimwheel-wheel-tuner
+    opensimwheel-overlay-hud
+    opensimwheel-timing-tower
+    opensimwheel-udev-manager
+)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/${ICON_ID}.png"
+        DESTINATION "/usr/share/icons/hicolor/256x256/apps"
+    )
+endforeach()
+
+# Crea launcher rapidi in /usr/local/bin e file .desktop dedicati (StartupWMClass = ID = Icon)
+set(OSW_APPS
+    "opensimwheel-hub|osw-hub|avvia_hub.sh|OpenSimWheel HUB 2|Suite centrale per volanti FFB e telemetria"
+    "opensimwheel-dash-studio|osw-dash-studio|avvia_dash_studio.sh|OpenSimWheel Dash Studio|Editor e visualizzatore dashboard telemetria"
+    "opensimwheel-wheel-tuner|osw-wheel-tuner|avvia_wheel_tuner.sh|OpenSimWheel Wheel Tuner|Configurazione Force Feedback e profili volante"
+    "opensimwheel-overlay-hud|osw-overlay-hud|avvia_overlay_hud.sh|OpenSimWheel Overlay HUD|Overlay telemetria in sovrimpressione"
+    "opensimwheel-timing-tower|osw-timing-tower|avvia_timing_tower.sh|OpenSimWheel Timing Tower|Torre tempi e classifiche live"
+    "opensimwheel-udev-manager|osw-udev-manager|avvia_udev_manager.sh|OpenSimWheel Udev Manager|Gestore permessi USB e periferiche sim-racing"
+)
+
+foreach(APP_ENTRY ${OSW_APPS})
+    string(REPLACE "|" ";" FIELDS "${APP_ENTRY}")
+    list(GET FIELDS 0 ID)
+    list(GET FIELDS 1 CMD_NAME)
+    list(GET FIELDS 2 SCRIPT_NAME)
+    list(GET FIELDS 3 APP_TITLE)
+    list(GET FIELDS 4 APP_COMMENT)
+
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/wrappers/${CMD_NAME}"
+        "#!/usr/bin/env bash\ncd \"${OSW_INSTALL_PREFIX}\" && exec \"${OSW_INSTALL_PREFIX}/${SCRIPT_NAME}\" \"$@\"\n"
+    )
+    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/wrappers/${CMD_NAME}"
+        DESTINATION "/usr/local/bin"
+    )
+
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/desktop/${ID}.desktop"
+        "[Desktop Entry]\nName=${APP_TITLE}\nComment=${APP_COMMENT}\nExec=${OSW_INSTALL_PREFIX}/${SCRIPT_NAME}\nPath=${OSW_INSTALL_PREFIX}\nIcon=${ID}\nStartupWMClass=${ID}\nTerminal=false\nType=Application\nCategories=Game;Utility;\n"
+    )
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/desktop/${ID}.desktop"
+        DESTINATION "/usr/share/applications"
+    )
+endforeach()
+
+set(CPACK_GENERATOR "RPM")
+set(CPACK_PACKAGING_INSTALL_PREFIX "/")
+set(CPACK_PACKAGE_NAME "opensimwheel-hub")
+set(CPACK_PACKAGE_VERSION "2.0.0")
+set(CPACK_PACKAGE_RELEASE "1")
+set(CPACK_PACKAGE_CONTACT "Alturs <alturs@opensimwheel.local>")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "OpenSimWheel HUB 2 - Suite per volanti FFB e telemetria")
+set(CPACK_RPM_PACKAGE_LICENSE "GPLv3")
+set(CPACK_RPM_PACKAGE_GROUP "Applications/System")
+set(CPACK_RPM_PACKAGE_AUTOREQPROV "yes")
+
+set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+    "/opt"
+    "/usr/local"
+    "/usr/local/bin"
+    "/usr/share/applications"
+    "/usr/share/icons"
+    "/usr/share/icons/hicolor"
+    "/usr/share/icons/hicolor/256x256"
+    "/usr/share/icons/hicolor/256x256/apps"
+)
+
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Alturs <alturs@opensimwheel.local>")
+set(CPACK_DEBIAN_PACKAGE_SECTION "games")
+set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+
+include(CPack)
