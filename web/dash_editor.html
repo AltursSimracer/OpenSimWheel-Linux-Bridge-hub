@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenSimWheel Visual Dashboard Studio</title>
+<style>
+  body { margin:0; background:#090d14; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; overflow:hidden; }
+  #toolbar { height:48px; background:#111827; border-bottom:1px solid #1e293b; display:flex; align-items:center; gap:8px; padding:0 12px; }
+  button, select { background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:6px 10px; cursor:pointer; font-weight:600; }
+  button:hover { background:#0284c7; border-color:#38bdf8; }
+  button.primary { background:#059669; border-color:#10b981; }
+  #canvas { position:relative; width:100vw; height:calc(100vh - 48px); background-image:radial-gradient(#1e293b 1px, transparent 1px); background-size:20px 20px; }
+  .widget { position:absolute; background:rgba(15,23,42,0.88); border:1.5px solid #38bdf8; border-radius:10px; padding:8px 12px; cursor:move; user-select:none; min-width:90px; box-shadow:0 4px 16px rgba(0,0,0,0.45); }
+  .widget .lbl { font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.06em; }
+  .widget .val { font-size:34px; font-weight:800; color:#f8fafc; line-height:1.1; }
+  .widget .del { position:absolute; top:3px; right:6px; font-size:11px; color:#f87171; cursor:pointer; }
+  body.live #toolbar { display:none; }
+  body.live #canvas { height:100vh; background-image:none; }
+  body.live .widget { cursor:default; border-color:rgba(56,189,248,0.35); }
+  body.live .widget .del { display:none; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <strong style="color:#38bdf8">OSW DASH STUDIO</strong>
+  <select id="wType">
+    <option value="gear">Marcia (Gear)</option>
+    <option value="speed">Velocita (km/h)</option>
+    <option value="rpm">Giri Motore (RPM)</option>
+    <option value="delta_t">Delta Giro (s)</option>
+    <option value="fuel">Carburante (L)</option>
+    <option value="tc">Traction Control (TC)</option>
+    <option value="abs">ABS</option>
+    <option value="brake_bias">Brake Bias (%)</option>
+    <option value="tyre_fl">Gomma Ant. SX (°C)</option>
+    <option value="tyre_fr">Gomma Ant. DX (°C)</option>
+    <option value="tyre_rl">Gomma Post. SX (°C)</option>
+    <option value="tyre_rr">Gomma Post. DX (°C)</option>
+  </select>
+  <button onclick="addWidget()">+ Aggiungi Widget</button>
+  <button onclick="scaleSelected(1.15)">A+ Ingrandisci</button>
+  <button onclick="scaleSelected(0.87)">A- Riduci</button>
+  <button class="primary" onclick="saveDash()">Salva Dashboard</button>
+  <button onclick="toggleLive()">Modalita Gara (Full)</button>
+  <span id="msg" style="font-size:12px;color:#34d399;margin-left:auto"></span>
+</div>
+<div id="canvas"></div>
+<script>
+const labels = {gear:"GEAR",speed:"KM/H",rpm:"RPM",delta_t:"DELTA",fuel:"FUEL (L)",tc:"TC",abs:"ABS",brake_bias:"BIAS %",tyre_fl:"TYRE FL",tyre_fr:"TYRE FR",tyre_rl:"TYRE RL",tyre_rr:"TYRE RR"};
+let widgets = [];
+let selectedId = null;
+
+function render() {
+  const c = document.getElementById("canvas");
+  c.innerHTML = "";
+  widgets.forEach(w => {
+    const el = document.createElement("div");
+    el.className = "widget";
+    el.dataset.id = w.id;
+    el.style.left = w.x + "px";
+    el.style.top = w.y + "px";
+    el.style.borderColor = (w.id === selectedId) ? "#facc15" : "#38bdf8";
+    el.innerHTML = `<span class="del" onclick="removeWidget(\x27${w.id}\x27)">x</span><div class="lbl">${labels[w.type]||w.type}</div><div class="val" id="v_${w.id}" style="font-size:${w.size||36}px">--</div>`;
+    el.onmousedown = (e) => {
+      if (document.body.classList.contains("live")) return;
+      selectedId = w.id;
+      const sx = e.clientX - w.x, sy = e.clientY - w.y;
+      window.onmousemove = (mv) => {
+        w.x = Math.round((mv.clientX - sx) / 10) * 10;
+        w.y = Math.round((mv.clientY - sy) / 10) * 10;
+        el.style.left = w.x + "px"; el.style.top = w.y + "px";
+      };
+      window.onmouseup = () => { window.onmousemove = null; render(); };
+    };
+    c.appendChild(el);
+  });
+}
+
+function addWidget() {
+  const t = document.getElementById("wType").value;
+  const w = { id: "w_" + Date.now(), type: t, x: 40 + (widgets.length * 25) % 400, y: 40 + (widgets.length * 25) % 250, size: 42 };
+  widgets.push(w); selectedId = w.id; render();
+}
+
+function removeWidget(id) { widgets = widgets.filter(w => w.id !== id); render(); }
+function scaleSelected(f) {
+  const w = widgets.find(x => x.id === selectedId);
+  if (w) { w.size = Math.max(18, Math.min(140, Math.round((w.size || 36) * f))); render(); }
+}
+
+async function saveDash() {
+  const r = await fetch("/api/dash/save", { method: "POST", body: JSON.stringify({ widgets }) });
+  document.getElementById("msg").textContent = r.ok ? "Salvata!" : "Errore salvataggio";
+  setTimeout(() => document.getElementById("msg").textContent = "", 2500);
+}
+
+function toggleLive() { document.body.classList.toggle("live"); }
+window.onkeydown = (e) => { if (e.key === "Escape") document.body.classList.remove("live"); };
+
+async function init() {
+  try {
+    const r = await fetch("/api/dash/custom");
+    const j = await r.json();
+    if (j.widgets && j.widgets.length) widgets = j.widgets;
+    else widgets = [
+      {id:"w1",type:"gear",x:360,y:80,size:96},
+      {id:"w2",type:"speed",x:140,y:100,size:64},
+      {id:"w3",type:"rpm",x:540,y:100,size:64},
+      {id:"w4",type:"delta_t",x:340,y:240,size:44}
+    ];
+  } catch(e) {}
+  if (location.search.includes("live=1")) document.body.classList.add("live");
+  render();
+  setInterval(async () => {
+    try {
+      const d = await (await fetch("/api/telemetry")).json();
+      widgets.forEach(w => {
+        const el = document.getElementById("v_" + w.id);
+        if (!el || d[w.type] === undefined) return;
+        const val = d[w.type];
+        el.textContent = (typeof val === "number" && !Number.isInteger(val)) ? val.toFixed(2) : val;
+      });
+    } catch(e) {}
+  }, 50);
+}
+init();
+</script>
+
+<!-- OSW Support Widget (Ko-fi & PayPal) -->
+<div id="osw-support-bar" style="position:fixed;bottom:8px;right:10px;z-index:9999;display:flex;gap:6px;opacity:0.75;transition:opacity .2s;font-family:sans-serif;font-size:11px;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.75'">
+  <a href="https://ko-fi.com/alturs
+/alturs" target="_blank" rel="noopener" style="background:#FF5E5B;color:#fff;text-decoration:none;padding:4px 8px;border-radius:4px;font-weight:bold;box-shadow:0 1px 4px rgba(0,0,0,.4);">&#9749; Ko-fi</a>
+  <a href="https://paypal.me/Alturs329
+/Alturs329" target="_blank" rel="noopener" style="background:#00457C;color:#fff;text-decoration:none;padding:4px 8px;border-radius:4px;font-weight:bold;box-shadow:0 1px 4px rgba(0,0,0,.4);">PayPal</a>
+</div>
+</body>
+</html>
