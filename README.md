@@ -10,7 +10,6 @@
   <a href="https://paypal.me"><img src="https://shields.io" alt="PayPal" /></a>
 </p>
 
-
 <p align="center">
   <img src="web/icons/opensimwheel_hub_banner.png" alt="OpenSimWheel HUB 2 Banner" width="760" />
 </p>
