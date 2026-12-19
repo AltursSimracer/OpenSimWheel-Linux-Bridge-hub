@@ -69,3 +69,4 @@ Fully translated into **5 languages** (`lang/*.ini`), selectable via the top bar
 
 * **GitHub:** https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub
 
+
