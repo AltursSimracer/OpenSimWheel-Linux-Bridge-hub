@@ -32,7 +32,7 @@ jobs:
 
           # Installa GLFW 3.4 precompilato per MinGW-w64 nel sysroot
           if [ ! -f /usr/x86_64-w64-mingw32/sys-root/mingw/include/GLFW/glfw3.h ]; then
-            curl -L -o /tmp/glfw.zip https://github.com
+            curl -fL -o /tmp/glfw.zip https://github.com
             unzip -q /tmp/glfw.zip -d /tmp/glfw_ext
             cp -r /tmp/glfw_ext/glfw-3.4.bin.WIN64/include/GLFW /usr/x86_64-w64-mingw32/sys-root/mingw/include/
             cp /tmp/glfw_ext/glfw-3.4.bin.WIN64/lib-mingw-w64/libglfw3dll.a /usr/x86_64-w64-mingw32/sys-root/mingw/lib/
