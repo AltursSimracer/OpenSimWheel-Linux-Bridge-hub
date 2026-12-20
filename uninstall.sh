@@ -12,9 +12,11 @@ USER_DATA_DIR="${HOME}/.local/share/opensimwheel"
 echo "==> Rimozione file utente di OpenSimWheel HUB 2 da ${INSTALL_DIR}..."
 
 rm -rf "${INSTALL_DIR}"
-rm -f "${BIN_DIR}"/osw-{hub,dash-studio,overlay-hud,timing-tower,udev-manager,wheel-tuner}
-rm -f "${DESKTOP_DIR}"/opensimwheel-{hub,dash-studio,wheel-tuner,overlay-hud,timing-tower,udev-manager}.desktop
-rm -f "${ICON_DIR}"/opensimwheel-{hub,dash-studio,wheel-tuner,overlay-hud,timing-tower,udev-manager}.png
+rm -f "${BIN_DIR}"/osw-{hub,dash-studio,overlay-hud,timing-tower,udev-manager,wheel-tuner,led-studio}
+rm -f "${DESKTOP_DIR}"/opensimwheel-{hub,dash-studio,wheel-tuner,overlay-hud,timing-tower,udev-manager,led-studio}.desktop
+rm -f "${ICON_DIR}"/opensimwheel-{hub,dash-studio,wheel-tuner,overlay-hud,timing-tower,udev-manager,led-studio}.png
+rm -f "${HOME}/Desktop"/opensimwheel-{hub,dash-studio,wheel-tuner,overlay-hud,timing-tower,udev-manager,led-studio}.desktop
+rm -f "${HOME}/Scrivania"/opensimwheel-{hub,dash-studio,wheel-tuner,overlay-hud,timing-tower,udev-manager,led-studio}.desktop
 
 gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" 2>/dev/null || true
 update-desktop-database "${DESKTOP_DIR}" 2>/dev/null || true

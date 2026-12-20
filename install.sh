@@ -20,7 +20,7 @@ echo "==> Installazione di OpenSimWheel HUB 2 in ${INSTALL_DIR}..."
 mkdir -p "${INSTALL_DIR}/bin" "${BIN_DIR}" "${DESKTOP_DIR}" "${ICON_DIR}"
 mkdir -p "${USER_CONFIG_DIR}" "${USER_DATA_DIR}/wheel_profiles" "${USER_DATA_DIR}/sessions" "${USER_DATA_DIR}/logs"
 
-for exe in opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower; do
+for exe in opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower osw_led_studio; do
     if [[ -f "${SCRIPT_DIR}/build/${exe}" ]]; then
         cp -v "${SCRIPT_DIR}/build/${exe}" "${INSTALL_DIR}/bin/"
     elif [[ -f "${SCRIPT_DIR}/bin/${exe}" ]]; then
@@ -61,7 +61,7 @@ if [[ -d "${SCRIPT_DIR}/wheel_profiles" ]]; then
     cp -rn "${SCRIPT_DIR}/wheel_profiles/"* "${USER_DATA_DIR}/wheel_profiles/" 2>/dev/null || true
 fi
 
-for icon_id in opensimwheel-hub opensimwheel-dash-studio opensimwheel-wheel-tuner opensimwheel-overlay-hud opensimwheel-timing-tower opensimwheel-udev-manager; do
+for icon_id in opensimwheel-hub opensimwheel-dash-studio opensimwheel-wheel-tuner opensimwheel-overlay-hud opensimwheel-timing-tower opensimwheel-udev-manager opensimwheel-led-studio; do
     if [[ -f "${SCRIPT_DIR}/resources/icons/${icon_id}.png" ]]; then
         cp -v "${SCRIPT_DIR}/resources/icons/${icon_id}.png" "${ICON_DIR}/${icon_id}.png"
     fi
@@ -75,6 +75,7 @@ APPS=(
     "opensimwheel-overlay-hud|osw-overlay-hud|avvia_overlay_hud.sh|opensimwheel-overlay-hud|OpenSimWheel Overlay HUD|Overlay telemetria in sovrimpressione|opensimwheel-overlay-hud"
     "opensimwheel-timing-tower|osw-timing-tower|avvia_timing_tower.sh|opensimwheel-timing-tower|OpenSimWheel Timing Tower|Torre tempi e classifiche live|opensimwheel-timing-tower"
     "opensimwheel-udev-manager|osw-udev-manager|avvia_udev_manager.sh|opensimwheel-udev-manager|OpenSimWheel Udev Manager|Gestore permessi USB e periferiche sim-racing|opensimwheel-udev-manager"
+    "opensimwheel-led-studio|osw-led-studio|avvia_led_studio.sh|opensimwheel-led-studio|OpenSimWheel LED Studio|Configuratore barra LED RPM e tasti volante|opensimwheel-led-studio"
 )
 
 for entry in "${APPS[@]}"; do
@@ -97,6 +98,16 @@ Terminal=false
 Type=Application
 Categories=Game;Utility;
 DESKTOP
+done
+
+for d_dir in "${HOME}/Desktop" "${HOME}/Scrivania"; do
+    if [[ -d "${d_dir}" ]]; then
+        cp -f "${DESKTOP_DIR}"/opensimwheel-*.desktop "${d_dir}/"
+        chmod +x "${d_dir}"/opensimwheel-*.desktop
+        for f in "${d_dir}"/opensimwheel-*.desktop; do
+            gio set "$f" metadata::trusted true 2>/dev/null || true
+        done
+    fi
 done
 
 update-desktop-database "${DESKTOP_DIR}" 2>/dev/null || true

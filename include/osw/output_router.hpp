@@ -1,6 +1,7 @@
 #pragma once
 #include "osw/udp_socket.hpp"
 #include "osw/dash_state.hpp"
+#include "osw/led_profile.hpp"
 #include <string>
 #include <initializer_list>
 #include <span>
@@ -77,6 +78,9 @@ namespace osw {
         }
 
         void send_pxn_gt_one_leds(const DashState& dash_state);
+        void set_custom_led_frame(const LedFrameOutput* custom_frame) noexcept { custom_led_frame_ = custom_frame; }
+        void reload_led_profile();
+        void set_led_studio_mode(bool active) noexcept;
         void send_multi_wheel_leds(const DashState& dash_state);
         void clear_pxn_gt_one_leds();
         bool write_pxn_hardware_center();
@@ -94,6 +98,10 @@ namespace osw {
         void close_wheel_hid();
 
         uint32_t frame_{0};
+        LedEngine led_engine_{};
+        const LedFrameOutput* custom_led_frame_{nullptr};
+        bool is_led_studio_{false};
+        std::chrono::steady_clock::time_point led_prof_last_check_{};
         SerialHandle serial_fd_{INVALID_SERIAL};
         std::chrono::steady_clock::time_point ser_last_try_{};
         std::chrono::steady_clock::time_point ser_ready_after_{};

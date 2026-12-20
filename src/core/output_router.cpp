@@ -28,11 +28,54 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
+#include <signal.h>
 #endif
 
 namespace osw {
 
+namespace {
+constexpr const char* PXN_LED_LOCK_PATH = "/tmp/osw_pxn_led.lock";
+
+[[nodiscard]] bool is_led_studio_lock_active() noexcept {
+#ifdef _WIN32
+    return false;
+#else
+    std::ifstream ifs{PXN_LED_LOCK_PATH};
+    if (!ifs.is_open()) return false;
+    pid_t pid = 0;
+    ifs >> pid;
+    if (pid <= 0) return false;
+    if (::kill(pid, 0) == 0 || errno == EPERM) {
+        return true;
+    }
+    std::error_code ec;
+    std::filesystem::remove(PXN_LED_LOCK_PATH, ec);
+    return false;
+#endif
+}
+
+void write_led_studio_lock(bool active) noexcept {
+#ifndef _WIN32
+    if (active) {
+        std::ofstream ofs{PXN_LED_LOCK_PATH, std::ios::trunc};
+        if (ofs.is_open()) ofs << ::getpid() << "\n";
+    } else {
+        std::error_code ec;
+        std::filesystem::remove(PXN_LED_LOCK_PATH, ec);
+    }
+#else
+    (void)active;
+#endif
+}
+} // namespace
+
+void MultiProtocolRouter::set_led_studio_mode(bool active) noexcept {
+    is_led_studio_ = active;
+    write_led_studio_lock(active);
+}
+
 MultiProtocolRouter::~MultiProtocolRouter() {
+    if (is_led_studio_) write_led_studio_lock(false);
     close_serial();
 #ifndef _WIN32
     clear_pxn_gt_one_leds();
@@ -189,6 +232,7 @@ void MultiProtocolRouter::close_pxn_hid() {
 }
 
 SerialHandle MultiProtocolRouter::get_pxn_hid_fd() {
+    if (!is_led_studio_ && is_led_studio_lock_active()) return INVALID_SERIAL;
     if (pxn_hid_fd_ != INVALID_SERIAL && pxn_ctrl_fd_ != INVALID_SERIAL) return pxn_hid_fd_;
     const auto now = std::chrono::steady_clock::now();
     if (std::chrono::duration<double>(now - pxn_last_try_).count() < 1.0) return pxn_hid_fd_;
@@ -254,6 +298,11 @@ SerialHandle MultiProtocolRouter::get_pxn_hid_fd() {
 
 void MultiProtocolRouter::maintain_wheel_link(const DashState& dash_state, bool game_running) {
     if (!enable_usb_hid_) return;
+    if (!is_led_studio_ && is_led_studio_lock_active()) {
+        close_pxn_hid();
+        close_wheel_hid();
+        return;
+    }
     (void)get_pxn_hid_fd();
     (void)get_wheel_hid_fd();
 #ifndef _WIN32
@@ -263,16 +312,12 @@ void MultiProtocolRouter::maintain_wheel_link(const DashState& dash_state, bool 
         (pxn_keepalive_ts_.time_since_epoch().count() == 0 ||
          std::chrono::duration<double>(now - pxn_keepalive_ts_).count() >= interval)) {
         pxn_keepalive_ts_ = now;
-        std::array<uint8_t, 63> on_simhub{};
-        on_simhub[0] = 0x01; on_simhub[1] = 0x13; on_simhub[2] = 0x04;
-        on_simhub[3] = 0x01; on_simhub[4] = 0x01; on_simhub[5] = 0x01; on_simhub[6] = 0x01;
-        if (::write(pxn_ctrl_fd_, on_simhub.data(), on_simhub.size()) < 0 && errno != EAGAIN) {
+        std::array<uint8_t, 63> ka{};
+        ka[0] = 0x01; ka[1] = 0x81; ka[2] = 0x02;
+        if (::write(pxn_ctrl_fd_, ka.data(), ka.size()) < 0 && errno != EAGAIN) {
             close_pxn_hid();
             return;
         }
-        std::array<uint8_t, 63> ka{};
-        ka[0] = 0x01; ka[1] = 0x81; ka[2] = 0x02;
-        (void)::write(pxn_ctrl_fd_, ka.data(), ka.size());
     }
 #endif
     if (!game_running) {
@@ -343,78 +388,72 @@ void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
     const auto now = std::chrono::steady_clock::now();
     const bool blink_fast = (((frame_ / 4U) % 2U) == 0U);
 
-    // Aggiorna retroilluminazione tasti (btn1/btn2) SOLO all'inizializzazione o se cambia bandiera
-    const std::string cur_flag = (dash_state.flag == "yellow" || dash_state.flag == "red" || dash_state.flag == "black")
-                                     ? dash_state.flag
-                                     : "normal";
-    if (cur_flag != last_flag_sent) {
-        last_flag_sent = cur_flag;
-        uint8_t br = 0xFF, bg = 0xFF, bb = 0xFF;
-        if (cur_flag == "yellow") {
-            br = 0xFF; bg = 0xA0; bb = 0x00;
-        } else if (cur_flag == "red" || cur_flag == "black") {
-            br = 0xFF; bg = 0x00; bb = 0x00;
+    if (!custom_led_frame_) {
+        if (led_prof_last_check_.time_since_epoch().count() == 0 ||
+            std::chrono::duration<double>(now - led_prof_last_check_).count() >= 2.0) {
+            led_prof_last_check_ = now;
+            (void)LedEngine::load_profile(led_engine_.profile_mut(), "wheel_profiles/led_default.ini");
         }
+    }
+    const double now_sec = std::chrono::duration<double>(now.time_since_epoch()).count();
+    const LedFrameOutput computed_frame = custom_led_frame_
+        ? *custom_led_frame_
+        : led_engine_.evaluate(dash_state, now_sec);
 
+    static RgbColor last_btn_sent{1, 2, 3};
+    const RgbColor cur_btn = computed_frame.active_btn_color;
+    (void)last_flag_sent;
+
+    if (cur_btn != last_btn_sent) {
+        last_btn_sent = cur_btn;
         std::array<uint8_t, 64> btn1{};
         btn1[0] = 0xD1; btn1[1] = 0x00; btn1[2] = 0x0C; btn1[3] = 0x11;
-        for (int i = 0; i < 12; ++i) {
-            const std::size_t off = 4U + static_cast<std::size_t>(i) * 3U;
-            btn1[off] = br; btn1[off + 1] = bg; btn1[off + 2] = bb;
+        for (std::size_t i = 0; i < 12; ++i) {
+            const std::size_t off = 4U + i * 3U;
+            btn1[off] = cur_btn.r; btn1[off + 1] = cur_btn.g; btn1[off + 2] = cur_btn.b;
         }
-
         std::array<uint8_t, 64> btn2{};
         btn2[0] = 0xD1; btn2[1] = 0x0C; btn2[2] = 0x06; btn2[3] = 0x11;
-        for (int i = 0; i < 6; ++i) {
-            const std::size_t off = 4U + static_cast<std::size_t>(i) * 3U;
-            btn2[off] = br; btn2[off + 1] = bg; btn2[off + 2] = bb;
+        for (std::size_t i = 0; i < 6; ++i) {
+            const std::size_t off = 4U + i * 3U;
+            btn2[off] = cur_btn.r; btn2[off + 1] = cur_btn.g; btn2[off + 2] = cur_btn.b;
         }
-
-        if (::write(h, btn1.data(), btn1.size()) < 0 && errno != EAGAIN) { close_pxn_hid(); last_flag_sent = "__INIT__"; return; }
+        if (::write(h, btn1.data(), btn1.size()) < 0 && errno != EAGAIN) { close_pxn_hid(); last_btn_sent = RgbColor{1, 2, 3}; return; }
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
         (void)::write(h, btn2.data(), btn2.size());
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
 
-    // Calcola i LED RPM (0..15) direttamente da led_pct (0..100%)
-    const int pct_clamped = std::clamp(dash_state.led_pct, 0, 100);
-    const int active_leds = static_cast<int>(std::round((pct_clamped / 100.0) * 15.0));
-    const bool shift_flash = (pct_clamped >= 98) && blink_fast;
+
+
+    static std::array<RgbColor, 15> last_pxn_colors{};
+    std::array<RgbColor, 15> cur_pxn_colors{};
+    for (std::size_t i = 0; i < 15; ++i) {
+        cur_pxn_colors[i] = computed_frame.colors[i];
+    }
 
     const double elapsed_ms = (last_rpm_tx.time_since_epoch().count() == 0)
                                   ? 1000.0
                                   : std::chrono::duration<double, std::milli>(now - last_rpm_tx).count();
 
-    // Invia pacchetto rpm_bar solo se cambia lo stato dei LED oppure ogni 40 ms (25 Hz)
-    if (active_leds == last_active_leds && shift_flash == last_shift_flash && elapsed_ms < 40.0) {
+    if (cur_pxn_colors == last_pxn_colors && elapsed_ms < 250.0) {
         return;
     }
 
     last_rpm_tx = now;
-    last_active_leds = active_leds;
-    last_shift_flash = shift_flash;
+    last_pxn_colors = cur_pxn_colors;
+    (void)blink_fast;
+    (void)last_active_leds;
+    (void)last_shift_flash;
 
     std::array<uint8_t, 64> rpm_bar{};
     rpm_bar[0] = 0xD1; rpm_bar[1] = 0x00; rpm_bar[2] = 0x0F; rpm_bar[3] = 0x01;
 
-    const bool has_edge_flag = (dash_state.flag == "yellow" || dash_state.flag == "blue" ||
-                                dash_state.flag == "red" || dash_state.flag == "black");
-
-    for (int i = 0; i < 15; ++i) {
-        const std::size_t off = 4U + static_cast<std::size_t>(i) * 3U;
-        if ((i == 0 || i == 14) && has_edge_flag) {
-            if (blink_fast) {
-                if (dash_state.flag == "yellow") { rpm_bar[off] = 0xFF; rpm_bar[off + 1] = 0xB0; rpm_bar[off + 2] = 0x00; }
-                else if (dash_state.flag == "blue") { rpm_bar[off] = 0x00; rpm_bar[off + 1] = 0x50; rpm_bar[off + 2] = 0xFF; }
-                else { rpm_bar[off] = 0xFF; rpm_bar[off + 1] = 0x00; rpm_bar[off + 2] = 0x00; }
-            }
-        } else if (shift_flash) {
-            rpm_bar[off] = 0xFF; rpm_bar[off + 1] = 0x00; rpm_bar[off + 2] = 0x00;
-        } else if (i < active_leds) {
-            if (i < 5)       { rpm_bar[off] = 0x00; rpm_bar[off + 1] = 0xD0; rpm_bar[off + 2] = 0x20; }
-            else if (i < 10) { rpm_bar[off] = 0xFF; rpm_bar[off + 1] = 0xA0; rpm_bar[off + 2] = 0x00; }
-            else             { rpm_bar[off] = 0xFF; rpm_bar[off + 1] = 0x00; rpm_bar[off + 2] = 0x00; }
-        }
+    for (std::size_t i = 0; i < 15; ++i) {
+        const std::size_t off = 4U + i * 3U;
+        rpm_bar[off]     = cur_pxn_colors[i].r;
+        rpm_bar[off + 1] = cur_pxn_colors[i].g;
+        rpm_bar[off + 2] = cur_pxn_colors[i].b;
     }
 
     if (::write(h, rpm_bar.data(), rpm_bar.size()) < 0 && errno != EAGAIN) {

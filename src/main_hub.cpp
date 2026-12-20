@@ -57,6 +57,21 @@ void launch_detached_tool(const fs::path& exe_dir, const std::string& bin_name) 
 #endif
 }
 
+std::string detect_lan_ip() {
+    FILE* fp = popen("hostname -I 2>/dev/null | awk '{print $1}'", "r");
+    if (!fp) return "127.0.0.1";
+    char buf[64]{};
+    if (fgets(buf, sizeof(buf), fp)) {
+        pclose(fp);
+        std::string s(buf);
+        while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
+        if (!s.empty()) return s;
+    } else {
+        pclose(fp);
+    }
+    return "127.0.0.1";
+}
+
 void draw_hub_rpm_bar(int rpm, int max_rpm) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 p = ImGui::GetCursorScreenPos();
@@ -504,25 +519,62 @@ int main(int argc, char** argv) {
         ImGui::TextColored(ImVec4(0.25f, 0.85f, 1.0f, 1.0f), "%s",
             i18n.tr_cstr("hub_tools_sec", "TOOLS STANDALONE INDIPENDENTI"));
         ImGui::Separator();
-        const float btn_w = (ImGui::GetContentRegionAvail().x - 32.0f) / 5.0f;
-        if (ImGui::Button("Wheel & Pedal Tuner", ImVec2(btn_w, 36.0f))) {
+        const float btn_w = (ImGui::GetContentRegionAvail().x - 16.0f) / 3.0f;
+        if (ImGui::Button("Wheel & Pedal Tuner", ImVec2(btn_w, 34.0f))) {
             launch_detached_tool(exe_dir, "osw_wheel_tuner");
         }
         ImGui::SameLine();
-        if (ImGui::Button("Dash Studio (Generator)", ImVec2(btn_w, 36.0f))) {
+        if (ImGui::Button("Dash Studio (Generator)", ImVec2(btn_w, 34.0f))) {
             launch_detached_tool(exe_dir, "osw_dash_studio");
         }
         ImGui::SameLine();
-        if (ImGui::Button("Overlay HUD (In-Game)", ImVec2(btn_w, 36.0f))) {
+        if (ImGui::Button("Overlay HUD (In-Game)", ImVec2(-1.0f, 34.0f))) {
             launch_detached_tool(exe_dir, "osw_overlay_hud");
         }
-        ImGui::SameLine();
-        if (ImGui::Button("Timing & Laps", ImVec2(btn_w, 36.0f))) {
+
+        if (ImGui::Button("Timing & Laps", ImVec2(btn_w, 34.0f))) {
             launch_detached_tool(exe_dir, "osw_timing_tower");
         }
         ImGui::SameLine();
-        if (ImGui::Button("udev / hidraw", ImVec2(btn_w, 36.0f))) {
+        if (ImGui::Button("udev / hidraw", ImVec2(btn_w, 34.0f))) {
             launch_detached_tool(exe_dir, "osw_udev_manager");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("LED Studio (RGB)", ImVec2(-1.0f, 34.0f))) {
+            launch_detached_tool(exe_dir, "osw_led_studio");
+        }
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.10f, 0.55f, 0.35f, 1.0f));
+        if (ImGui::Button("Condividi Telemetria", ImVec2(-1.0f, 34.0f))) {
+            ImGui::OpenPopup("##ShareTelemetryPopup");
+        }
+        ImGui::PopStyleColor();
+
+        if (ImGui::BeginPopupModal("##ShareTelemetryPopup", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            static const std::string lan_ip = detect_lan_ip();
+            const osw::DashState snap = engine.snapshot_state();
+            char url_buf[128];
+            std::snprintf(url_buf, sizeof(url_buf), "http://%s:8080", lan_ip.c_str());
+            char live_buf[256];
+            std::snprintf(live_buf, sizeof(live_buf), "[OpenSimWheel Live] Sim: %s | Gear: %s | %d km/h | %d RPM | Fuel: %.1fL | URL: %s",
+                snap.sim.c_str(), snap.gear.c_str(), snap.speed, snap.rpm, snap.fuel, url_buf);
+
+            ImGui::TextColored(ImVec4(0.25f, 0.90f, 0.55f, 1.0f), "CONDIVIDI TELEMETRIA LIVE");
+            ImGui::Separator();
+            ImGui::Text("Web Live Dash (Browser / Tablet / Telefono):");
+            ImGui::InputText("##ShareUrl", url_buf, sizeof(url_buf), ImGuiInputTextFlags_ReadOnly);
+            ImGui::SameLine();
+            if (ImGui::Button("Copia Link")) { ImGui::SetClipboardText(url_buf); }
+
+            ImGui::Spacing();
+            ImGui::Text("Riepilogo Live (da incollare in chat / Discord):");
+            ImGui::InputText("##ShareLive", live_buf, sizeof(live_buf), ImGuiInputTextFlags_ReadOnly);
+            ImGui::SameLine();
+            if (ImGui::Button("Copia Dati")) { ImGui::SetClipboardText(live_buf); }
+
+            ImGui::Spacing();
+            if (ImGui::Button("Chiudi", ImVec2(120, 30))) { ImGui::CloseCurrentPopup(); }
+            ImGui::EndPopup();
         }
         ImGui::EndChild();
 

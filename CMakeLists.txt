@@ -59,6 +59,7 @@ add_library(osw_core STATIC
     src/core/output_router.cpp
     src/core/udp_socket.cpp
     src/core/wheel_tuner.cpp
+    src/core/led_profile.cpp
     src/core/hub_engine.cpp
     src/core/i18n.cpp
     src/core/dash_layout.cpp
@@ -167,7 +168,9 @@ if(OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_pa
     add_executable(opensimwheel_hub src/main_hub.cpp)
     add_executable(osw_udev_manager src/apps/udev_manager_app.cpp)
     add_executable(osw_timing_tower src/apps/timing_tower_app.cpp)
+    add_executable(osw_led_studio src/apps/led_studio_app.cpp)
     target_link_libraries(osw_timing_tower PRIVATE osw_core imgui_lib osw_compiler_flags)
+    target_link_libraries(osw_led_studio PRIVATE osw_core imgui_lib osw_compiler_flags)
     target_link_libraries(osw_udev_manager PRIVATE osw_core imgui_lib osw_compiler_flags)
     target_link_libraries(opensimwheel_hub PRIVATE osw_core imgui_lib osw_compiler_flags)
     target_link_libraries(osw_overlay_hud PRIVATE osw_core imgui_lib osw_compiler_flags)
@@ -186,6 +189,7 @@ if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/app.rc.in")
         "osw_overlay_hud|OpenSimWheel Overlay HUD - In-Game Telemetry Overlay|opensimwheel-overlay-hud.ico"
         "osw_timing_tower|OpenSimWheel Timing Tower - Live Standings|opensimwheel-timing-tower.ico"
         "osw_udev_manager|OpenSimWheel Device Manager - Hardware Utility|opensimwheel-udev-manager.ico"
+        "osw_led_studio|OpenSimWheel LED Studio - RevLED & Flag Configurator|opensimwheel-led-studio.ico"
     )
     foreach(ITEM ${WIN_APP_META})
         string(REPLACE "|" ";" PARTS "${ITEM}")
@@ -214,6 +218,7 @@ install(TARGETS
     osw_overlay_hud
     osw_udev_manager
     osw_timing_tower
+    osw_led_studio
     RUNTIME DESTINATION "${OSW_INSTALL_PREFIX}/bin"
 )
 
@@ -224,6 +229,7 @@ install(PROGRAMS
     avvia_timing_tower.sh
     avvia_udev_manager.sh
     avvia_wheel_tuner.sh
+    avvia_led_studio.sh
     DESTINATION "${OSW_INSTALL_PREFIX}"
 )
 
@@ -253,6 +259,7 @@ foreach(ICON_ID
     opensimwheel-overlay-hud
     opensimwheel-timing-tower
     opensimwheel-udev-manager
+    opensimwheel-led-studio
 )
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/${ICON_ID}.png"
         DESTINATION "/usr/share/icons/hicolor/256x256/apps"
@@ -267,6 +274,7 @@ set(OSW_APPS
     "opensimwheel-overlay-hud|osw-overlay-hud|avvia_overlay_hud.sh|OpenSimWheel Overlay HUD|Overlay telemetria in sovrimpressione"
     "opensimwheel-timing-tower|osw-timing-tower|avvia_timing_tower.sh|OpenSimWheel Timing Tower|Torre tempi e classifiche live"
     "opensimwheel-udev-manager|osw-udev-manager|avvia_udev_manager.sh|OpenSimWheel Udev Manager|Gestore permessi USB e periferiche sim-racing"
+    "opensimwheel-led-studio|osw-led-studio|avvia_led_studio.sh|OpenSimWheel LED Studio|Configuratore barra LED RPM e tasti volante"
 )
 
 foreach(APP_ENTRY ${OSW_APPS})
