@@ -65,6 +65,28 @@ jobs:
             OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz README.md SHA256SUMS.txt
           sha256sum *.deb *.rpm *.tar.gz *.msi *.zip > SHA256SUMS.txt
 
+      - name: Delete old assets from Release v2.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - << 'PYEOF'
+          import json, os, urllib.request
+          token = os.environ["GH_TOKEN"]
+          repo = os.environ["REPO"]
+          headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+          req = urllib.request.Request(f"https://github.com{repo}/releases/tags/v2.0.0", headers=headers)
+          try:
+              with urllib.request.urlopen(req) as resp:
+                  rel = json.loads(resp.read().decode())
+              for asset in rel.get("assets", []):
+                  del_req = urllib.request.Request(asset["url"], headers=headers, method="DELETE")
+                  urllib.request.urlopen(del_req).read()
+                  print("Rimosso vecchio asset:", asset["name"])
+          except Exception as e:
+              print("Nessuna release precedente o errore pulizia:", e)
+          PYEOF
+
       - name: Update GitHub Release v2.0.0 assets
         uses: softprops/action-gh-release@v2
         with:
