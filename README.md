@@ -17,7 +17,7 @@ Tradotto interamente in **5 lingue** (`lang/*.ini`) selezionabili dalla barra su
 ## Introduzione alla v2.0.0
 **OpenSimWheel HUB 2** porta telemetria universale e controllo hardware Direct Drive su **Linux, SteamOS e Windows** in **C++20 nativo** con interfaccia accelerata **Dear ImGui + OpenGL** e server WebSocket integrato.
 
-## I 6 Tools della Suite
+## I 7 Tools della Suite
 1. **OpenSimWheel HUB 2 (`osw-hub`):** hub centrale con auto-sniffer 100Hz (PC e Console UDP), satelliti Proton/Windows, router LED/display USB HID, Web Live Dash (porta `8080`) e avviso aggiornamenti GitHub.
 2. **Dash Studio (`osw-dash-studio`):** editor e visualizzatore di dashboard telemetriche per monitor e tablet.
 3. **Wheel & Pedal Tuner (`osw-wheel-tuner`):** calibrazione Force Feedback Direct Drive, auto-centratura, soft-lock e curve pedali.
@@ -57,7 +57,7 @@ Fully translated into **5 languages** (`lang/*.ini`), selectable via the top bar
 ## Introduction to v2.0.0
 **OpenSimWheel HUB 2** brings universal telemetry and Direct Drive hardware control to **Linux, SteamOS, and Windows**. Built in **native C++20**, it features a high-performance interface powered by **Dear ImGui + OpenGL** and includes an integrated WebSocket server.
 
-## The 6 Tools in the Suite
+## The 7 Tools in the Suite
 1. **OpenSimWheel HUB 2 (`osw-hub`):** A central hub featuring a 100Hz auto-sniffer (for PC and console UDP), support for Proton/Windows satellites, a router for USB HID LEDs/displays, a Web Live Dash (accessible via port `8080`), and GitHub update notifications.
 2. **Dash Studio (`osw-dash-studio`):** An editor and viewer for telemetry dashboards, designed for use on monitors and tablets.
 3. **Wheel & Pedal Tuner (`osw-wheel-tuner`):** Tools for Direct Drive Force Feedback calibration, auto-centering, soft-lock configuration, and pedal response curves.
