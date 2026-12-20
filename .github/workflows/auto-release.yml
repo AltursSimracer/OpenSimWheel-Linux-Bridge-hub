@@ -1,0 +1,66 @@
+name: Auto Build & Update GitHub Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - '*.md'
+      - '*.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies (Linux + MinGW + WiX/MSI)
+        run: |
+          dnf install -y \
+            cmake gcc-c++ make ninja-build git zip \
+            mesa-libGL-devel glfw-devel rpm-build dpkg \
+            mingw64-gcc-c++ mingw64-glfw msitools
+
+      - name: Build Linux packages (.rpm, .deb, .tar.gz)
+        run: |
+          chmod +x build_all_distros.sh build_windows_msi.sh
+          ./build_all_distros.sh
+
+      - name: Build Windows installer (.msi)
+        run: |
+          ./build_windows_msi.sh
+
+      - name: Create ZIP archives & unified SHA256SUMS.txt
+        run: |
+          cd release
+          sha256sum *.deb *.rpm *.tar.gz *.msi > SHA256SUMS.txt
+          zip -j OpenSimWheel_HUB_2-v2.0.0-Windows-x64.zip \
+            OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi README.md SHA256SUMS.txt
+          zip -j OpenSimWheel_HUB_2-v2.0.0-Linux-x86_64.zip \
+            opensimwheel-hub-2.0.0-Linux.deb opensimwheel-hub-2.0.0-Linux.rpm \
+            OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz README.md SHA256SUMS.txt
+          sha256sum *.deb *.rpm *.tar.gz *.msi *.zip > SHA256SUMS.txt
+
+      - name: Update GitHub Release v2.0.0 assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0
+          name: OpenSimWheel HUB 2 v2.0.0
+          overwrite_files: true
+          files: |
+            release/opensimwheel-hub-2.0.0-Linux.deb
+            release/opensimwheel-hub-2.0.0-Linux.rpm
+            release/OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz
+            release/OpenSimWheel_HUB_2-v2.0.0-Linux-x86_64.zip
+            release/OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi
+            release/OpenSimWheel_HUB_2-v2.0.0-Windows-x64.zip
+            release/SHA256SUMS.txt
