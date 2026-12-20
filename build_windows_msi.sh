@@ -18,11 +18,11 @@ cmake -S "${PROJECT_DIR}" -B "${WIN_BUILD}" \
     -DCMAKE_SKIP_INSTALL_ALL_DEPENDENCY=ON
 
 cmake --build "${WIN_BUILD}" \
-    --target opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower \
+    --target opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower osw_led_studio \
     -j"$(nproc)"
 
 echo "==> 2/4 Raccolta eseguibili, DLL di sistema MinGW e asset..."
-for exe in opensimwheel_hub.exe osw_wheel_tuner.exe osw_dash_studio.exe osw_overlay_hud.exe osw_udev_manager.exe osw_timing_tower.exe; do
+for exe in opensimwheel_hub.exe osw_wheel_tuner.exe osw_dash_studio.exe osw_overlay_hud.exe osw_udev_manager.exe osw_timing_tower.exe osw_led_studio.exe; do
     cp -v "${WIN_BUILD}/${exe}" "${STAGE_DIR}/"
 done
 
@@ -84,6 +84,7 @@ cat > "${WXS_FILE}" <<WXS
         <Shortcut Id="StartMenuHub" Name="OpenSimWheel HUB 2" Description="Centro di controllo OpenSimWheel" Target="[INSTALLDIR]opensimwheel_hub.exe" WorkingDirectory="INSTALLDIR" Icon="HubIcon.exe" />
         <Shortcut Id="StartMenuDash" Name="OpenSimWheel Dash Studio" Description="Editor Dashboard Telemetria" Target="[INSTALLDIR]osw_dash_studio.exe" WorkingDirectory="INSTALLDIR" Icon="DashIcon.exe" />
         <Shortcut Id="StartMenuTuner" Name="OpenSimWheel Wheel Tuner" Description="Calibrazione FFB e Pedali" Target="[INSTALLDIR]osw_wheel_tuner.exe" WorkingDirectory="INSTALLDIR" Icon="AppIcon.exe" />
+        <Shortcut Id="StartMenuLedStudio" Name="OpenSimWheel LED Studio" Description="Configuratore LED RPM e Bandiere" Target="[INSTALLDIR]osw_led_studio.exe" WorkingDirectory="INSTALLDIR" Icon="AppIcon.exe" />
         <Shortcut Id="DesktopHub" Directory="DesktopFolder" Name="OpenSimWheel HUB 2" Target="[INSTALLDIR]opensimwheel_hub.exe" WorkingDirectory="INSTALLDIR" Icon="HubIcon.exe" />
         <Shortcut Id="UninstallShortcut" Name="Disinstalla OpenSimWheel HUB 2" Description="Rimuove OpenSimWheel HUB 2" Target="[System64Folder]msiexec.exe" Arguments="/x [ProductCode]" />
         <RemoveFolder Id="CleanUpShortCut" On="uninstall" />

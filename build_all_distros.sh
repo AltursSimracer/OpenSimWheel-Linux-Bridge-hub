@@ -13,7 +13,7 @@ rm -f "${OUT_DIR}"/*.rpm "${OUT_DIR}"/*.deb "${OUT_DIR}"/*.tar.gz "${OUT_DIR}/SH
 
 echo "==> 1/5 Compilazione binari e suite di test (Release)..."
 cmake -S "${PROJECT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_SKIP_INSTALL_ALL_DEPENDENCY=ON
-cmake --build "${BUILD_DIR}" --target opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower test_osw -j"$(nproc)"
+cmake --build "${BUILD_DIR}" --target opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower osw_led_studio test_osw -j"$(nproc)"
 if cmake --build "${BUILD_DIR}" --target osw_satellites -j"$(nproc)" 2>/dev/null; then
     echo "    Satelliti Proton/Windows compilati."
 fi
@@ -33,7 +33,7 @@ echo "==> 5/5 Generazione pacchetto portabile TAR.GZ + SHA256SUMS..."
 STAGE_DIR="${BUILD_DIR}/portable_stage/OpenSimWheel_HUB_2-v${VERSION}"
 mkdir -p "${STAGE_DIR}/bin"
 
-for exe in opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower; do
+for exe in opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower osw_led_studio; do
     cp "${BUILD_DIR}/${exe}" "${STAGE_DIR}/bin/"
 done
 
