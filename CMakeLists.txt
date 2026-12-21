@@ -153,13 +153,27 @@ else()
 endif()
 
 # 5. Libreria GUI Dear ImGui + GLFW + OpenGL (usata solo dai Tools e dall'Hub UI, non dal Core)
-find_package(OpenGL QUIET)
+find_package(OpenGL REQUIRED)
 find_package(glfw3 QUIET)
+
+if(NOT glfw3_FOUND AND WIN32)
+    set(GLFW_ROOT_HINT "W:/Tools/glfw-3.4.bin.WIN64")
+    if(EXISTS "${GLFW_ROOT_HINT}/include/GLFW/glfw3.h" AND EXISTS "${GLFW_ROOT_HINT}/lib-mingw-w64/libglfw3dll.a")
+        add_library(glfw SHARED IMPORTED)
+        set_target_properties(glfw PROPERTIES
+            IMPORTED_IMPLIB "${GLFW_ROOT_HINT}/lib-mingw-w64/libglfw3dll.a"
+            IMPORTED_LOCATION "${GLFW_ROOT_HINT}/lib-mingw-w64/glfw3.dll"
+            INTERFACE_INCLUDE_DIRECTORIES "${GLFW_ROOT_HINT}/include"
+        )
+        set(glfw3_FOUND TRUE)
+        message(STATUS "GLFW 3.4 trovato localmente in ${GLFW_ROOT_HINT}")
+    endif()
+endif()
 if(OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/imgui.cpp")
     file(GLOB OSW_IMGUI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/*.cpp")
     add_library(imgui_lib STATIC ${OSW_IMGUI_SOURCES})
     target_include_directories(imgui_lib SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
-    target_link_libraries(imgui_lib PUBLIC glfw OpenGL::GL)
+    target_link_libraries(imgui_lib PUBLIC glfw OpenGL::GL gdi32 user32 kernel32 shell32)
 
     # Tool #1 Indipendente: Wheel & Pedal Tuner (Auto-centratura FFB, Soft-Lock, Curve Pedaliera)
     add_executable(osw_wheel_tuner src/apps/wheel_tuner_app.cpp)

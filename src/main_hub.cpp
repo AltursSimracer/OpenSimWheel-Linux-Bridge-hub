@@ -1,7 +1,16 @@
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 #include <sstream>
 #include <thread>
 #include <mutex>
 #include <atomic>
+#include <fstream>
 #include "osw/cockpit_theme.hpp"
 #include "osw/dash_state.hpp"
 #include "osw/hub_engine.hpp"
@@ -27,13 +36,37 @@ namespace fs = std::filesystem;
 
 namespace {
 
-[[nodiscard]] fs::path resolve_root_dir(const char* argv0) {
+void report_fatal_startup_error(const std::string& msg) {
+    std::ofstream log("osw_startup_error.log", std::ios::app);
+    if (log.is_open()) {
+        log << msg << "\n";
+    }
+#ifdef _WIN32
+    ::MessageBoxA(nullptr, msg.c_str(), "OpenSimWheel HUB 2 - Errore Avvio", MB_OK | MB_ICONERROR);
+#else
+    std::fprintf(stderr, "[OpenSimWheel HUB 2] %s\n", msg.c_str());
+#endif
+}
+
+[[nodiscard]] fs::path get_executable_path(const char* argv0) {
     std::error_code ec;
-    fs::path exe = fs::weakly_canonical(argv0 ? argv0 : ".", ec);
-    fs::path dir = exe.has_parent_path() ? exe.parent_path() : fs::current_path();
-    for (int i = 0; i < 3; ++i) {
+#ifdef _WIN32
+    wchar_t wbuf[MAX_PATH]{};
+    const DWORD len = ::GetModuleFileNameW(nullptr, wbuf, MAX_PATH);
+    if (len > 0 && len < MAX_PATH) {
+        return fs::weakly_canonical(fs::path(wbuf), ec);
+    }
+#endif
+    return fs::weakly_canonical(argv0 ? argv0 : ".", ec);
+}
+
+[[nodiscard]] fs::path resolve_root_dir(const fs::path& exe_path) {
+    std::error_code ec;
+    fs::path dir = exe_path.has_parent_path() ? exe_path.parent_path() : fs::current_path();
+    for (int i = 0; i < 4; ++i) {
         if (fs::exists(dir / "config.ini", ec) || fs::exists(dir / "lang", ec)) return dir;
-        if (dir.has_parent_path()) dir = dir.parent_path();
+        if (dir.has_parent_path() && dir != dir.parent_path()) dir = dir.parent_path();
+        else break;
     }
     return fs::current_path();
 }
@@ -43,9 +76,7 @@ void launch_detached_tool(const fs::path& exe_dir, const std::string& bin_name) 
 #ifdef _WIN32
     const fs::path target = exe_dir / (bin_name + ".exe");
     if (fs::exists(target, ec)) {
-        const std::string cmd = "start \"\" \"" + target.string() + "\"";
-        const int rc = std::system(cmd.c_str());
-        (void)rc;
+        ::ShellExecuteW(nullptr, L"open", target.c_str(), nullptr, exe_dir.c_str(), SW_SHOWNORMAL);
     }
 #else
     const fs::path target = exe_dir / bin_name;
@@ -58,6 +89,28 @@ void launch_detached_tool(const fs::path& exe_dir, const std::string& bin_name) 
 }
 
 std::string detect_lan_ip() {
+#ifdef _WIN32
+    FILE* fp = _popen("ipconfig", "r");
+    if (!fp) return "127.0.0.1";
+    char buf[256]{};
+    while (std::fgets(buf, sizeof(buf), fp)) {
+        std::string line(buf);
+        if (line.find("IPv4") != std::string::npos) {
+            const auto colon = line.rfind(':');
+            if (colon != std::string::npos) {
+                std::string ip = line.substr(colon + 1);
+                while (!ip.empty() && (ip.front() == ' ' || ip.front() == '\t')) ip.erase(ip.begin());
+                while (!ip.empty() && (ip.back() == '\n' || ip.back() == '\r' || ip.back() == ' ')) ip.pop_back();
+                if (!ip.empty() && ip != "127.0.0.1") {
+                    _pclose(fp);
+                    return ip;
+                }
+            }
+        }
+    }
+    _pclose(fp);
+    return "127.0.0.1";
+#else
     FILE* fp = popen("hostname -I 2>/dev/null | awk '{print $1}'", "r");
     if (!fp) return "127.0.0.1";
     char buf[64]{};
@@ -70,8 +123,8 @@ std::string detect_lan_ip() {
         pclose(fp);
     }
     return "127.0.0.1";
+#endif
 }
-
 void draw_hub_rpm_bar(int rpm, int max_rpm) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 p = ImGui::GetCursorScreenPos();
@@ -105,13 +158,6 @@ void draw_hub_rpm_bar(int rpm, int max_rpm) {
     ImGui::Dummy(ImVec2(w, h + 4.0f));
 }
 
-} // namespace
-
-
-namespace {
-#ifdef _WIN32
-#include <shellapi.h>
-#endif
 void open_external_url(const char* url) {
 #ifdef _WIN32
     ::ShellExecuteA(nullptr, "open", url, nullptr, nullptr, SW_SHOWNORMAL);
@@ -122,13 +168,10 @@ void open_external_url(const char* url) {
     (void)rc;
 #endif
 }
-} // namespace
 
-
-namespace {
 constexpr const char* OSW_CURRENT_VERSION = "2.0.0";
-constexpr const char* OSW_RELEASES_URL = "https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub/releases";
-constexpr const char* OSW_LATEST_API_URL = "https://github.com/repos/AltursSimracer/OpenSimWheel-Linux-Bridge-hub/releases/latest";
+constexpr const char* OSW_RELEASES_URL = "https://github.com";
+constexpr const char* OSW_LATEST_API_URL = "https://github.com";
 
 struct UpdateState {
     std::atomic<bool> checked{false};
@@ -205,13 +248,12 @@ void check_github_update_async(UpdateState& state) {
         state.checked.store(true);
     }).detach();
 }
-} // namespace
 
+} // namespace
 int main(int argc, char** argv) {
-    const fs::path root_dir = resolve_root_dir(argc > 0 ? argv[0] : nullptr);
-    std::error_code ec;
-    fs::path exe_path = fs::weakly_canonical(argc > 0 && argv[0] ? argv[0] : ".", ec);
+    const fs::path exe_path = get_executable_path(argc > 0 ? argv[0] : nullptr);
     const fs::path exe_dir = exe_path.has_parent_path() ? exe_path.parent_path() : fs::current_path();
+    const fs::path root_dir = resolve_root_dir(exe_path);
 
     osw::HubEngine engine(root_dir);
     (void)engine.initialize();
@@ -254,21 +296,54 @@ int main(int argc, char** argv) {
         }
     }
 
+    #ifndef _WIN32
     osw::theme::prepare_centered_glfw();
-    if (!glfwInit()) return 1;
+#endif
+    if (!glfwInit()) {
+        const char* desc = nullptr;
+        glfwGetError(&desc);
+        report_fatal_startup_error(std::string("glfwInit() fallito: ") + (desc ? desc : "errore sconosciuto"));
+        return 1;
+    }
 
+    const char* glsl_version = "#version 330";
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    #ifdef GLFW_X11_CLASS_NAME
+#ifdef GLFW_X11_CLASS_NAME
     glfwWindowHintString(GLFW_X11_CLASS_NAME, "opensimwheel-hub");
 #endif
 #ifdef GLFW_WAYLAND_APP_ID
     glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-hub");
 #endif
+
     GLFWwindow* win = glfwCreateWindow(1220, 910, "OpenSimWheel HUB 2 - Pit-Wall Telemetry Router", nullptr, nullptr);
-    if (!win) { glfwTerminate(); return 1; }
+
+    if (!win) {
+        glfwDefaultWindowHints();
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+        glsl_version = "#version 120";
+        win = glfwCreateWindow(1220, 910, "OpenSimWheel HUB 2 - Pit-Wall Telemetry Router", nullptr, nullptr);
+    }
+    if (!win) {
+        glfwDefaultWindowHints();
+        glsl_version = "#version 110";
+        win = glfwCreateWindow(1220, 910, "OpenSimWheel HUB 2 - Pit-Wall Telemetry Router", nullptr, nullptr);
+    }
+
+    if (!win) {
+        const char* desc = nullptr;
+        glfwGetError(&desc);
+        report_fatal_startup_error(
+            std::string("Impossibile creare la finestra OpenGL (glfwCreateWindow fallito): ") +
+            (desc ? desc : "Driver video/OpenGL non supportato")
+        );
+        glfwTerminate();
+        return 1;
+    }
+
     osw::theme::center_window(win, 1220, 910);
     glfwMakeContextCurrent(win);
     glfwSwapInterval(1);
@@ -279,12 +354,11 @@ int main(int argc, char** argv) {
     osw::theme::apply_cockpit_3d();
 
     ImGui_ImplGlfw_InitForOpenGL(win, true);
-    ImGui_ImplOpenGL3_Init("#version 330");
+    ImGui_ImplOpenGL3_Init(glsl_version);
 
     double last_pulse = 0.0;
     std::vector<osw::SatelliteStatus> sat_list = osw::ProtonSatelliteManager::scan_all();
     bool open_shm_modal = (engine.shm_guard().consent() == osw::ShmConsent::Unset);
-
     while (!glfwWindowShouldClose(win)) {
         glfwPollEvents();
         const double now = glfwGetTime();
@@ -381,19 +455,19 @@ int main(int argc, char** argv) {
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.95f, 0.35f, 0.34f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1.00f, 0.45f, 0.44f, 1.0f));
         if (ImGui::SmallButton("Ko-fi##SupportKofi")) {
-            open_external_url("https://ko-fi.com/alturs");
+            open_external_url("https://ko-fi.com");
         }
         ImGui::PopStyleColor(2);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Supporta il progetto su Ko-fi (https://ko-fi.com/alturs)");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Supporta il progetto su Ko-fi (https://ko-fi.com)");
 
         ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.00f, 0.27f, 0.49f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.00f, 0.38f, 0.68f, 1.0f));
         if (ImGui::SmallButton("PayPal##SupportPayPal")) {
-            open_external_url("https://paypal.me/Alturs329");
+            open_external_url("https://paypal.me");
         }
         ImGui::PopStyleColor(2);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Dona con PayPal (https://paypal.me/Alturs329)");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Dona con PayPal (https://paypal.me)");
         ImGui::SameLine();
         if (ImGui::SmallButton(i18n.tr_cstr("hub_btn_open_web", "Apri Web Dash"))) {
             const std::string url = "http://127.0.0.1:" + std::to_string(engine.web_port());
@@ -474,6 +548,7 @@ int main(int argc, char** argv) {
         ImGui::Columns(1);
 
         if (locked) ImGui::EndDisabled();
+
 
         if (ImGui::Checkbox(i18n.tr_cstr("hub_auto_start", "Avvia Motore Automaticamente all'apertura dell'Hub"), &auto_start_engine)) {
             engine.main_config().set("HUB_SETTINGS", "auto_start_engine", auto_start_engine ? "1" : "0");

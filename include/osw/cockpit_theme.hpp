@@ -10,9 +10,11 @@
 namespace osw::theme {
 
 inline void prepare_centered_glfw() {
+#ifndef _WIN32
 #ifdef GLFW_PLATFORM
 #ifdef GLFW_PLATFORM_X11
     glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+#endif
 #endif
 #endif
 }
