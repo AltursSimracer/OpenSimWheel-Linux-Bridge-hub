@@ -173,7 +173,10 @@ if(OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_pa
     file(GLOB OSW_IMGUI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/*.cpp")
     add_library(imgui_lib STATIC ${OSW_IMGUI_SOURCES})
     target_include_directories(imgui_lib SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
-    target_link_libraries(imgui_lib PUBLIC glfw OpenGL::GL gdi32 user32 kernel32 shell32)
+    target_link_libraries(imgui_lib PUBLIC glfw OpenGL::GL)
+    if(WIN32)
+        target_link_libraries(imgui_lib PUBLIC gdi32 user32 kernel32 shell32)
+    endif()
 
     # Tool #1 Indipendente: Wheel & Pedal Tuner (Auto-centratura FFB, Soft-Lock, Curve Pedaliera)
     add_executable(osw_wheel_tuner src/apps/wheel_tuner_app.cpp)
