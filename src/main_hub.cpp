@@ -6,6 +6,8 @@
 #include <ws2tcpip.h>
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
+#pragma comment(lib, "Ole32.lib")
 #endif
 
 #include <sstream>
@@ -16,6 +18,7 @@
 #include "osw/cockpit_theme.hpp"
 #include "osw/dash_state.hpp"
 #include "osw/hub_engine.hpp"
+#include "osw/daemon_client.hpp"
 #include "osw/proton_satellites.hpp"
 #include "osw/i18n.hpp"
 
@@ -38,8 +41,27 @@ namespace fs = std::filesystem;
 
 namespace {
 
+[[nodiscard]] fs::path get_user_data_dir() {
+    std::error_code ec;
+#ifdef _WIN32
+    PWSTR path_tmp = nullptr;
+    if (SUCCEEDED(::SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &path_tmp)) && path_tmp) {
+        fs::path p(path_tmp);
+        ::CoTaskMemFree(path_tmp);
+        p /= L"OpenSimWheel";
+        fs::create_directories(p, ec);
+        return p;
+    }
+#endif
+    const char* home = std::getenv("HOME");
+    fs::path p = home ? fs::path(home) / ".config" / "opensimwheel" : fs::current_path();
+    fs::create_directories(p, ec);
+    return p;
+}
+
 void report_fatal_startup_error(const std::string& msg) {
-    std::ofstream log("osw_startup_error.log", std::ios::app);
+    const fs::path log_path = get_user_data_dir() / "osw_startup_error.log";
+    std::ofstream log(log_path, std::ios::app);
     if (log.is_open()) {
         log << msg << "\n";
     }
@@ -62,23 +84,31 @@ void report_fatal_startup_error(const std::string& msg) {
     return fs::weakly_canonical(argv0 ? argv0 : ".", ec);
 }
 
-[[nodiscard]] fs::path resolve_root_dir(const fs::path& exe_path) {
+[[nodiscard]] fs::path resolve_resource_dir(const fs::path& exe_path) {
     std::error_code ec;
     fs::path dir = exe_path.has_parent_path() ? exe_path.parent_path() : fs::current_path();
     for (int i = 0; i < 4; ++i) {
-        if (fs::exists(dir / "config.ini", ec) || fs::exists(dir / "lang", ec)) return dir;
+        if (fs::exists(dir / "lang", ec)) return dir;
         if (dir.has_parent_path() && dir != dir.parent_path()) dir = dir.parent_path();
         else break;
     }
-    return fs::current_path();
+    return exe_path.has_parent_path() ? exe_path.parent_path() : fs::current_path();
 }
 
 void launch_detached_tool(const fs::path& exe_dir, const std::string& bin_name) {
     std::error_code ec;
 #ifdef _WIN32
     const fs::path target = exe_dir / (bin_name + ".exe");
-    if (fs::exists(target, ec)) {
-        ::ShellExecuteW(nullptr, L"open", target.c_str(), nullptr, exe_dir.c_str(), SW_SHOWNORMAL);
+    if (!fs::exists(target, ec) || !fs::is_regular_file(target, ec)) return;
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    std::wstring app = target.wstring();
+    if (::CreateProcessW(app.c_str(), nullptr, nullptr, nullptr, FALSE,
+                         CREATE_NEW_PROCESS_GROUP,
+                         nullptr, exe_dir.c_str(), &si, &pi)) {
+        ::CloseHandle(pi.hThread);
+        ::CloseHandle(pi.hProcess);
     }
 #else
     const fs::path target = exe_dir / bin_name;
@@ -162,8 +192,11 @@ void draw_hub_rpm_bar(int rpm, int max_rpm) {
 }
 
 void open_external_url(const char* url) {
+    if (!url) return;
+    const std::string u(url);
+    if (u.rfind("https://", 0) != 0 && u.rfind("http://127.0.0.1:", 0) != 0) return;
 #ifdef _WIN32
-    ::ShellExecuteA(nullptr, "open", url, nullptr, nullptr, SW_SHOWNORMAL);
+    ::ShellExecuteA(nullptr, "open", u.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #else
     std::string safe_url(url);
     std::string cmd = "setsid -f xdg-open '" + safe_url + "' >/dev/null 2>&1 || gio open '" + safe_url + "' >/dev/null 2>&1 &";
@@ -264,17 +297,20 @@ void check_github_update_async(UpdateState& state) {
 int main(int argc, char** argv) {
     const fs::path exe_path = get_executable_path(argc > 0 ? argv[0] : nullptr);
     const fs::path exe_dir = exe_path.has_parent_path() ? exe_path.parent_path() : fs::current_path();
-    const fs::path root_dir = resolve_root_dir(exe_path);
+    const fs::path res_dir = resolve_resource_dir(exe_path);
+    const fs::path user_dir = get_user_data_dir();
 
-    osw::HubEngine engine(root_dir);
+    osw::DaemonClient daemon_cli;
+    osw::RemoteDaemonStatus daemon_st = daemon_cli.query("STATUS");
+    osw::HubEngine engine(user_dir);
     (void)engine.initialize();
     bool auto_start_engine = engine.main_config().get_bool("HUB_SETTINGS", "auto_start_engine", false);
-    if (auto_start_engine) {
-        (void)engine.start();
+    if (auto_start_engine && !daemon_st.connected) {
+        if (daemon_st.connected) { daemon_st = daemon_cli.query("START"); } else { (void)engine.start(); }
     }
 
     osw::I18nManager i18n;
-    i18n.scan_directory(root_dir / "lang");
+    i18n.scan_directory(res_dir / "lang");
     (void)i18n.set_language(engine.runtime_config().lingua);
 
     char ip_nic_buf[64]{};
@@ -369,12 +405,19 @@ int main(int argc, char** argv) {
 
     double last_pulse = 0.0;
     std::vector<osw::SatelliteStatus> sat_list = osw::ProtonSatelliteManager::scan_all();
+    #ifndef _WIN32
     bool open_shm_modal = (engine.shm_guard().consent() == osw::ShmConsent::Unset);
+#else
+    bool open_shm_modal = false;
+#endif
     while (!glfwWindowShouldClose(win)) {
         glfwPollEvents();
         const double now = glfwGetTime();
 
-        if (!engine.is_running() && (now - last_pulse) >= 0.08) {
+        if ((now - last_pulse) >= 0.08) {
+            daemon_st = daemon_cli.query("STATUS");
+        }
+        if (!daemon_st.connected && !engine.is_running() && (now - last_pulse) >= 0.08) {
             last_pulse = now;
             engine.pulse_idle_wheel_link();
         }
@@ -484,6 +527,8 @@ int main(int argc, char** argv) {
             const std::string url = "http://127.0.0.1:" + std::to_string(engine.web_port());
             open_external_url(url.c_str());
         }
+#ifndef _WIN32
+#ifndef _WIN32
         ImGui::SameLine();
         const int k_val = osw::KernelShmGuard::read_kernel_ptrace_scope();
         const bool k_open = (k_val == 0);
@@ -521,6 +566,8 @@ int main(int argc, char** argv) {
             }
             ImGui::EndPopup();
         }
+#endif
+#endif
 
         ImGui::Spacing();
 
@@ -540,8 +587,8 @@ int main(int argc, char** argv) {
                         engine.main_config().set("SIMULATORE", "ultimo_simulatore", engine.runtime_config().sim_selezionato);
                         (void)engine.main_config().save(engine.main_config_path().string());
                         if (engine.is_running()) {
-                            engine.stop();
-                            (void)engine.start();
+                            if (daemon_st.connected) { daemon_st = daemon_cli.query("STOP"); } else { engine.stop(); }
+                            if (daemon_st.connected) { daemon_st = daemon_cli.query("START"); } else { (void)engine.start(); }
                         }
                     }
                 }
@@ -573,8 +620,8 @@ int main(int argc, char** argv) {
                 auto& rc = engine.runtime_config();
                 rc.ip_nic = ip_nic_buf;
                 rc.ip_display = ip_disp_buf;
-                rc.porta_disp = static_cast<uint16_t>(std::clamp(port_disp, 1, 65535));
-                rc.porta_gioco = static_cast<uint16_t>(std::clamp(port_sim, 0, 65535));
+                rc.porta_disp = static_cast<uint16_t>(std::clamp(port_disp, 1024, 65535));
+                rc.porta_gioco = static_cast<uint16_t>((port_sim > 0 ? std::clamp(port_sim, 1024, 65535) : 0));
                 rc.output_mode = out_modes[static_cast<std::size_t>(out_mode_idx)];
                 if (!sims.empty()) rc.sim_selezionato = sims[static_cast<std::size_t>(sim_idx)];
 
@@ -587,13 +634,13 @@ int main(int argc, char** argv) {
                 cfg.set("SIMULATORE", "ultimo_simulatore", rc.sim_selezionato);
                 (void)cfg.save(engine.main_config_path().string());
 
-                (void)engine.start();
+                if (daemon_st.connected) { daemon_st = daemon_cli.query("START"); } else { (void)engine.start(); }
             }
             osw::theme::pop_primary_button();
         } else {
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.16f, 0.18f, 1.0f));
             if (ImGui::Button(i18n.tr_cstr("hub_btn_stop", "FERMA MOTORE"), ImVec2(-1.0f, 38.0f))) {
-                engine.stop();
+                if (daemon_st.connected) { daemon_st = daemon_cli.query("STOP"); } else { engine.stop(); }
             }
             ImGui::PopStyleColor();
         }
@@ -622,10 +669,12 @@ int main(int argc, char** argv) {
             launch_detached_tool(exe_dir, "osw_timing_tower");
         }
         ImGui::SameLine();
+#ifndef _WIN32
         if (ImGui::Button("udev / hidraw", ImVec2(btn_w, 34.0f))) {
             launch_detached_tool(exe_dir, "osw_udev_manager");
         }
         ImGui::SameLine();
+#endif
         if (ImGui::Button("LED Studio (RGB)", ImVec2(-1.0f, 34.0f))) {
             launch_detached_tool(exe_dir, "osw_led_studio");
         }
@@ -707,7 +756,7 @@ int main(int argc, char** argv) {
         glfwSwapBuffers(win);
     }
 
-    engine.stop();
+    if (daemon_st.connected) { daemon_st = daemon_cli.query("STOP"); } else { engine.stop(); }
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

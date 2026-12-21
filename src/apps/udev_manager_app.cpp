@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include "osw/user_paths.hpp"
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -166,7 +167,7 @@ struct UsbDeviceEntry {
 
 int main(int argc, char** argv) {
     const fs::path root_dir = resolve_root_dir(argc > 0 ? argv[0] : nullptr);
-    const fs::path cfg_path = root_dir / "config.ini";
+    const fs::path cfg_path = osw::paths::user_data_dir() / "config.ini";
     const fs::path lang_dir = root_dir / "lang";
 
     osw::IniConfig cfg;
@@ -180,7 +181,9 @@ int main(int argc, char** argv) {
     std::string status_msg;
     bool status_ok = true;
 
+    #ifndef _WIN32
     osw::theme::prepare_centered_glfw();
+#endif
     if (!glfwInit()) return 1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);

@@ -1,3 +1,4 @@
+#include "osw/user_paths.hpp"
 #include "osw/web_server.hpp"
 #include <algorithm>
 #include <array>
@@ -289,7 +290,7 @@ void LiveDashServer::handle_client(SocketHandle client_fd) {
         const std::size_t hdr_end = req.find("\r\n\r\n");
         std::string body = (hdr_end != std::string_view::npos) ? std::string(req.substr(hdr_end + 4)) : std::string{};
         if (body.size() > 2 && body.size() < 65536) {
-            std::ofstream out(web_dir_ / "custom_dash.json", std::ios::binary);
+            std::ofstream out(osw::paths::user_data_dir() / "custom_dash.json", std::ios::binary);
             if (out.is_open()) {
                 out << body;
                 full = make_http_response(200, "OK", "application/json; charset=utf-8", "{\"ok\":true}");
@@ -300,7 +301,7 @@ void LiveDashServer::handle_client(SocketHandle client_fd) {
             full = make_http_response(400, "Bad Request", "application/json; charset=utf-8", "{\"ok\":false}");
         }
     } else if (path == "/api/dash/custom") {
-        const std::filesystem::path cpath = web_dir_ / "custom_dash.json";
+        const std::filesystem::path cpath = osw::paths::user_data_dir() / "custom_dash.json";
         std::error_code ec;
         if (std::filesystem::is_regular_file(cpath, ec)) {
             std::ifstream cf(cpath, std::ios::binary);

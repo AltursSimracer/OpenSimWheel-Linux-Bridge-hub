@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include "osw/user_paths.hpp"
 #include <string>
 
 namespace fs = std::filesystem;
@@ -71,7 +72,7 @@ void draw_pedal_curve_preview(const osw::PedalCalib& p, ImVec2 size, ImU32 col) 
 
 int main(int argc, char** argv) {
     const fs::path root_dir = resolve_root_dir(argc > 0 ? argv[0] : nullptr);
-    const fs::path cfg_path = root_dir / "config.ini";
+    const fs::path cfg_path = osw::paths::user_data_dir() / "config.ini";
     const fs::path lang_dir = root_dir / "lang";
     const fs::path prof_dir = root_dir / "wheel_profiles";
     std::error_code ec;
@@ -91,7 +92,9 @@ int main(int argc, char** argv) {
     osw::WheelTuner tuner;
     tuner.load_from_config(cfg);
 
+    #ifndef _WIN32
     osw::theme::prepare_centered_glfw();
+#endif
     if (!glfwInit()) return 1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -105,6 +108,14 @@ int main(int argc, char** argv) {
     glfwWindowHintString(GLFW_WAYLAND_APP_ID, "opensimwheel-wheel-tuner");
 #endif
     GLFWwindow* win = glfwCreateWindow(1140, 840, "OpenSimWheel - Wheel & Pedal Tuner", nullptr, nullptr);
+    if (!win) {
+        glfwDefaultWindowHints();
+        win = glfwCreateWindow(1140, 840, "OpenSimWheel Tool", nullptr, nullptr);
+    }
+    if (!win) {
+        glfwDefaultWindowHints();
+        win = glfwCreateWindow(1140, 840, "OpenSimWheel Tool", nullptr, nullptr);
+    }
     if (!win) {
         glfwTerminate();
         return 1;

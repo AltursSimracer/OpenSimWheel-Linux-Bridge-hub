@@ -1,3 +1,4 @@
+#include "osw/user_paths.hpp"
 #include "osw/hub_engine.hpp"
 #include "osw/ac_ace_bridge.hpp"
 #include "osw/acc_bridge.hpp"
@@ -143,7 +144,7 @@ HubEngine::HubEngine(fs::path root_dir)
     : root_dir_(std::move(root_dir)),
       cfg_path_(root_dir_ / "config.ini"),
       bridge_cfg_path_(root_dir_ / "osw_bridge.ini"),
-      web_dir_(root_dir_ / "web") {
+      web_dir_(osw::paths::exe_resource_dir(root_dir_) / "web") {
     elenco_sim_ = {
         "AUTO (Auto-Detect Tutti i Sim)",
         "LMU (Le Mans Ultimate)",
@@ -362,7 +363,8 @@ void HubEngine::telemetry_worker(std::stop_token st) {
     UdpSocket out_sock;
     (void)out_sock.bind("0.0.0.0", 0);
 
-    UdpSocket sock_lmu, sock_ac, sock_ace, sock_rrre, sock_pmr, sock_acc, sock_gt7, sock_f1c, sock_forza;
+    UdpSocket sock_lmu, sock_ac, sock_ace, sock_rrre, sock_pmr, sock_acc, sock_acc_shm, sock_gt7, sock_f1c, sock_forza;
+    (void)sock_acc_shm.bind("127.0.0.1", 9001); sock_acc_shm.set_non_blocking(true);
     constexpr uint16_t acc_port = 9000;
     (void)sock_lmu.bind("127.0.0.1", 9009); sock_lmu.set_non_blocking(true);
     (void)sock_ac.bind("127.0.0.1", 9003);  sock_ac.set_non_blocking(true);
@@ -388,6 +390,7 @@ void HubEngine::telemetry_worker(std::stop_token st) {
 
     std::array<uint8_t, 4096> rx_buf{};
     auto last_idle_led = std::chrono::steady_clock::now();
+    auto last_rx_any = std::chrono::steady_clock::now() - std::chrono::seconds(10);
     auto last_auto_scan = std::chrono::steady_clock::now() - std::chrono::seconds(5);
     std::string launched_proton_sim;
 
@@ -398,7 +401,8 @@ void HubEngine::telemetry_worker(std::stop_token st) {
             DashState snap_idle{};
             { std::lock_guard<std::mutex> lk(dash_mtx_); snap_idle = dash_state_; }
             const std::string cur_game_chk = active_sim();
-            const bool game_running = !cur_game_chk.empty() && cur_game_chk != "AUTO" && !detect_running_sim().empty();
+            const bool has_recent_rx = std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_rx_any).count() < 600;
+            const bool game_running = has_recent_rx || (!cur_game_chk.empty() && cur_game_chk != "AUTO" && !detect_running_sim().empty());
             shm_guard_.sync_state(running_.load(std::memory_order_acquire), game_running);
             router_.maintain_wheel_link(snap_idle, game_running);
         }
@@ -453,6 +457,10 @@ void HubEngine::telemetry_worker(std::stop_token st) {
             got_any = true;
             lmu_bridge.process_packet(rx_buf.data(), static_cast<std::size_t>(n), out_sock, rcfg_.ip_display, rcfg_.porta_disp, dash_state_, dash_mtx_, router_);
         }
+        while ((n = sock_acc_shm.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
+            got_any = true;
+            acc_bridge.process_packet(rx_buf.data(), static_cast<std::size_t>(n), out_sock, rcfg_.ip_display, rcfg_.porta_disp, dash_state_, dash_mtx_, router_);
+        }
         while ((n = sock_acc.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
             got_any = true;
             acc_bridge.process_packet(rx_buf.data(), static_cast<std::size_t>(n), out_sock, rcfg_.ip_display, rcfg_.porta_disp, dash_state_, dash_mtx_, router_);
@@ -497,7 +505,9 @@ void HubEngine::telemetry_worker(std::stop_token st) {
             console_bridge.process_packet(std::span<const uint8_t>{rx_buf.data(), static_cast<std::size_t>(n)}, out_sock, rcfg_.ip_display, rcfg_.porta_disp, dash_state_, dash_mtx_, router_);
         }
 
-        if (!got_any) {
+        if (got_any) {
+            last_rx_any = std::chrono::steady_clock::now();
+        } else {
             std::this_thread::sleep_for(std::chrono::milliseconds(4));
         }
     }

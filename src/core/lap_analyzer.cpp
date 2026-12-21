@@ -1,3 +1,4 @@
+#include "osw/user_paths.hpp"
 #include "osw/lap_analyzer.hpp"
 #include <algorithm>
 #include <cmath>
@@ -12,7 +13,7 @@ namespace osw {
         cur_trace_.fill(-1.0);
         best_trace_.fill(-1.0);
         std::error_code ec;
-        std::filesystem::create_directories("logs", ec);
+        const auto logs_dir = osw::paths::user_data_dir() / "logs"; std::filesystem::create_directories(logs_dir, ec);
     }
 
     void LapAnalyzer::reset_session(const std::string& sim_name) {
@@ -31,7 +32,7 @@ namespace osw {
 
     void LapAnalyzer::append_csv_row(const DashState& state, double lap_time_s, double fuel_used, double max_brake_c, double delta_best) {
         std::error_code ec;
-        std::filesystem::create_directories("logs", ec);
+        const auto logs_dir = osw::paths::user_data_dir() / "logs"; std::filesystem::create_directories(logs_dir, ec);
         bool write_header = !std::filesystem::exists(csv_path_, ec) || std::filesystem::file_size(csv_path_, ec) == 0;
         std::ofstream out(csv_path_, std::ios::app);
         if (!out.is_open()) return;

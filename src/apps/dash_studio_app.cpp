@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include "osw/user_paths.hpp"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -202,7 +203,7 @@ void draw_dash_widget(ImDrawList* dl, ImVec2 origin, const osw::DashWidget& w,
 
 int main(int argc, char** argv) {
     const fs::path root_dir = resolve_root_dir(argc > 0 ? argv[0] : nullptr);
-    const fs::path cfg_path = root_dir / "config.ini";
+    const fs::path cfg_path = osw::paths::user_data_dir() / "config.ini";
     const fs::path lang_dir = root_dir / "lang";
     const fs::path dash_dir = root_dir / "dashboards";
     std::error_code ec;
@@ -238,7 +239,9 @@ int main(int argc, char** argv) {
     std::array<uint8_t, 2048> rx_buf{};
     osw::DashState state{};
 
+    #ifndef _WIN32
     osw::theme::prepare_centered_glfw();
+#endif
     if (!glfwInit()) return 1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);

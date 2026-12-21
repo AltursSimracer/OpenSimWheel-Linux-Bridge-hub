@@ -13,7 +13,8 @@ target_compile_features(osw_compiler_flags INTERFACE cxx_std_20)
 
 if(MSVC)
     add_compile_definitions(ssize_t=ptrdiff_t)
-    target_compile_options(osw_compiler_flags INTERFACE /W4 /permissive-)
+    target_compile_options(osw_compiler_flags INTERFACE /W4 /permissive- /guard:cf /SDL)
+    target_link_options(osw_compiler_flags INTERFACE /GUARD:CF /CETCOMPAT)
 else()
     target_compile_options(osw_compiler_flags INTERFACE
         -Wall
@@ -97,6 +98,9 @@ if(WIN32)
     )
 endif()
 
+# 2b. Demone Core Headless (separato dalla GUI)
+add_executable(osw_engine_daemon src/daemon_main.cpp)
+target_link_libraries(osw_engine_daemon PRIVATE osw_core osw_compiler_flags)
 # 3. Unit Tests del Core
 enable_testing()
 add_executable(test_osw tests/test_osw.cpp)

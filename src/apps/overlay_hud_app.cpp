@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include "osw/user_paths.hpp"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -164,7 +165,7 @@ void parse_udp_hud(std::string_view json, osw::DashState& st) {
 
 int main(int argc, char** argv) {
     const fs::path root_dir = resolve_root_dir(argc > 0 ? argv[0] : nullptr);
-    const fs::path cfg_path = root_dir / "config.ini";
+    const fs::path cfg_path = osw::paths::user_data_dir() / "config.ini";
     const fs::path lang_dir = root_dir / "lang";
     const fs::path ov_dir   = root_dir / "overlays";
     std::error_code ec;
@@ -202,7 +203,9 @@ int main(int argc, char** argv) {
     bool prev_f9 = false;
     double last_http_poll = 0.0;
 
+    #ifndef _WIN32
     osw::theme::prepare_centered_glfw();
+#endif
     if (!glfwInit()) return 1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);

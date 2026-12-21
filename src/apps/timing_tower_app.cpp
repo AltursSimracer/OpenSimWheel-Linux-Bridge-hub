@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include "osw/user_paths.hpp"
 #include <fstream>
 #include <string>
 #include <string_view>
@@ -195,9 +196,9 @@ void build_simulated_session(osw::SessionTimingSummary& sum, std::vector<osw::St
 
 int main(int argc, char** argv) {
     const fs::path root_dir = resolve_root_dir(argc > 0 ? argv[0] : nullptr);
-    const fs::path cfg_path = root_dir / "config.ini";
+    const fs::path cfg_path = osw::paths::user_data_dir() / "config.ini";
     const fs::path lang_dir = root_dir / "lang";
-    const fs::path sess_dir = root_dir / "sessions";
+    const fs::path sess_dir = osw::paths::user_data_dir() / "sessions";
     std::error_code ec;
     fs::create_directories(sess_dir, ec);
 
@@ -214,7 +215,9 @@ int main(int argc, char** argv) {
     std::string status_msg;
     double last_poll = -1.0;
 
+    #ifndef _WIN32
     osw::theme::prepare_centered_glfw();
+#endif
     if (!glfwInit()) return 1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
