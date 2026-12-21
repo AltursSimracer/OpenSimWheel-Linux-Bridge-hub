@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(OpenSimWheel_HUB_2
-    VERSION 2.0.0
+    VERSION 2.0.1
     DESCRIPTION "OpenSimWheel HUB 2 - Pure C++20 Telemetry Core & Bridges"
     LANGUAGES CXX
 )
@@ -356,7 +356,7 @@ endforeach()
 set(CPACK_GENERATOR "RPM")
 set(CPACK_PACKAGING_INSTALL_PREFIX "/")
 set(CPACK_PACKAGE_NAME "opensimwheel-hub")
-set(CPACK_PACKAGE_VERSION "2.0.0")
+set(CPACK_PACKAGE_VERSION "2.0.1")
 set(CPACK_PACKAGE_RELEASE "1")
 set(CPACK_PACKAGE_CONTACT "Alturs <alturs@opensimwheel.local>")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "OpenSimWheel HUB 2 - Suite per volanti FFB e telemetria")

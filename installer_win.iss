@@ -1,13 +1,13 @@
 [Setup]
 AppId={{8E4A2C1D-7F3B-4B9E-9A12-5D6E8F0C3B21}
 AppName=OpenSimWheel HUB 2
-AppVersion=2.0.0
+AppVersion=2.0.1
 AppPublisher=OpenSimWheel
 DefaultDirName={autopf}\OpenSimWheel HUB 2
 DefaultGroupName=OpenSimWheel HUB 2
 AllowNoIcons=yes
 OutputDir=dist_win
-OutputBaseFilename=OpenSimWheel_HUB_2_Setup_v2.0.0
+OutputBaseFilename=OpenSimWheel_HUB_2_Setup_v2.0.1
 SetupIconFile=resources\win\opensimwheel-hub.ico
 UninstallDisplayIcon={app}\opensimwheel_hub.exe
 Compression=lzma2/ultra64

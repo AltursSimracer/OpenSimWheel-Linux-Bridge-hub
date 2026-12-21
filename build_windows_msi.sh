@@ -5,7 +5,7 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WIN_BUILD="/tmp/osw_win_build"
 STAGE_DIR="/tmp/osw_win_stage"
 OUT_DIR="${PROJECT_DIR}/release"
-VERSION="2.0.0"
+VERSION="2.0.1"
 
 mkdir -p "${OUT_DIR}"
 rm -rf "${WIN_BUILD}" "${STAGE_DIR}"

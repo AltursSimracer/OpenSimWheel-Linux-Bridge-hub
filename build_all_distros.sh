@@ -4,7 +4,7 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="/tmp/osw_release_build"
 OUT_DIR="${PROJECT_DIR}/release"
-VERSION="2.0.0"
+VERSION="2.0.1"
 
 echo "==> Pulizia cartelle temporanee..."
 rm -rf "${BUILD_DIR}"
@@ -44,7 +44,7 @@ fi
 
 cp "${PROJECT_DIR}"/avvia_*.sh "${PROJECT_DIR}/install.sh" "${PROJECT_DIR}/uninstall.sh" "${STAGE_DIR}/"
 cp "${PROJECT_DIR}/config.ini" "${PROJECT_DIR}/osw_bridge.ini" "${STAGE_DIR}/"
-cp "${PROJECT_DIR}/README.md" "${PROJECT_DIR}/RELEASE_NOTES_v2.0.0.md" "${PROJECT_DIR}/LEGGIMI_v2.0.0.txt" "${PROJECT_DIR}/LICENSE" "${STAGE_DIR}/"
+cp "${PROJECT_DIR}/README.md" "${PROJECT_DIR}/RELEASE_NOTES_v2.0.1.md" "${PROJECT_DIR}/LEGGIMI_v2.0.1.txt" "${PROJECT_DIR}/LICENSE" "${STAGE_DIR}/"
 
 for dir in dashboards overlays resources web lang arduino scripts wheel_profiles; do
     if [[ -d "${PROJECT_DIR}/${dir}" ]]; then
@@ -54,7 +54,7 @@ done
 
 tar -czf "${OUT_DIR}/OpenSimWheel_HUB_2-v${VERSION}-Linux-Portable.tar.gz" -C "${BUILD_DIR}/portable_stage" "OpenSimWheel_HUB_2-v${VERSION}"
 
-cp -f "${PROJECT_DIR}/README.md" "${PROJECT_DIR}/RELEASE_NOTES_v2.0.0.md" "${PROJECT_DIR}/LEGGIMI_v2.0.0.txt" "${OUT_DIR}/"
+cp -f "${PROJECT_DIR}/README.md" "${PROJECT_DIR}/RELEASE_NOTES_v2.0.1.md" "${PROJECT_DIR}/LEGGIMI_v2.0.1.txt" "${OUT_DIR}/"
 
 (
     cd "${OUT_DIR}"

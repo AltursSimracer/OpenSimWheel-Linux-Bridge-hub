@@ -55,9 +55,9 @@ jobs:
         with:
           name: linux-packages
           path: |
-            release/opensimwheel-hub-2.0.0-Linux.deb
-            release/opensimwheel-hub-2.0.0-Linux.rpm
-            release/OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz
+            release/opensimwheel-hub-2.0.1-Linux.deb
+            release/opensimwheel-hub-2.0.1-Linux.rpm
+            release/OpenSimWheel_HUB_2-v2.0.1-Linux-Portable.tar.gz
 
   build-windows-msvc:
     runs-on: windows-latest
@@ -92,7 +92,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist_win/OpenSimWheel_HUB_2_Setup_v2.0.0.exe
+          path: dist_win/OpenSimWheel_HUB_2_Setup_v2.0.1.exe
 
   publish-release:
     needs: [build-linux, build-windows-msvc]
@@ -113,14 +113,14 @@ jobs:
           cp README.md release/
           cd release
           sha256sum *.deb *.rpm *.tar.gz *.exe > SHA256SUMS.txt
-          zip -j OpenSimWheel_HUB_2-v2.0.0-Windows-x64.zip \
-            OpenSimWheel_HUB_2_Setup_v2.0.0.exe README.md SHA256SUMS.txt
-          zip -j OpenSimWheel_HUB_2-v2.0.0-Linux-x86_64.zip \
-            opensimwheel-hub-2.0.0-Linux.deb opensimwheel-hub-2.0.0-Linux.rpm \
-            OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz README.md SHA256SUMS.txt
+          zip -j OpenSimWheel_HUB_2-v2.0.1-Windows-x64.zip \
+            OpenSimWheel_HUB_2_Setup_v2.0.1.exe README.md SHA256SUMS.txt
+          zip -j OpenSimWheel_HUB_2-v2.0.1-Linux-x86_64.zip \
+            opensimwheel-hub-2.0.1-Linux.deb opensimwheel-hub-2.0.1-Linux.rpm \
+            OpenSimWheel_HUB_2-v2.0.1-Linux-Portable.tar.gz README.md SHA256SUMS.txt
           sha256sum *.deb *.rpm *.tar.gz *.exe *.zip > SHA256SUMS.txt
 
-      - name: Delete old assets from Release v2.0.0
+      - name: Delete old assets from Release v2.0.1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -130,7 +130,7 @@ jobs:
           token = os.environ["GH_TOKEN"]
           repo = os.environ["REPO"]
           headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
-          req = urllib.request.Request(f"https://github.com{repo}/releases/tags/v2.0.0", headers=headers)
+          req = urllib.request.Request(f"https://github.com{repo}/releases/tags/v2.0.1", headers=headers)
           try:
               with urllib.request.urlopen(req) as resp:
                   rel = json.loads(resp.read().decode())
@@ -142,17 +142,17 @@ jobs:
               print("Nessuna release precedente o errore pulizia:", e)
           PYEOF
 
-      - name: Update GitHub Release v2.0.0 assets
+      - name: Update GitHub Release v2.0.1 assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: OpenSimWheel HUB 2 v2.0.0
+          tag_name: v2.0.1
+          name: OpenSimWheel HUB 2 v2.0.1
           overwrite_files: true
           files: |
-            release/opensimwheel-hub-2.0.0-Linux.deb
-            release/opensimwheel-hub-2.0.0-Linux.rpm
-            release/OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz
-            release/OpenSimWheel_HUB_2-v2.0.0-Linux-x86_64.zip
-            release/OpenSimWheel_HUB_2_Setup_v2.0.0.exe
-            release/OpenSimWheel_HUB_2-v2.0.0-Windows-x64.zip
+            release/opensimwheel-hub-2.0.1-Linux.deb
+            release/opensimwheel-hub-2.0.1-Linux.rpm
+            release/OpenSimWheel_HUB_2-v2.0.1-Linux-Portable.tar.gz
+            release/OpenSimWheel_HUB_2-v2.0.1-Linux-x86_64.zip
+            release/OpenSimWheel_HUB_2_Setup_v2.0.1.exe
+            release/OpenSimWheel_HUB_2-v2.0.1-Windows-x64.zip
             release/SHA256SUMS.txt
