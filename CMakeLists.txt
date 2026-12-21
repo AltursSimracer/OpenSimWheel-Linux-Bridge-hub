@@ -12,6 +12,7 @@ add_library(osw_compiler_flags INTERFACE)
 target_compile_features(osw_compiler_flags INTERFACE cxx_std_20)
 
 if(MSVC)
+    add_compile_definitions(ssize_t=ptrdiff_t)
     target_compile_options(osw_compiler_flags INTERFACE /W4 /permissive-)
 else()
     target_compile_options(osw_compiler_flags INTERFACE
@@ -158,7 +159,15 @@ find_package(glfw3 QUIET)
 
 if(NOT glfw3_FOUND AND WIN32)
     set(GLFW_ROOT_HINT "W:/Tools/glfw-3.4.bin.WIN64")
-    if(EXISTS "${GLFW_ROOT_HINT}/include/GLFW/glfw3.h" AND EXISTS "${GLFW_ROOT_HINT}/lib-mingw-w64/libglfw3dll.a")
+    if(MSVC AND EXISTS "${GLFW_ROOT_HINT}/lib-vc2022/glfw3dll.lib")
+        add_library(glfw SHARED IMPORTED)
+        set_target_properties(glfw PROPERTIES
+            IMPORTED_IMPLIB "${GLFW_ROOT_HINT}/lib-vc2022/glfw3dll.lib"
+            IMPORTED_LOCATION "${GLFW_ROOT_HINT}/lib-vc2022/glfw3.dll"
+            INTERFACE_INCLUDE_DIRECTORIES "${GLFW_ROOT_HINT}/include"
+        )
+        set(glfw3_FOUND TRUE)
+    elseif(EXISTS "${GLFW_ROOT_HINT}/lib-mingw-w64/libglfw3dll.a")
         add_library(glfw SHARED IMPORTED)
         set_target_properties(glfw PROPERTIES
             IMPORTED_IMPLIB "${GLFW_ROOT_HINT}/lib-mingw-w64/libglfw3dll.a"
@@ -166,7 +175,6 @@ if(NOT glfw3_FOUND AND WIN32)
             INTERFACE_INCLUDE_DIRECTORIES "${GLFW_ROOT_HINT}/include"
         )
         set(glfw3_FOUND TRUE)
-        message(STATUS "GLFW 3.4 trovato localmente in ${GLFW_ROOT_HINT}")
     endif()
 endif()
 if(OpenGL_FOUND AND glfw3_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/imgui.cpp")
@@ -219,6 +227,9 @@ if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/app.rc.in")
         if(TARGET ${APP_TARGET})
             target_sources(${APP_TARGET} PRIVATE "${RC_OUT}")
             set_target_properties(${APP_TARGET} PROPERTIES WIN32_EXECUTABLE TRUE)
+            if(MSVC)
+                target_link_options(${APP_TARGET} PRIVATE /ENTRY:mainCRTStartup)
+            endif()
         endif()
     endforeach()
 endif()

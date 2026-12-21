@@ -2,6 +2,8 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <shellapi.h>
 #endif
@@ -90,25 +92,26 @@ void launch_detached_tool(const fs::path& exe_dir, const std::string& bin_name) 
 
 std::string detect_lan_ip() {
 #ifdef _WIN32
-    FILE* fp = _popen("ipconfig", "r");
-    if (!fp) return "127.0.0.1";
-    char buf[256]{};
-    while (std::fgets(buf, sizeof(buf), fp)) {
-        std::string line(buf);
-        if (line.find("IPv4") != std::string::npos) {
-            const auto colon = line.rfind(':');
-            if (colon != std::string::npos) {
-                std::string ip = line.substr(colon + 1);
-                while (!ip.empty() && (ip.front() == ' ' || ip.front() == '\t')) ip.erase(ip.begin());
-                while (!ip.empty() && (ip.back() == '\n' || ip.back() == '\r' || ip.back() == ' ')) ip.pop_back();
-                if (!ip.empty() && ip != "127.0.0.1") {
-                    _pclose(fp);
-                    return ip;
+    char host[256]{};
+    if (::gethostname(host, sizeof(host)) == 0) {
+        addrinfo hints{};
+        hints.ai_family = AF_INET;
+        addrinfo* res = nullptr;
+        if (::getaddrinfo(host, nullptr, &hints, &res) == 0 && res) {
+            for (addrinfo* p = res; p != nullptr; p = p->ai_next) {
+                auto* sin = reinterpret_cast<sockaddr_in*>(p->ai_addr);
+                char ipStr[INET_ADDRSTRLEN]{};
+                if (::inet_ntop(AF_INET, &sin->sin_addr, ipStr, sizeof(ipStr))) {
+                    std::string ip(ipStr);
+                    if (ip != "127.0.0.1" && ip.rfind("169.254.", 0) != 0) {
+                        ::freeaddrinfo(res);
+                        return ip;
+                    }
                 }
             }
+            ::freeaddrinfo(res);
         }
     }
-    _pclose(fp);
     return "127.0.0.1";
 #else
     FILE* fp = popen("hostname -I 2>/dev/null | awk '{print $1}'", "r");
@@ -208,6 +211,14 @@ bool is_newer_version(const std::string& remote_tag, const std::string& local_ve
 }
 
 void check_github_update_async(UpdateState& state) {
+#ifdef _WIN32
+    state.checked.store(true);
+    return;
+#endif
+#ifdef _WIN32
+    state.checked.store(true);
+    return;
+#endif
     std::thread([&state]() {
 #ifdef _WIN32
         std::string cmd = std::string("curl.exe -fsSL --max-time 4 -H \"User-Agent: OpenSimWheel-HUB\" \"") + OSW_LATEST_API_URL + "\" 2>NUL";
