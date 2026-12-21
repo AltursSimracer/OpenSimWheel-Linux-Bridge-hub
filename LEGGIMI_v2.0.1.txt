@@ -1,5 +1,5 @@
 ================================================================================
-  OPENSIMWHEEL HUB 2 - VERSIONE 2.0.0
+  OPENSIMWHEEL HUB 2 - VERSIONE 2.0.1
   Suite Multilingua C++20 per Telemetria, Dash Studio & Force Feedback
 ================================================================================
 
@@ -15,10 +15,10 @@ I 6 TOOLS INTEGRATI NELLA SUITE:
 6. Udev Manager (osw-udev-manager)     -> Configurazione permessi USB/HID Linux
 
 INSTALLAZIONE RAPIDA:
-- Fedora / openSUSE (.rpm):  sudo dnf install ./opensimwheel-hub-2.0.0-Linux.rpm
-- Ubuntu / Debian (.deb):    sudo apt install ./opensimwheel-hub-2.0.0-Linux.deb
+- Fedora / openSUSE (.rpm):  sudo dnf install ./opensimwheel-hub-2.0.1-Linux.rpm
+- Ubuntu / Debian (.deb):    sudo apt install ./opensimwheel-hub-2.0.1-Linux.deb
 - Arch / SteamOS (.tar.gz):  estrai e lancia ./install.sh
-- Windows 10/11 (.msi):      avvia OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi
+- Windows 10/11 (.msi):      avvia OpenSimWheel_HUB_2-v2.0.1-Windows-x64.msi
 
 SUPPORTA IL PROGETTO:
 Ko-fi:  https://ko-fi.com/alturs

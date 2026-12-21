@@ -1,4 +1,4 @@
-# OpenSimWheel HUB 2 — Release v2.0.0
+# OpenSimWheel HUB 2 — Release v2.0.1
 
 ## Interfaccia Multilingua (5 Lingue)
 Supporto completo selezionabile dall'Hub in **Italiano, English, Deutsch, Español e Français** (`lang/*.ini`).
@@ -12,10 +12,10 @@ Supporto completo selezionabile dall'Hub in **Italiano, English, Deutsch, Españ
 6. **Udev Manager (`osw-udev-manager`):** gestione permessi USB/HID su Linux.
 
 ## Pacchetti Inclusi
-* `opensimwheel-hub-2.0.0-Linux.rpm` (Fedora / openSUSE / RHEL)
-* `opensimwheel-hub-2.0.0-Linux.deb` (Ubuntu / Debian / Mint)
-* `OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz` (Arch / SteamOS / tutte le distro)
-* `OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi` (Windows 10/11 64-bit)
+* `opensimwheel-hub-2.0.1-Linux.rpm` (Fedora / openSUSE / RHEL)
+* `opensimwheel-hub-2.0.1-Linux.deb` (Ubuntu / Debian / Mint)
+* `OpenSimWheel_HUB_2-v2.0.1-Linux-Portable.tar.gz` (Arch / SteamOS / tutte le distro)
+* `OpenSimWheel_HUB_2-v2.0.1-Windows-x64.msi` (Windows 10/11 64-bit)
 * `SHA256SUMS.txt`
 
 ## Supporta lo Sviluppo
