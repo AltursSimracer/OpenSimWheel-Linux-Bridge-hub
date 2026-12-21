@@ -66,12 +66,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download & extract GLFW 3.4 Win64 binaries
+      - name: Checkout GLFW 3.4 source
+        uses: actions/checkout@v4
+        with:
+          repository: glfw/glfw
+          ref: '3.4'
+          path: _glfw_src
+
+      - name: Build GLFW 3.4 Win64 DLL
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri "https://github.com" -OutFile "glfw.zip"
-          Expand-Archive -Path "glfw.zip" -DestinationPath "third_party" -Force
-          Remove-Item "glfw.zip"
+          cmake -S _glfw_src -B _glfw_build -DBUILD_SHARED_LIBS=ON -DGLFW_BUILD_DOCS=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_EXAMPLES=OFF
+          cmake --build _glfw_build --config Release
+          New-Item -ItemType Directory -Force -Path "third_party\glfw-3.4.bin.WIN64\lib-vc2022" | Out-Null
+          Copy-Item "_glfw_src\include" "third_party\glfw-3.4.bin.WIN64\" -Recurse -Force
+          Copy-Item "_glfw_build\src\Release\glfw3dll.lib", "_glfw_build\src\Release\glfw3.dll" "third_party\glfw-3.4.bin.WIN64\lib-vc2022\" -Force
+          Remove-Item "_glfw_src", "_glfw_build" -Recurse -Force
 
       - name: Configure & Build MSVC Release + Inno Setup Installer
         shell: pwsh
