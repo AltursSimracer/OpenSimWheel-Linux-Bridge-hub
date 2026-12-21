@@ -118,23 +118,14 @@ void AccBridge::poll_shm_socket() {
                 else shm_bb_ = 0.0;
 
                 if (n >= 136) {
-                    int32_t flag_id = read_unaligned<int32_t>(pkt.data(), 132);
-                    if (flag_id == 1) shm_flag_ = "blue";
-                    else if (flag_id == 2) shm_flag_ = "yellow";
-                    else if (flag_id == 4) shm_flag_ = "white";
-                    else if (flag_id == 5) shm_flag_ = "checkered";
-                    else if (flag_id == 6) shm_flag_ = "green";
-                    else shm_flag_ = "none";
-                }
-                if (n >= 140) {
-                    float wt_v = read_unaligned<float>(pkt.data(), 136);
+                    float wt_v = read_unaligned<float>(pkt.data(), 132);
                     if (wt_v > 10.0f && wt_v < 180.0f) {
                         shm_engine_temp_ = static_cast<int>(std::round(wt_v));
                     }
                 }
-                if (n >= 156) {
+                if (n >= 152) {
                     for (size_t bi = 0; bi < 4; ++bi) {
-                        float bv = read_unaligned<float>(pkt.data(), 140 + bi * 4);
+                        float bv = read_unaligned<float>(pkt.data(), 136 + bi * 4);
                         if (bv > 5.0f && bv < 2000.0f) shm_brakes_.at(bi) = std::round(bv * 10.0) / 10.0;
                     }
                 }

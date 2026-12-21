@@ -9,3 +9,7 @@ imgui.ini
 *.a
 *.exe
 !resources/win/*.ico
+build-msvc/
+dist_win/
+*.user
+*.suo

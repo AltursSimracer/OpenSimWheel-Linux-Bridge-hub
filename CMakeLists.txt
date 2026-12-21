@@ -90,7 +90,7 @@ target_link_libraries(osw_core
 )
 
 if(WIN32)
-    target_link_libraries(osw_core PUBLIC ws2_32 hid setupapi)
+    target_link_libraries(osw_core PUBLIC ws2_32 hid setupapi dinput8 dxguid)
     target_compile_definitions(osw_core PUBLIC
         WIN32_LEAN_AND_MEAN
         NOMINMAX
@@ -153,6 +153,23 @@ if(MINGW_CXX)
     endforeach()
 
     add_custom_target(osw_satellites ALL DEPENDS ${OSW_SATELLITE_EXES})
+elseif(WIN32)
+    foreach(SAT_NAME acc_shm_sender lmu_shm_sender ac_shm_sender rrre_shm_sender)
+        set(SAT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/satellites/${SAT_NAME}.cpp")
+        if(EXISTS "${SAT_SRC}")
+            add_executable(${SAT_NAME} WIN32 "${SAT_SRC}")
+            target_include_directories(${SAT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+            target_link_libraries(${SAT_NAME} PRIVATE ws2_32)
+            set_target_properties(${SAT_NAME} PROPERTIES
+                RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/satellites"
+                RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_CURRENT_BINARY_DIR}/satellites"
+                RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_BINARY_DIR}/satellites"
+            )
+            if(MSVC)
+                target_link_options(${SAT_NAME} PRIVATE /ENTRY:mainCRTStartup)
+            endif()
+        endif()
+    endforeach()
 else()
     message(WARNING "x86_64-w64-mingw32-g++ non trovato: i satelliti .exe verranno saltati.")
 endif()

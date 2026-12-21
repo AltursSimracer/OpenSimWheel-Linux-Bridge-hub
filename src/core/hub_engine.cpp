@@ -22,6 +22,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <tlhelp32.h>
 #else
 #include <fcntl.h>
 #include <glob.h>
@@ -120,9 +121,81 @@ bool avvia_sender_proton(std::string_view appid, std::string_view script_name) {
     return {};
 }
 #else
-void set_proton_stop_flag(bool) {}
-bool avvia_sender_proton(std::string_view, std::string_view) { return false; }
-[[nodiscard]] std::string detect_running_sim() { return {}; }
+void set_proton_stop_flag(bool stop) {
+    std::error_code ec;
+    const fs::path dir{"C:\\osw_shm"};
+    fs::create_directories(dir, ec);
+    const fs::path flag = dir / "stop.flag";
+    if (stop) {
+        std::ofstream f(flag);
+        if (f.is_open()) f << "1";
+    } else if (fs::exists(flag, ec)) {
+        fs::remove(flag, ec);
+    }
+}
+
+bool avvia_sender_proton(std::string_view, std::string_view script_name) {
+    std::string exe_name;
+    if (script_name.find("lmu") != std::string_view::npos) exe_name = "lmu_shm_sender.exe";
+    else if (script_name.find("acc") != std::string_view::npos) exe_name = "acc_shm_sender.exe";
+    else if (script_name.find("ace") != std::string_view::npos) exe_name = "ac_shm_sender.exe";
+    else if (script_name.find("ac_") != std::string_view::npos) exe_name = "ac_shm_sender.exe";
+    else if (script_name.find("rrre") != std::string_view::npos) exe_name = "rrre_shm_sender.exe";
+    else return false;
+
+    std::error_code ec;
+    wchar_t wmod[MAX_PATH]{};
+    ::GetModuleFileNameW(nullptr, wmod, MAX_PATH);
+    fs::path base = fs::path(wmod).parent_path();
+
+    const std::array<fs::path, 3> candidates{
+        base / "satellites" / exe_name,
+        base.parent_path() / "satellites" / exe_name,
+        fs::current_path() / "build-msvc" / "satellites" / exe_name
+    };
+
+    for (const auto& cand : candidates) {
+        if (fs::exists(cand, ec)) {
+            STARTUPINFOW si{};
+            si.cb = sizeof(si);
+            PROCESS_INFORMATION pi{};
+            std::wstring wexe = cand.wstring();
+            std::wstring wcmd = L"\"" + wexe + L"\"";
+            if (script_name.find("ace") != std::string_view::npos) wcmd += L" 9005";
+            if (::CreateProcessW(wexe.c_str(), wcmd.data(), nullptr, nullptr, FALSE,
+                                 CREATE_NO_WINDOW | DETACHED_PROCESS,
+                                 nullptr, cand.parent_path().c_str(), &si, &pi)) {
+                ::CloseHandle(pi.hThread);
+                ::CloseHandle(pi.hProcess);
+                std::cout << "[OSW WIN32] Satellite telemetria avviato: " << cand.string() << std::endl;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] std::string detect_running_sim() {
+    HANDLE snap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return {};
+    PROCESSENTRY32 pe{};
+    pe.dwSize = sizeof(PROCESSENTRY32);
+    std::string found;
+    if (::Process32First(snap, &pe)) {
+        do {
+            std::string exe(pe.szExeFile);
+            if (exe.find("Le Mans Ultimate") != std::string::npos) { found = "LMU"; break; }
+            if (exe.find("AC2-Win64-Shipping") != std::string::npos || exe.find("acc.exe") != std::string::npos) { found = "ACC"; break; }
+            if (exe.find("AssettoCorsaEVO") != std::string::npos) { found = "ACE"; break; }
+            if (exe == "acs.exe" || exe == "AssettoCorsa.exe") { found = "AC"; break; }
+            if (exe.find("RRRE") != std::string::npos) { found = "RRRE"; break; }
+            if (exe.find("rFactor2") != std::string::npos) { found = "RF2"; break; }
+            if (exe.find("ProjectMotorRacing") != std::string::npos) { found = "PMR"; break; }
+        } while (::Process32Next(snap, &pe));
+    }
+    ::CloseHandle(snap);
+    return found;
+}
 #endif
 
 [[nodiscard]] std::string parse_sim_code(std::string_view sel) {

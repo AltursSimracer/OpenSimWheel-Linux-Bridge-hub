@@ -9,7 +9,13 @@
 #include <filesystem>
 #include <vector>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#ifndef DIRECTINPUT_VERSION
+#define DIRECTINPUT_VERSION 0x0800
+#endif
+#include <windows.h>
+#include <dinput.h>
+#else
 #include <fcntl.h>
 #include <linux/input.h>
 #include <sys/ioctl.h>
@@ -22,6 +28,80 @@ namespace {
 #ifndef _WIN32
 inline bool test_bit(std::size_t bit, const unsigned long* array) {
     return (array[bit / (sizeof(long) * 8)] >> (bit % (sizeof(long) * 8))) & 1UL;
+}
+#else
+struct WinDiContext {
+    IDirectInput8W* di{nullptr};
+    IDirectInputDevice8W* wheel{nullptr};
+    IDirectInputDevice8W* pedals{nullptr};
+    IDirectInputEffect* eff_soft_lock{nullptr};
+    IDirectInputEffect* eff_idle_spring{nullptr};
+    IDirectInputEffect* eff_ac_const{nullptr};
+    IDirectInputEffect* eff_ac_damper{nullptr};
+    IDirectInputEffect* eff_test{nullptr};
+};
+
+WinDiContext& di_ctx() noexcept {
+    static WinDiContext ctx{};
+    return ctx;
+}
+
+std::string wstring_to_utf8(const wchar_t* ws) {
+    if (!ws || !ws[0]) return {};
+    const int sz = ::WideCharToMultiByte(CP_UTF8, 0, ws, -1, nullptr, 0, nullptr, nullptr);
+    if (sz <= 1) return {};
+    std::string out(static_cast<std::size_t>(sz - 1), '\0');
+    ::WideCharToMultiByte(CP_UTF8, 0, ws, -1, out.data(), sz, nullptr, nullptr);
+    return out;
+}
+
+bool ensure_dinput_init() noexcept {
+    auto& c = di_ctx();
+    if (c.di) return true;
+    return SUCCEEDED(::DirectInput8Create(::GetModuleHandleW(nullptr), DIRECTINPUT_VERSION,
+                                          IID_IDirectInput8W, reinterpret_cast<void**>(&c.di), nullptr));
+}
+
+void release_di_effect(IDirectInputEffect*& eff) noexcept {
+    if (eff) {
+        eff->Stop();
+        eff->Release();
+        eff = nullptr;
+    }
+}
+
+bool apply_di_constant_force(IDirectInputDevice8W* dev, IDirectInputEffect*& eff,
+                             LONG force_signed, DWORD duration_ms) noexcept {
+    if (!dev) return false;
+    LONG mag = std::clamp<LONG>(force_signed, -10000, 10000);
+    DWORD axes[1] = {DIJOFS_X};
+    LONG dir[1] = {1};
+
+    DICONSTANTFORCE cf{};
+    cf.lMagnitude = mag;
+
+    DIEFFECT de{};
+    de.dwSize = sizeof(DIEFFECT);
+    de.dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+    de.dwDuration = (duration_ms == 0) ? INFINITE : (duration_ms * 1000);
+    de.dwGain = DI_FFNOMINALMAX;
+    de.dwTriggerButton = DIEB_NOTRIGGER;
+    de.cAxes = 1;
+    de.rgdwAxes = axes;
+    de.rglDirection = dir;
+    de.cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
+    de.lpvTypeSpecificParams = &cf;
+
+    if (!eff) {
+        if (FAILED(dev->CreateEffect(GUID_ConstantForce, &de, &eff, nullptr)) || !eff) {
+            return false;
+        }
+        return SUCCEEDED(eff->Start(1, 0));
+    }
+    const DWORD flags = (duration_ms == 0)
+        ? DIEP_TYPESPECIFICPARAMS
+        : (DIEP_TYPESPECIFICPARAMS | DIEP_DURATION | DIEP_START);
+    return SUCCEEDED(eff->SetParameters(&de, flags));
 }
 #endif
 } // namespace
@@ -44,7 +124,24 @@ void WheelTuner::rescan_devices() {
 }
 
 void WheelTuner::close_wheel_only() noexcept {
-#ifndef _WIN32
+#ifdef _WIN32
+    auto& c = di_ctx();
+    release_di_effect(c.eff_soft_lock);
+    release_di_effect(c.eff_idle_spring);
+    release_di_effect(c.eff_ac_const);
+    release_di_effect(c.eff_ac_damper);
+    release_di_effect(c.eff_test);
+    if (c.wheel) {
+        c.wheel->Unacquire();
+        c.wheel->Release();
+        c.wheel = nullptr;
+    }
+    evdev_fd_ = -1;
+    soft_lock_active_ = false;
+    idle_spring_active_ = false;
+    ac_running_ = false;
+    ac_phase_ = 0;
+#else
     if (evdev_fd_ >= 0) {
         auto rm_ff = [&](int& id) noexcept {
             if (id >= 0) {
@@ -65,7 +162,15 @@ void WheelTuner::close_wheel_only() noexcept {
 }
 
 void WheelTuner::close_pedals_only() noexcept {
-#ifndef _WIN32
+#ifdef _WIN32
+    auto& c = di_ctx();
+    if (c.pedals) {
+        c.pedals->Unacquire();
+        c.pedals->Release();
+        c.pedals = nullptr;
+    }
+    pedals_fd_ = -1;
+#else
     if (pedals_fd_ >= 0) { ::close(pedals_fd_); pedals_fd_ = -1; }
 #endif
 }
@@ -122,9 +227,90 @@ void WheelTuner::save_to_config(IniConfig& cfg, const std::string& cfg_path) con
     }
     (void)cfg.save(cfg_path);
 }
-
 void WheelTuner::ensure_evdev_open() {
-#ifndef _WIN32
+#ifdef _WIN32
+    if (evdev_fd_ >= 0 && di_ctx().wheel != nullptr) return;
+    if (!ensure_dinput_init()) return;
+
+    struct EnumWheelCtx {
+        GUID best_guid{};
+        std::string best_name;
+        bool found{false};
+        bool found_ffb{false};
+    } ectx{};
+
+    di_ctx().di->EnumDevices(DI8DEVCLASS_GAMECTRL, [](LPCDIDEVICEINSTANCEW inst, LPVOID ref) -> BOOL {
+        auto* ctx = static_cast<EnumWheelCtx*>(ref);
+        const std::string name = wstring_to_utf8(inst->tszProductName);
+        if (name.find("Pedal") != std::string::npos || name.find("pedal") != std::string::npos ||
+            name.find("CB1") != std::string::npos) {
+            return DIENUM_CONTINUE;
+        }
+        IDirectInputDevice8W* dev = nullptr;
+        if (SUCCEEDED(di_ctx().di->CreateDevice(inst->guidInstance, &dev, nullptr)) && dev) {
+            DIDEVCAPS caps{};
+            caps.dwSize = sizeof(DIDEVCAPS);
+            if (SUCCEEDED(dev->GetCapabilities(&caps))) {
+                const bool has_ffb = (caps.dwFlags & DIDC_FORCEFEEDBACK) != 0;
+                const bool is_wheel_type = ((inst->dwDevType & 0xFF) == DI8DEVTYPE_DRIVING) ||
+                                           name.find("PXN") != std::string::npos ||
+                                           name.find("Wheel") != std::string::npos ||
+                                           name.find("VD10") != std::string::npos;
+                if (has_ffb || is_wheel_type) {
+                    if (!ctx->found || (has_ffb && !ctx->found_ffb)) {
+                        ctx->best_guid = inst->guidInstance;
+                        ctx->best_name = name.empty() ? "DirectInput Wheel Base" : name;
+                        ctx->found = true;
+                        ctx->found_ffb = has_ffb;
+                    }
+                }
+            }
+            dev->Release();
+        }
+        return ctx->found_ffb ? DIENUM_STOP : DIENUM_CONTINUE;
+    }, &ectx, DIEDFL_ATTACHEDONLY);
+
+    if (!ectx.found) return;
+
+    IDirectInputDevice8W* dev = nullptr;
+    if (FAILED(di_ctx().di->CreateDevice(ectx.best_guid, &dev, nullptr)) || !dev) return;
+    if (FAILED(dev->SetDataFormat(&c_dfDIJoystick2))) { dev->Release(); return; }
+
+    static HWND s_ffb_hwnd = nullptr;
+    if (!s_ffb_hwnd) {
+        s_ffb_hwnd = ::CreateWindowExW(0, L"STATIC", L"OSW_FFB_Host", 0, 0, 0, 0, 0,
+                                       HWND_MESSAGE, nullptr, ::GetModuleHandleW(nullptr), nullptr);
+    }
+    HWND hwnd = s_ffb_hwnd ? s_ffb_hwnd : ::GetActiveWindow();
+    if (FAILED(dev->SetCooperativeLevel(hwnd, DISCL_BACKGROUND | DISCL_EXCLUSIVE))) {
+        (void)dev->SetCooperativeLevel(hwnd, DISCL_BACKGROUND | DISCL_NONEXCLUSIVE);
+    }
+
+    DIPROPDWORD dip{};
+    dip.diph.dwSize = sizeof(DIPROPDWORD);
+    dip.diph.dwHeaderSize = sizeof(DIPROPHEADER);
+    dip.diph.dwHow = DIPH_DEVICE;
+    dip.dwData = FALSE;
+    (void)dev->SetProperty(DIPROP_AUTOCENTER, &dip.diph);
+
+    DIPROPRANGE range{};
+    range.diph.dwSize = sizeof(DIPROPRANGE);
+    range.diph.dwHeaderSize = sizeof(DIPROPHEADER);
+    range.diph.dwObj = DIJOFS_X;
+    range.diph.dwHow = DIPH_BYOFFSET;
+    if (SUCCEEDED(dev->GetProperty(DIPROP_RANGE, &range.diph)) && range.lMax > range.lMin) {
+        abs_min_ = static_cast<int>(range.lMin);
+        abs_max_ = static_cast<int>(range.lMax);
+    } else {
+        abs_min_ = 0;
+        abs_max_ = 65535;
+    }
+
+    (void)dev->Acquire();
+    di_ctx().wheel = dev;
+    evdev_fd_ = 1;
+    evdev_name_ = ectx.best_name;
+#else
     if (evdev_fd_ >= 0) return;
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator("/dev/input/by-id", ec)) {
@@ -152,7 +338,51 @@ void WheelTuner::ensure_evdev_open() {
 }
 
 void WheelTuner::ensure_pedals_open() {
-#ifndef _WIN32
+#ifdef _WIN32
+    if (pedals_fd_ >= 0 && di_ctx().pedals != nullptr) return;
+    if (!ensure_dinput_init()) return;
+
+    struct EnumPedalsCtx {
+        GUID guid{};
+        std::string name;
+        bool found{false};
+    } pctx{};
+
+    di_ctx().di->EnumDevices(DI8DEVCLASS_GAMECTRL, [](LPCDIDEVICEINSTANCEW inst, LPVOID ref) -> BOOL {
+        auto* ctx = static_cast<EnumPedalsCtx*>(ref);
+        const std::string name = wstring_to_utf8(inst->tszProductName);
+        if (name.find("Pedal") != std::string::npos || name.find("pedal") != std::string::npos ||
+            name.find("Heusinkveld") != std::string::npos || name.find("Fanatec") != std::string::npos ||
+            name.find("Simjack") != std::string::npos || name.find("Simsonn") != std::string::npos) {
+            ctx->guid = inst->guidInstance;
+            ctx->name = name;
+            ctx->found = true;
+            return DIENUM_STOP;
+        }
+        return DIENUM_CONTINUE;
+    }, &pctx, DIEDFL_ATTACHEDONLY);
+
+    if (!pctx.found) return;
+
+    IDirectInputDevice8W* dev = nullptr;
+    if (FAILED(di_ctx().di->CreateDevice(pctx.guid, &dev, nullptr)) || !dev) return;
+    if (FAILED(dev->SetDataFormat(&c_dfDIJoystick2))) { dev->Release(); return; }
+    HWND hwnd = ::GetActiveWindow();
+    if (!hwnd) hwnd = ::GetDesktopWindow();
+    (void)dev->SetCooperativeLevel(hwnd, DISCL_BACKGROUND | DISCL_NONEXCLUSIVE);
+    (void)dev->Acquire();
+
+    di_ctx().pedals = dev;
+    pedals_fd_ = 1;
+    pedals_name_ = pctx.name;
+    for (std::size_t i = 0; i < 3; ++i) {
+        pedals[i].code = static_cast<int>(i);
+        pedals[i].hw_min = 0;
+        pedals[i].hw_max = 65535;
+        if (pedals[i].cal_min < 0 || pedals[i].cal_min >= 65535) pedals[i].cal_min = 0;
+        if (pedals[i].cal_max <= pedals[i].cal_min || pedals[i].cal_max > 65535) pedals[i].cal_max = 65535;
+    }
+#else
     if (pedals_fd_ >= 0) return;
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator("/dev/input/by-id", ec)) {
@@ -165,7 +395,6 @@ void WheelTuner::ensure_pedals_open() {
             fname.find("Simjack") == std::string::npos && fname.find("Simsonn") == std::string::npos) {
             continue;
         }
-
         const int fd = ::open(entry.path().c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd >= 0) {
             unsigned long abs_bits[(ABS_MAX / (sizeof(long) * 8)) + 1]{};
@@ -176,9 +405,7 @@ void WheelTuner::ensure_pedals_open() {
                     if (test_bit(static_cast<std::size_t>(c), abs_bits)) {
                         struct input_absinfo ai{};
                         if (::ioctl(fd, EVIOCGABS(static_cast<unsigned int>(c)), &ai) == 0 && ai.maximum > ai.minimum) {
-                            if (std::find(found_codes.begin(), found_codes.end(), c) == found_codes.end()) {
-                                found_codes.push_back(c);
-                            }
+                            if (std::find(found_codes.begin(), found_codes.end(), c) == found_codes.end()) found_codes.push_back(c);
                         }
                     }
                 }
@@ -205,7 +432,6 @@ void WheelTuner::ensure_pedals_open() {
     }
 #endif
 }
-
 void WheelTuner::update_steer_norm_from_raw() noexcept {
     const double mid = 0.5 * (static_cast<double>(abs_min_) + static_cast<double>(abs_max_));
     const double half = std::max(1.0, 0.5 * (static_cast<double>(abs_max_) - static_cast<double>(abs_min_)));
@@ -213,7 +439,24 @@ void WheelTuner::update_steer_norm_from_raw() noexcept {
 }
 
 void WheelTuner::poll_evdev() {
-#ifndef _WIN32
+#ifdef _WIN32
+    ensure_evdev_open();
+    auto* dev = di_ctx().wheel;
+    if (evdev_fd_ < 0 || !dev) return;
+    if (FAILED(dev->Poll())) {
+        if (FAILED(dev->Acquire())) {
+            close_wheel_only();
+            evdev_name_ = "Nessun volante rilevato";
+            return;
+        }
+        (void)dev->Poll();
+    }
+    DIJOYSTATE2 js{};
+    if (SUCCEEDED(dev->GetDeviceState(sizeof(DIJOYSTATE2), &js))) {
+        raw_x_ = static_cast<int>(js.lX);
+        update_steer_norm_from_raw();
+    }
+#else
     ensure_evdev_open();
     if (evdev_fd_ < 0) return;
     struct input_event ev{};
@@ -231,7 +474,26 @@ void WheelTuner::poll_evdev() {
 }
 
 void WheelTuner::poll_pedals() {
-#ifndef _WIN32
+#ifdef _WIN32
+    ensure_pedals_open();
+    auto* dev = di_ctx().pedals;
+    if (pedals_fd_ < 0 || !dev) return;
+    if (FAILED(dev->Poll())) {
+        if (FAILED(dev->Acquire())) {
+            close_pedals_only();
+            pedals_name_ = "Nessuna pedaliera rilevata";
+            return;
+        }
+        (void)dev->Poll();
+    }
+    DIJOYSTATE2 js{};
+    if (SUCCEEDED(dev->GetDeviceState(sizeof(DIJOYSTATE2), &js))) {
+        pedals[0].raw = static_cast<int>(js.lY);
+        pedals[1].raw = static_cast<int>(js.lZ);
+        pedals[2].raw = static_cast<int>(js.lRz);
+        for (std::size_t i = 0; i < 3; ++i) pedals[i].norm = pedals[i].compute_norm();
+    }
+#else
     ensure_pedals_open();
     if (pedals_fd_ < 0) return;
     struct input_event ev{};
@@ -252,7 +514,22 @@ void WheelTuner::poll_pedals() {
 }
 
 void WheelTuner::update_soft_lock(float cur_live_deg) {
-#ifndef _WIN32
+#ifdef _WIN32
+    auto* dev = di_ctx().wheel;
+    if (evdev_fd_ < 0 || !dev || ac_running_) return;
+    const int16_t level = soft_lock_enabled ? compute_soft_lock_level(cur_live_deg, hw_angle_deg, soft_lock_strength) : 0;
+    if (level <= 0) {
+        if (soft_lock_active_ && di_ctx().eff_soft_lock) {
+            di_ctx().eff_soft_lock->Stop();
+            soft_lock_active_ = false;
+        }
+        return;
+    }
+    const LONG signed_force = static_cast<LONG>((cur_live_deg > 0.0f ? 1.0f : -1.0f) * (static_cast<float>(level) / 32767.0f) * 10000.0f);
+    if (apply_di_constant_force(dev, di_ctx().eff_soft_lock, signed_force, 500)) {
+        soft_lock_active_ = true;
+    }
+#else
     if (evdev_fd_ < 0 || ac_running_) return;
     const int16_t level = soft_lock_enabled ? compute_soft_lock_level(cur_live_deg, hw_angle_deg, soft_lock_strength) : 0;
     if (level <= 0) {
@@ -277,13 +554,22 @@ void WheelTuner::update_soft_lock(float cur_live_deg) {
         (void)::write(evdev_fd_, &play, sizeof(play));
         soft_lock_active_ = true;
     }
-#else
-    (void)cur_live_deg;
 #endif
 }
-
 void WheelTuner::pulse_ffb_test() {
-#ifndef _WIN32
+#ifdef _WIN32
+    ensure_evdev_open();
+    auto* dev = di_ctx().wheel;
+    if (evdev_fd_ < 0 || !dev) {
+        status_msg_ = "[ERR] Base volante non rilevata su DirectInput8";
+        return;
+    }
+    if (apply_di_constant_force(dev, di_ctx().eff_test, 3500, 220)) {
+        status_msg_ = "[OK] Impulso FFB inviato (DirectInput8)!";
+    } else {
+        status_msg_ = "[ERR] Effetto FFB non supportato dal driver";
+    }
+#else
     ensure_evdev_open();
     if (evdev_fd_ < 0) {
         status_msg_ = "[ERR] Base volante non rilevata su evdev";
@@ -308,7 +594,76 @@ void WheelTuner::pulse_ffb_test() {
 }
 
 void WheelTuner::start_ffb_autocenter() {
-#ifndef _WIN32
+#ifdef _WIN32
+    ensure_evdev_open();
+    auto* dev = di_ctx().wheel;
+    if (evdev_fd_ < 0 || !dev) {
+        status_msg_ = "[ERR] Base volante non rilevata su DirectInput8";
+        return;
+    }
+    release_di_effect(di_ctx().eff_ac_const);
+    release_di_effect(di_ctx().eff_ac_damper);
+
+    DWORD axes[1] = {DIJOFS_X};
+    LONG dir[1] = {1};
+
+    // Damper hardware leggero (25%) + Spring hardware nativo (1000Hz nel firmware PXN: zero saltelli!)
+    DICONDITION damp_cond{};
+    damp_cond.lOffset = 0;
+    damp_cond.lPositiveCoefficient = 2500;
+    damp_cond.lNegativeCoefficient = 2500;
+    damp_cond.dwPositiveSaturation = 3500;
+    damp_cond.dwNegativeSaturation = 3500;
+    damp_cond.lDeadBand = 0;
+
+    DIEFFECT de_damp{};
+    de_damp.dwSize = sizeof(DIEFFECT);
+    de_damp.dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+    de_damp.dwDuration = INFINITE;
+    de_damp.dwGain = DI_FFNOMINALMAX;
+    de_damp.dwTriggerButton = DIEB_NOTRIGGER;
+    de_damp.cAxes = 1;
+    de_damp.rgdwAxes = axes;
+    de_damp.rglDirection = dir;
+    de_damp.cbTypeSpecificParams = sizeof(DICONDITION);
+    de_damp.lpvTypeSpecificParams = &damp_cond;
+    if (SUCCEEDED(dev->CreateEffect(GUID_Damper, &de_damp, &di_ctx().eff_ac_damper, nullptr)) && di_ctx().eff_ac_damper) {
+        (void)di_ctx().eff_ac_damper->Start(1, 0);
+    }
+
+    DICONDITION spr_cond{};
+    spr_cond.lOffset = 0;
+    spr_cond.lPositiveCoefficient = 3200;
+    spr_cond.lNegativeCoefficient = 3200;
+    spr_cond.dwPositiveSaturation = 1400;
+    spr_cond.dwNegativeSaturation = 1400;
+    spr_cond.lDeadBand = 30;
+
+    DIEFFECT de_spr{};
+    de_spr.dwSize = sizeof(DIEFFECT);
+    de_spr.dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+    de_spr.dwDuration = INFINITE;
+    de_spr.dwGain = DI_FFNOMINALMAX;
+    de_spr.dwTriggerButton = DIEB_NOTRIGGER;
+    de_spr.cAxes = 1;
+    de_spr.rgdwAxes = axes;
+    de_spr.rglDirection = dir;
+    de_spr.cbTypeSpecificParams = sizeof(DICONDITION);
+    de_spr.lpvTypeSpecificParams = &spr_cond;
+    if (SUCCEEDED(dev->CreateEffect(GUID_Spring, &de_spr, &di_ctx().eff_ac_const, nullptr)) && di_ctx().eff_ac_const) {
+        (void)di_ctx().eff_ac_const->Start(1, 0);
+    }
+
+    const double now = now_sec();
+    ac_running_ = true;
+    ac_phase_ = 1;
+    ac_start_ts_ = now;
+    ac_prev_ts_ = now;
+    ac_centered_since_ = 0.0;
+    ac_vel_filt_ = 0.0f;
+    ac_prev_deg_ = live_deg();
+    status_msg_ = "[AUTO] Centratura hardware (Spring 1000Hz attivo)...";
+#else
     ensure_evdev_open();
     if (evdev_fd_ < 0) {
         status_msg_ = "[ERR] Base volante non rilevata su evdev";
@@ -353,14 +708,46 @@ void WheelTuner::start_ffb_autocenter() {
     status_msg_ = "[AUTO] Centratura smorzata (Damper attivo)...";
 #endif
 }
-
 void WheelTuner::update_ffb_autocenter(MultiProtocolRouter& router, IniConfig& cfg, const std::string& cfg_path) {
-#ifndef _WIN32
     if (!ac_running_ || evdev_fd_ < 0) return;
     const double now = now_sec();
     const double el = now - ac_start_ts_;
     const float cur_deg = live_deg();
 
+#ifdef _WIN32
+    auto* dev = di_ctx().wheel;
+    if (!dev) return;
+    if (ac_phase_ == 1) {
+        const double dt = std::clamp(now - ac_prev_ts_, 0.005, 0.05);
+        const float raw_vel = (cur_deg - ac_prev_deg_) / static_cast<float>(dt);
+        ac_vel_filt_ = ac_vel_filt_ * 0.80f + raw_vel * 0.20f;
+        ac_prev_deg_ = cur_deg;
+        ac_prev_ts_ = now;
+
+        const float abs_deg = std::abs(cur_deg);
+        if (abs_deg <= 2.5f && std::abs(ac_vel_filt_) <= 12.0f) {
+            if (ac_centered_since_ <= 0.0) ac_centered_since_ = now;
+        } else {
+            ac_centered_since_ = 0.0;
+        }
+
+        const bool settled = (ac_centered_since_ > 0.0 && (now - ac_centered_since_) >= 0.40);
+        if (settled || el >= 4.5) {
+            release_di_effect(di_ctx().eff_ac_const);
+            release_di_effect(di_ctx().eff_ac_damper);
+            ac_phase_ = 2;
+            ac_start_ts_ = now;
+            return;
+        }
+    } else if (ac_phase_ == 2 && el >= 0.15) {
+        (void)router.write_pxn_hardware_center();
+        sw_offset_deg = 0.0f;
+        save_to_config(cfg, cfg_path);
+        ac_running_ = false;
+        ac_phase_ = 0;
+        status_msg_ = "[OK] Auto-centratura completata e Zero 0.0° salvato!";
+    }
+#else
     auto rm_eff = [&](int& id) {
         if (id >= 0) {
             struct input_event stop{};
@@ -426,14 +813,27 @@ void WheelTuner::update_ffb_autocenter(MultiProtocolRouter& router, IniConfig& c
         ac_phase_ = 0;
         status_msg_ = "[OK] Auto-centratura completata e Zero 0.0° salvato!";
     }
-#else
-    (void)router; (void)cfg; (void)cfg_path;
 #endif
 }
 
-
 void WheelTuner::update_idle_spring(float cur_live_deg) {
-#ifndef _WIN32
+#ifdef _WIN32
+    auto* dev = di_ctx().wheel;
+    if (evdev_fd_ < 0 || !dev || ac_running_) return;
+    if (!idle_spring_enabled || std::abs(cur_live_deg) <= 1.0f) {
+        if (idle_spring_active_ && di_ctx().eff_idle_spring) {
+            di_ctx().eff_idle_spring->Stop();
+            idle_spring_active_ = false;
+        }
+        return;
+    }
+    const float half_ang = std::max(90.0f, static_cast<float>(hw_angle_deg) * 0.5f);
+    const float ratio = std::clamp(std::abs(cur_live_deg) / (half_ang * 0.35f), 0.08f, 1.0f);
+    const LONG mag = static_cast<LONG>((cur_live_deg > 0.0f ? 1.0f : -1.0f) * ratio * (static_cast<float>(idle_spring_strength) / 100.0f) * 8500.0f);
+    if (apply_di_constant_force(dev, di_ctx().eff_idle_spring, mag, 500)) {
+        idle_spring_active_ = true;
+    }
+#else
     if (evdev_fd_ < 0 || ac_running_) return;
     if (!idle_spring_enabled || std::abs(cur_live_deg) <= 1.0f) {
         if (idle_spring_active_ && idle_spring_id_ >= 0) {
@@ -463,8 +863,6 @@ void WheelTuner::update_idle_spring(float cur_live_deg) {
         (void)::write(evdev_fd_, &play, sizeof(play));
         idle_spring_active_ = true;
     }
-#else
-    (void)cur_live_deg;
 #endif
 }
 
@@ -480,6 +878,5 @@ void WheelTuner::tick(MultiProtocolRouter& router, IniConfig& cfg, const std::st
     update_soft_lock(d);
     update_idle_spring(d);
 }
-
 
 } // namespace osw
