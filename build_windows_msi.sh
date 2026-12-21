@@ -18,7 +18,7 @@ cmake -S "${PROJECT_DIR}" -B "${WIN_BUILD}" \
     -DCMAKE_SKIP_INSTALL_ALL_DEPENDENCY=ON
 
 cmake --build "${WIN_BUILD}" \
-    --target opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower osw_led_studio \
+    --target opensimwheel_hub osw_wheel_tuner osw_dash_studio osw_overlay_hud osw_udev_manager osw_timing_tower osw_led_studio osw_satellites \
     -j"$(nproc)"
 
 echo "==> 2/4 Raccolta eseguibili, DLL di sistema MinGW e asset..."
