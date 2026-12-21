@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 jobs:
-  build-and-publish:
+  build-linux:
     runs-on: ubuntu-latest
     container:
       image: fedora:latest
@@ -50,20 +50,65 @@ jobs:
           chmod +x build_all_distros.sh build_windows_msi.sh
           ./build_all_distros.sh
 
-      - name: Build Windows installer (.msi)
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            release/opensimwheel-hub-2.0.0-Linux.deb
+            release/opensimwheel-hub-2.0.0-Linux.rpm
+            release/OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz
+
+  build-windows-msvc:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download & extract GLFW 3.4 Win64 binaries
+        shell: pwsh
         run: |
-          ./build_windows_msi.sh
+          Invoke-WebRequest -Uri "https://github.com" -OutFile "glfw.zip"
+          Expand-Archive -Path "glfw.zip" -DestinationPath "third_party" -Force
+          Remove-Item "glfw.zip"
+
+      - name: Configure & Build MSVC Release + Inno Setup Installer
+        shell: pwsh
+        run: |
+          .\build_windows_release.ps1
+
+      - name: Upload Windows Setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist_win/OpenSimWheel_HUB_2_Setup_v2.0.0.exe
+
+  publish-release:
+    needs: [build-linux, build-windows-msvc]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (for README.md)
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
 
       - name: Create ZIP archives & unified SHA256SUMS.txt
         run: |
+          cp README.md release/
           cd release
-          sha256sum *.deb *.rpm *.tar.gz *.msi > SHA256SUMS.txt
+          sha256sum *.deb *.rpm *.tar.gz *.exe > SHA256SUMS.txt
           zip -j OpenSimWheel_HUB_2-v2.0.0-Windows-x64.zip \
-            OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi README.md SHA256SUMS.txt
+            OpenSimWheel_HUB_2_Setup_v2.0.0.exe README.md SHA256SUMS.txt
           zip -j OpenSimWheel_HUB_2-v2.0.0-Linux-x86_64.zip \
             opensimwheel-hub-2.0.0-Linux.deb opensimwheel-hub-2.0.0-Linux.rpm \
             OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz README.md SHA256SUMS.txt
-          sha256sum *.deb *.rpm *.tar.gz *.msi *.zip > SHA256SUMS.txt
+          sha256sum *.deb *.rpm *.tar.gz *.exe *.zip > SHA256SUMS.txt
 
       - name: Delete old assets from Release v2.0.0
         env:
@@ -98,6 +143,6 @@ jobs:
             release/opensimwheel-hub-2.0.0-Linux.rpm
             release/OpenSimWheel_HUB_2-v2.0.0-Linux-Portable.tar.gz
             release/OpenSimWheel_HUB_2-v2.0.0-Linux-x86_64.zip
-            release/OpenSimWheel_HUB_2-v2.0.0-Windows-x64.msi
+            release/OpenSimWheel_HUB_2_Setup_v2.0.0.exe
             release/OpenSimWheel_HUB_2-v2.0.0-Windows-x64.zip
             release/SHA256SUMS.txt

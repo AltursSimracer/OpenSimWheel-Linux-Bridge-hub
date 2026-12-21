@@ -179,7 +179,11 @@ find_package(OpenGL REQUIRED)
 find_package(glfw3 QUIET)
 
 if(NOT glfw3_FOUND AND WIN32)
-    set(GLFW_ROOT_HINT "W:/Tools/glfw-3.4.bin.WIN64")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw-3.4.bin.WIN64")
+        set(GLFW_ROOT_HINT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw-3.4.bin.WIN64")
+    else()
+        set(GLFW_ROOT_HINT "W:/Tools/glfw-3.4.bin.WIN64")
+    endif()
     if(MSVC AND EXISTS "${GLFW_ROOT_HINT}/lib-vc2022/glfw3dll.lib")
         add_library(glfw SHARED IMPORTED)
         set_target_properties(glfw PROPERTIES

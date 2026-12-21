@@ -15,7 +15,7 @@ $distDir = Join-Path $PSScriptRoot "dist_win"
 
 New-Item -ItemType Directory -Force -Path $satDst, $distDir | Out-Null
 
-$glfwDll = "W:\Tools\glfw-3.4.bin.WIN64\lib-vc2022\glfw3.dll"
+$glfwDll = if (Test-Path "$PSScriptRoot\third_party\glfw-3.4.bin.WIN64\lib-vc2022\glfw3.dll") { "$PSScriptRoot\third_party\glfw-3.4.bin.WIN64\lib-vc2022\glfw3.dll" } else { "W:\Tools\glfw-3.4.bin.WIN64\lib-vc2022\glfw3.dll" }
 if (Test-Path $glfwDll) {
     Copy-Item $glfwDll $relDir -Force
 } else {
