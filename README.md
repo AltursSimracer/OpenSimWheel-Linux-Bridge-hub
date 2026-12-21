@@ -76,3 +76,21 @@ Fully translated into **5 languages** (`lang/*.ini`), selectable via the top bar
 * **PayPal:** https://paypal.me/Alturs329
 * **GitHub:** https://github.com/AltursSimracer/OpenSimWheel-Linux-Bridge-hub
 
+
+---
+
+## 🪟 Windows 10 / 11 (64-bit) — v2.0.1 Native Build
+
+### What's New in v2.0.1
+* **Windows Startup Fix & OpenGL Fallback:** Guarded the Linux-specific `GLFW_PLATFORM_X11` hint that caused immediate exit on Windows, added native executable path resolution, and implemented automatic OpenGL context fallback (`3.3 Core` → `2.1` → `Default`).
+* **Native MSVC 2022 Compilation:** Compiled natively with Microsoft Visual Studio 2022 (C++20) with zero external MinGW runtime DLL dependencies.
+* **Bundled Shared Memory Satellites (`satellites/`):** Includes all 4 native Windows read-only (`FILE_MAP_READ`) Shared Memory bridges (`ac_shm_sender.exe`, `acc_shm_sender.exe`, `lmu_shm_sender.exe`, `rrre_shm_sender.exe`).
+
+### Quick Installation (Portable)
+1. Extract **`OpenSimWheel_HUB_2-v2.0.1-Windows-x64-Portable.zip`** to any user-writable folder (e.g. `C:\Games\OpenSimWheel_HUB_2`).
+2. Launch **`opensimwheel_hub.exe`** (no administrator privileges required).
+
+### Security & Antivirus Transparency
+* OpenSimWheel HUB 2 is 100% open-source and reproducible from source (`CMake` + `MSVC 2022`).
+* Because community open-source executables do not carry a paid commercial Authenticode certificate, 1 neural-network engine on VirusTotal (*DeepInstinct*, 1/70) may flag a generic heuristic warning due to read-only Shared Memory access (`MapViewOfFile`) and USB HID calls, while 69/70 engines (including Microsoft Defender, Kaspersky, Bitdefender, and Google) report the archive completely clean.
+* Always verify archive integrity against `SHA256SUMS.txt`.

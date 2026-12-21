@@ -6,3 +6,4 @@ c997e289d5584347f912aff186007275ddc66ef5fe748c8d58f0ea1b12a86c28  opensimwheel-h
 7ed0ebc5b7e98fc120944ca823c01276c59791c115A0E2E3AA61C7898611536A  OpenSimWheel_HUB_2-v2.0.1-Windows-x64.msi
 e2d292a08dfee33ce81dd6bf6cefa07b24f487b690a5e708cf8b01d5eead9200  OpenSimWheel_HUB_2-v2.0.1-Windows-x64.zip
 225b9c6885bb8de742b2ee5c11a759a4309bb3876f08b8fb871295e30c8d5ff6  OpenSimWheel_HUB_2-v2.0.1-Windows-x64-Portable.zip
+225b9c6885bb8de742b2ee5c11a759a4309bb3876f08b8fb871295e30c8d5ff6  OpenSimWheel_HUB_2-v2.0.1-Windows-x64-Portable.zip
